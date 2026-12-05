@@ -1,0 +1,3058 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%235cc8ff'/><stop offset='0.5' stop-color='%238c7dff'/><stop offset='1' stop-color='%235ee6c4'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='url(%23g)'/><polygon points='32,12 50,22 50,42 32,52 14,42 14,22' fill='rgba(255,255,255,0.28)' stroke='white' stroke-width='2.5'/><text x='50%25' y='55%25' text-anchor='middle' dominant-baseline='middle' font-family='sans-serif' font-weight='900' font-size='21' fill='white'>3D</text></svg>">
+<title>3Dキャラメイクスタジオ — 3D Chara Make Studio</title>
+<style>
+:root{
+  --ink:#12203a;
+  --sub:#3f5578;
+  --muted:#5e7496;
+  --glass-bg:linear-gradient(135deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.34) 55%, rgba(235, 245, 255, 0.50) 100%);
+  --glass-strong:linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.48) 58%, rgba(238, 247, 255, 0.62) 100%);
+  --glass-border:rgba(255, 255, 255, 0.84);
+  --glass-bevel:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 1.5px 0 1px rgba(255, 255, 255, 0.74),
+    inset 0 -3px 6px rgba(95, 135, 210, 0.20),
+    inset -1.5px 0 3px rgba(120, 155, 225, 0.14);
+  --shadow-3d:
+    0 20px 44px -12px rgba(42, 72, 142, 0.18),
+    0 8px 18px -4px rgba(42, 72, 142, 0.10),
+    0 1px 0 rgba(255, 255, 255, 0.88);
+  --shadow-3d-hover:
+    0 26px 52px -12px rgba(42, 72, 142, 0.24),
+    0 10px 22px -4px rgba(42, 72, 142, 0.13),
+    0 1px 0 #ffffff;
+  --line:rgba(108, 138, 196, 0.24);
+  --line-strong:rgba(92, 126, 190, 0.36);
+  --sc:#2294ec;
+  --ok:#0f9068;
+  --warn:#c47610;
+  --bad:#d6345b;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;
+  min-height:100%;
+  color:var(--ink);
+  font-family:"Noto Sans JP","Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;
+  font-size:14px;
+  line-height:1.52;
+  background:
+    linear-gradient(128deg, rgba(255, 255, 255, 0.55) 0%, transparent 42%, rgba(255, 255, 255, 0.35) 76%, transparent 100%),
+    linear-gradient(155deg, #e4efff 0%, #eff4ff 38%, #f3ecff 72%, #e6faf5 100%);
+  background-attachment:fixed;
+}
+body{
+  position:relative;
+  overflow-x:hidden;
+}
+
+/* Clean 3D Spatial Background (Delicate Perspective Grid Only, No Orbs) */
+.bgScene{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+.grid3dWrap{
+  position:absolute;
+  left:-15%;right:-15%;bottom:-10%;height:52%;
+  perspective:880px;
+  overflow:hidden;
+  mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.38) 42%, rgba(0,0,0,0.78) 100%);
+  -webkit-mask-image:linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.38) 42%, rgba(0,0,0,0.78) 100%);
+}
+.grid3dPlane{
+  position:absolute;
+  inset:-20% 0 -40% 0;
+  transform:rotateX(68deg);
+  transform-origin:50% 100%;
+  background-image:
+    linear-gradient(to right, rgba(72, 118, 206, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(72, 118, 206, 0.16) 1px, transparent 1px);
+  background-size:56px 56px;
+}
+
+/* Step crystal accent palette (8 steps) */
+.c1{--sc:#e05297}
+.c2{--sc:#2294ec}
+.c3{--sc:#b652d8}
+.c4{--sc:#de7a1e}
+.c5{--sc:#7558e4}
+.c6{--sc:#129970}
+.c7{--sc:#c68514}
+.c8{--sc:#0e92b0}
+
+/* Subtle light scrollbars */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(82, 116, 182, 0.28);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(82, 116, 182, 0.48);border:2px solid transparent;background-clip:padding-box}
+
+.appShell{
+  position:relative;
+  z-index:1;
+  max-width:1460px;
+  margin:0 auto;
+  padding:12px 18px 26px;
+  display:flex;
+  flex-direction:column;
+  gap:13px;
+}
+
+/* ① Single-Row Floating 3D Crystal Header */
+header{
+  position:sticky;
+  top:10px;
+  z-index:30;
+  display:flex;
+  gap:8px;
+  align-items:center;
+  flex-wrap:nowrap;
+  padding:8px 13px;
+  border-radius:18px;
+  background:var(--glass-strong);
+  backdrop-filter:blur(24px) saturate(210%);
+  -webkit-backdrop-filter:blur(24px) saturate(210%);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--shadow-3d), var(--glass-bevel);
+}
+.brand{display:flex;align-items:center;gap:9px;flex:none}
+.brand .logo{
+  width:38px;height:38px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:
+    0 8px 18px rgba(56, 108, 224, 0.30),
+    0 2.5px 0 rgba(48, 86, 178, 0.32),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.9);
+  overflow:hidden;flex:none;
+}
+.brand .logo svg{width:38px;height:38px;display:block}
+.brand h1{
+  margin:0;font-size:15px;line-height:1.15;letter-spacing:.01em;white-space:nowrap;
+  background:linear-gradient(100deg, #12203a 0%, #1d53b2 55%, #6340c8 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.brand small{display:block;font-size:10.5px;color:var(--sub);font-weight:600;white-space:nowrap}
+
+.group{
+  display:flex;gap:6px;align-items:center;flex-wrap:nowrap;
+  padding:4px 8px;
+  border-radius:13px;
+  background:linear-gradient(135deg, rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.30));
+  border:1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:inset 0 1px 1px #ffffff, inset 0 -2px 4px rgba(95, 135, 210, 0.12), 0 3px 10px rgba(48, 78, 148, 0.06);
+}
+.group label{font-size:11.5px;color:var(--sub);display:flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap}
+.hdrStatus{display:flex;gap:6px;align-items:center;margin-left:auto;flex:none}
+header input[type=text]{width:128px;padding:4px 8px;font-size:12.5px}
+header select{padding:4px 7px;font-size:12.5px;max-width:142px}
+header button{padding:4px 9px;font-size:12.5px;white-space:nowrap}
+
+/* Controls with 3D Tactile Depth */
+button,select,input[type=text],input[type=number],textarea{
+  font:inherit;
+  color:var(--ink);
+  border-radius:10px;
+  padding:6px 10px;
+}
+select,input[type=text],input[type=number],textarea{
+  background:rgba(255, 255, 255, 0.78);
+  border:1px solid rgba(112, 142, 202, 0.36);
+  box-shadow:inset 0 2px 4px rgba(58, 88, 152, 0.08), 0 1px 0 rgba(255, 255, 255, 0.88);
+  transition:border-color .16s, box-shadow .16s, background .16s;
+}
+select option{background:#ffffff;color:#12203a}
+input:focus,select:focus,textarea:focus{
+  outline:none;
+  background:#ffffff;
+  border-color:var(--sc);
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--sc) 22%, transparent);
+}
+textarea{width:100%;resize:vertical;line-height:1.55}
+
+button{
+  cursor:pointer;
+  background:linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(235, 244, 255, 0.68) 100%);
+  border:1px solid rgba(255, 255, 255, 0.92);
+  border-bottom:2.5px solid rgba(102, 136, 202, 0.40);
+  box-shadow:
+    0 5px 12px -4px rgba(48, 78, 148, 0.14),
+    inset 0 1.5px 1px #ffffff,
+    inset 0 -1px 2px rgba(102, 136, 202, 0.12);
+  font-weight:700;
+  transition:transform .16s cubic-bezier(.22,1,.36,1), box-shadow .16s ease, border-color .16s ease, filter .16s ease, background .16s ease;
+}
+button:hover:not(:disabled){
+  transform:translateY(-2.5px);
+  border-color:#ffffff;
+  border-bottom-color:color-mix(in srgb, var(--sc) 58%, rgba(102, 136, 202, 0.5));
+  box-shadow:
+    0 11px 22px -6px rgba(48, 78, 148, 0.22),
+    inset 0 1.5px 1px #ffffff;
+}
+button:active:not(:disabled){
+  transform:translateY(1px);
+  border-bottom-width:1px;
+  box-shadow:0 2px 6px rgba(48, 78, 148, 0.12), inset 0 2px 4px rgba(58, 88, 152, 0.12);
+}
+button.primary{
+  background:linear-gradient(150deg, color-mix(in srgb, var(--sc) 86%, #ffffff) 0%, var(--sc) 45%, color-mix(in srgb, var(--sc) 70%, #5842db) 100%);
+  border:1px solid rgba(255, 255, 255, 0.72);
+  border-bottom:3px solid color-mix(in srgb, var(--sc) 64%, #101f4d);
+  color:#ffffff;
+  font-weight:800;
+  text-shadow:0 1px 2px rgba(16, 32, 72, 0.28);
+  box-shadow:
+    0 12px 26px -6px color-mix(in srgb, var(--sc) 44%, transparent),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.72),
+    inset 0 -2px 4px rgba(16, 32, 72, 0.20);
+}
+button.primary:hover:not(:disabled){
+  filter:brightness(1.06);
+  transform:translateY(-3px);
+  box-shadow:
+    0 16px 32px -6px color-mix(in srgb, var(--sc) 56%, transparent),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.85);
+}
+button.primary:active:not(:disabled){
+  transform:translateY(1px);
+  border-bottom-width:1.5px;
+}
+button.amber{
+  background:linear-gradient(180deg, #fff8e4 0%, #ffe09e 100%);
+  border:1px solid rgba(255, 255, 255, 0.92);
+  border-bottom:3px solid rgba(196, 128, 22, 0.54);
+  color:#593503;
+  font-weight:800;
+  box-shadow:0 8px 18px -5px rgba(204, 134, 24, 0.24), inset 0 1.5px 1px #ffffff;
+}
+button.amber:hover:not(:disabled){
+  background:linear-gradient(180deg, #fffbef 0%, #ffd682 100%);
+  box-shadow:0 12px 24px -5px rgba(204, 134, 24, 0.32), inset 0 1.5px 1px #ffffff;
+}
+button.ghost{
+  background:rgba(255, 255, 255, 0.48);
+  border:1px solid rgba(255, 255, 255, 0.82);
+  border-bottom:2px solid rgba(108, 138, 196, 0.32);
+  box-shadow:0 3px 8px rgba(48, 78, 148, 0.07), inset 0 1px 0 #ffffff;
+  font-weight:600;
+}
+button.ghost:hover:not(:disabled){
+  background:rgba(255, 255, 255, 0.82);
+}
+button:disabled{opacity:.42;cursor:default;transform:none;box-shadow:none}
+
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;
+  background:linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.48));
+  border:1px solid rgba(255, 255, 255, 0.92);
+  color:var(--sub);white-space:nowrap;
+  box-shadow:0 3px 9px rgba(48, 78, 148, 0.08), inset 0 1px 0 #ffffff;
+}
+.badge.ok{border-color:rgba(15, 144, 104, 0.42);color:#095d42;background:linear-gradient(135deg, rgba(232, 255, 245, 0.92), rgba(206, 249, 232, 0.78))}
+.badge.warn{border-color:rgba(212, 132, 20, 0.46);color:#7e4604;background:linear-gradient(135deg, rgba(255, 248, 224, 0.94), rgba(255, 236, 194, 0.80))}
+.badge.bad{border-color:rgba(214, 52, 91, 0.48);color:#931635;background:linear-gradient(135deg, rgba(255, 235, 241, 0.94), rgba(255, 214, 226, 0.82))}
+.badge.info{border-color:rgba(34, 148, 236, 0.44);color:#0f548c;background:linear-gradient(135deg, rgba(232, 247, 255, 0.94), rgba(208, 236, 255, 0.80))}
+
+/* Animations */
+@keyframes crystalGlow{
+  0%,100%{
+    box-shadow:
+      0 0 0 1.5px var(--sc),
+      0 12px 26px -6px color-mix(in srgb, var(--sc) 30%, transparent),
+      inset 0 1.5px 1px #ffffff,
+      inset 0 -3px 6px color-mix(in srgb, var(--sc) 20%, transparent);
+  }
+  50%{
+    box-shadow:
+      0 0 0 2px var(--sc),
+      0 16px 34px -6px color-mix(in srgb, var(--sc) 44%, transparent),
+      inset 0 1.5px 1px #ffffff,
+      inset 0 -3px 6px color-mix(in srgb, var(--sc) 28%, transparent);
+  }
+}
+@keyframes ctaPulse{
+  0%,100%{box-shadow:0 12px 26px -6px color-mix(in srgb, var(--sc) 42%, transparent), 0 0 0 0 color-mix(in srgb, var(--sc) 34%, transparent), inset 0 1.5px 1px rgba(255,255,255,0.72)}
+  50%{box-shadow:0 16px 34px -6px color-mix(in srgb, var(--sc) 54%, transparent), 0 0 0 7px color-mix(in srgb, var(--sc) 10%, transparent), inset 0 1.5px 1px rgba(255,255,255,0.88)}
+}
+
+/* 3D Tilt & Specular Sheen Support */
+.tilt3d{
+  transform-style:preserve-3d;
+  transition:transform .22s cubic-bezier(.22,1,.36,1), box-shadow .22s ease;
+  will-change:transform;
+}
+.tilt3d::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:
+    radial-gradient(420px circle at var(--mx, 22%) var(--my, 12%), rgba(255, 255, 255, 0.44), transparent 58%),
+    linear-gradient(128deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.06) 28%, transparent 52%, rgba(255, 255, 255, 0.16) 100%);
+  opacity:.85;
+  z-index:0;
+}
+.tilt3d > *{position:relative;z-index:1}
+
+/* ② Horizontal 7-Step 3D Crystal Stepper */
+.stepperWrap{
+  position:relative;
+  overflow:hidden;
+  border-radius:20px;
+  padding:12px 15px 13px;
+  background:var(--glass-bg);
+  backdrop-filter:blur(22px) saturate(210%);
+  -webkit-backdrop-filter:blur(22px) saturate(210%);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--shadow-3d), var(--glass-bevel);
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.stepperTop{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  flex-wrap:wrap;
+}
+.stepperTitle{
+  display:flex;align-items:center;gap:8px;
+  font-size:13px;font-weight:800;color:var(--ink);letter-spacing:.02em;
+}
+.overallWrap{
+  display:flex;align-items:center;gap:10px;flex:1;max-width:540px;min-width:220px;
+}
+.overallBar{
+  flex:1;height:10px;border-radius:99px;
+  background:rgba(255, 255, 255, 0.56);
+  border:1px solid rgba(255, 255, 255, 0.92);
+  overflow:hidden;
+  box-shadow:inset 0 2px 4px rgba(58, 88, 152, 0.16);
+}
+.overallFill{
+  height:100%;width:0%;border-radius:99px;
+  background:linear-gradient(90deg, #32a8ff, #7960f0, #1fc595);
+  box-shadow:0 0 12px rgba(50, 168, 255, 0.45), inset 0 1px 0 rgba(255,255,255,0.65);
+  transition:width .35s cubic-bezier(.22,1,.36,1);
+}
+.overallMeta{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--sub);white-space:nowrap;font-weight:600}
+.overallMeta b{color:var(--ink);font-size:13.5px}
+
+.stepRow{
+  display:grid;
+  grid-template-columns:repeat(8, minmax(0, 1fr));
+  gap:7px;
+}
+.stepPill{
+  text-align:left;
+  padding:8px 10px 7px;
+  border-radius:14px;
+  background:linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.40) 100%);
+  border:1px solid rgba(255, 255, 255, 0.90);
+  border-bottom:3.5px solid color-mix(in srgb, var(--sc) 36%, rgba(104, 138, 206, 0.42));
+  box-shadow:
+    0 7px 16px -6px rgba(48, 78, 148, 0.13),
+    inset 0 1.5px 1px #ffffff,
+    inset 0 -2px 4px rgba(95, 135, 210, 0.12);
+  display:flex;flex-direction:column;gap:4px;
+  position:relative;overflow:hidden;
+  opacity:.88;
+}
+.stepPill::before{
+  content:"";
+  position:absolute;left:0;top:0;right:0;height:3px;
+  background:linear-gradient(90deg, var(--sc), color-mix(in srgb, var(--sc) 45%, #ffffff));
+  opacity:.76;
+}
+.stepPill:hover:not(:disabled){
+  opacity:1;
+  background:linear-gradient(155deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.62) 100%);
+  transform:translateY(-3px);
+  border-color:#ffffff;
+  border-bottom-color:var(--sc);
+  box-shadow:0 13px 24px -6px color-mix(in srgb, var(--sc) 24%, rgba(48, 78, 148, 0.16)), inset 0 1.5px 1px #ffffff;
+}
+.stepPill:active:not(:disabled){
+  transform:translateY(1px);
+  border-bottom-width:1.5px;
+}
+.stepPill.active{
+  opacity:1;
+  background:linear-gradient(145deg, #ffffff 0%, color-mix(in srgb, var(--sc) 14%, rgba(255, 255, 255, 0.72)) 100%);
+  border-color:var(--sc);
+  border-bottom:3.5px solid var(--sc);
+  transform:translateY(-3px);
+  animation:crystalGlow 2.4s ease-in-out infinite;
+}
+.stepPill.active::before{height:4px;opacity:1}
+.stepPill .pTop{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.stepPill .num{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:21px;height:21px;border-radius:50%;
+  background:linear-gradient(135deg, var(--sc), color-mix(in srgb, var(--sc) 66%, #644ce0));
+  color:#ffffff;font-weight:800;font-size:11px;flex:none;
+  box-shadow:0 4px 9px color-mix(in srgb, var(--sc) 36%, transparent), inset 0 1px 1px rgba(255,255,255,0.65);
+}
+.stepPill.completed .num{background:linear-gradient(135deg, #13a877, #48e5b4)}
+.stepPill .nowTag{
+  font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:99px;
+  background:var(--sc);color:#ffffff;letter-spacing:.02em;
+}
+.stepPill .prog{font-size:10.5px;color:var(--muted);font-weight:700}
+.stepPill .ttl{
+  font-size:11.5px;font-weight:800;color:var(--ink);line-height:1.28;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  min-height:29px;
+}
+.stepMiniBar{height:4px;border-radius:99px;background:rgba(95, 135, 210, 0.18);overflow:hidden}
+.stepMiniFill{height:100%;border-radius:99px;background:linear-gradient(90deg, var(--sc), color-mix(in srgb, var(--sc) 56%, #7d68f2));transition:width .3s ease}
+
+/* ③ Spacious 2-Column Workspace */
+.workspaceGrid{
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) 432px;
+  gap:15px;
+  align-items:start;
+}
+main{display:flex;flex-direction:column;gap:13px;min-width:0}
+aside{
+  position:sticky;
+  top:76px;
+  display:flex;
+  flex-direction:column;
+  gap:13px;
+  min-width:0;
+}
+
+/* 3D Frosted Crystal Glass Cards */
+.card{
+  position:relative;
+  overflow:hidden;
+  background:var(--glass-bg);
+  backdrop-filter:blur(22px) saturate(210%);
+  -webkit-backdrop-filter:blur(22px) saturate(210%);
+  border:1px solid var(--glass-border);
+  border-radius:20px;
+  padding:15px 17px;
+  box-shadow:var(--shadow-3d), var(--glass-bevel);
+  transition:box-shadow .22s ease, transform .22s ease;
+}
+.card::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:linear-gradient(125deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.06) 28%, transparent 50%, rgba(255, 255, 255, 0.14) 100%);
+  z-index:0;
+}
+.card > *{position:relative;z-index:1}
+.card:hover{box-shadow:var(--shadow-3d-hover), var(--glass-bevel)}
+.card h3{
+  margin:0 0 10px;
+  font-size:14.5px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  color:var(--ink);
+  letter-spacing:.01em;
+}
+
+/* Main Step Action Card (Above-the-Fold, Simple & Direct) */
+.stepHead{
+  background:linear-gradient(135deg, rgba(255, 255, 255, 0.80) 0%, color-mix(in srgb, var(--sc) 10%, rgba(255, 255, 255, 0.44)) 56%, rgba(238, 247, 255, 0.58) 100%);
+  border-color:color-mix(in srgb, var(--sc) 40%, rgba(255, 255, 255, 0.94));
+  box-shadow:
+    0 22px 46px -12px color-mix(in srgb, var(--sc) 18%, rgba(42, 72, 142, 0.18)),
+    0 8px 18px -4px rgba(42, 72, 142, 0.10),
+    var(--glass-bevel);
+}
+.stepHead .topRibbon{
+  position:absolute;left:0;top:0;right:0;height:4.5px;
+  background:linear-gradient(90deg, var(--sc), color-mix(in srgb, var(--sc) 45%, #8a72ff), #44e2bd);
+  z-index:2;
+}
+.stepHeadTop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.stepChip{
+  display:inline-flex;align-items:center;gap:6px;
+  background:linear-gradient(135deg, var(--sc), color-mix(in srgb, var(--sc) 68%, #634ce0));
+  color:#ffffff;font-weight:800;border-radius:99px;padding:3.5px 13px;font-size:12px;
+  box-shadow:0 5px 14px color-mix(in srgb, var(--sc) 34%, transparent), inset 0 1px 1px rgba(255,255,255,0.65);
+}
+.stepNavBtns{display:flex;gap:6px}
+.stepNavBtns button{font-size:12px;padding:4px 10px}
+.stepHead h2{margin:2px 0 5px;font-size:19.5px;color:var(--ink);letter-spacing:-.01em}
+.stepHead p{margin:0;color:var(--sub);font-size:13px;line-height:1.58;font-weight:500}
+
+/* Minimal 1-Line Auto-Setting Chip */
+.autoBar{
+  margin-top:9px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.autoChip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 11px;border-radius:99px;font-size:12px;font-weight:700;
+  background:rgba(255, 255, 255, 0.80);
+  border:1px solid color-mix(in srgb, var(--sc) 34%, rgba(255,255,255,0.92));
+  color:var(--ink);
+  box-shadow:inset 0 1px 0 #ffffff, 0 2px 8px rgba(48, 78, 148, 0.06);
+}
+.autoChip b{color:var(--sc)}
+
+/* Step 1 Compact Design Model Selector Row */
+.designBar{
+  margin-top:9px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  padding:7px 11px;
+  border-radius:12px;
+  background:rgba(255, 255, 255, 0.76);
+  border:1px solid color-mix(in srgb, var(--sc) 32%, rgba(255,255,255,0.92));
+  box-shadow:inset 0 1px 0 #ffffff, 0 3px 10px rgba(48, 78, 148, 0.06);
+  font-size:12px;
+}
+.designBar label{display:flex;align-items:center;gap:5px;font-weight:700;color:var(--sub);white-space:nowrap}
+.designBar select{padding:4px 8px;font-size:12px}
+.paramWrap{display:inline-flex;align-items:center;gap:4px;flex:1;min-width:170px}
+.paramWrap input{flex:1;min-width:120px;padding:4px 8px;font-size:12px;font-family:ui-monospace,Consolas,monospace}
+.paramWrap button{padding:3px 7px;font-size:11px;line-height:1.2}
+
+/* Step 8 Output Target Check-Pills */
+.outputBox{
+  margin-top:9px;
+  padding:9px 12px;
+  border-radius:13px;
+  background:linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(226, 246, 255, 0.68));
+  border:1px solid rgba(14, 146, 176, 0.38);
+  box-shadow:inset 0 1px 0 #ffffff, 0 4px 12px rgba(48, 78, 148, 0.07);
+}
+.outputBox .outTitle{font-size:12px;font-weight:800;color:var(--ink);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between}
+.outputPills{display:flex;flex-wrap:wrap;gap:7px}
+.outputPill{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:5px 11px;border-radius:99px;font-size:12px;font-weight:700;cursor:pointer;
+  background:rgba(255, 255, 255, 0.78);
+  border:1px solid rgba(108, 138, 196, 0.36);
+  color:var(--sub);
+  transition:.15s;
+}
+.outputPill.on{
+  background:linear-gradient(135deg, #169db8, #3d7cf0);
+  border-color:rgba(255, 255, 255, 0.72);
+  color:#ffffff;
+  box-shadow:0 4px 12px rgba(22, 157, 184, 0.30);
+}
+.outputPill input{margin:0;accent-color:#ffffff;cursor:pointer}
+
+.connInlineWarn{
+  margin-top:8px;
+  padding:8px 12px;
+  border-radius:11px;
+  border:1px solid rgba(226, 114, 62, 0.44);
+  background:rgba(255, 241, 233, 0.88);
+  color:#75270a;
+  font-size:12px;
+  line-height:1.5;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.connInlineWarn b{color:#501602}
+.connInlineWarn button{font-size:11.5px;padding:3px 9px}
+
+.promptBlock{margin-top:10px}
+.promptBlock label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin-bottom:4px}
+.actionRow{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.actionRow button.go{flex:1;min-width:220px;padding:12px 18px;font-size:14.5px;border-radius:14px;animation:ctaPulse 2.5s ease-in-out infinite}
+
+/* Closed Details Accordion Cards */
+details.detailCard{padding:0}
+details.detailCard > summary{
+  list-style:none;
+  cursor:pointer;
+  padding:13px 17px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  font-weight:700;
+  font-size:13.5px;
+  color:var(--ink);
+  user-select:none;
+}
+details.detailCard > summary::-webkit-details-marker{display:none}
+details.detailCard > summary .sumLeft{display:flex;align-items:center;gap:8px;min-width:0}
+details.detailCard > summary .chev{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:20px;height:20px;border-radius:6px;
+  background:rgba(255,255,255,0.72);
+  border:1px solid rgba(108,138,196,0.28);
+  color:var(--sub);font-size:11px;flex:none;
+  transition:transform .2s ease;
+}
+details.detailCard[open] > summary .chev{transform:rotate(90deg);color:var(--sc);border-color:color-mix(in srgb, var(--sc) 45%, #ffffff)}
+details.detailCard > summary:hover{background:rgba(255, 255, 255, 0.34)}
+.detailBody{
+  padding:4px 17px 16px;
+  border-top:1px solid var(--line);
+}
+
+.ruleBox{
+  margin-top:10px;padding:10px 12px;border-radius:12px;
+  border:1px solid rgba(226, 154, 42, 0.42);
+  background:linear-gradient(135deg, rgba(255, 250, 234, 0.86), rgba(255, 238, 200, 0.68));
+  color:#573504;font-size:12.5px;line-height:1.6;
+}
+.ruleBox b{color:#774101}
+.ruleBox code{background:rgba(255,255,255,0.84);padding:1px 5px;border-radius:5px;border:1px solid rgba(214,146,36,0.28);font-size:11.5px}
+.metaTags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.tag{
+  font-size:11.5px;padding:3px 9px;border-radius:8px;
+  background:rgba(255, 255, 255, 0.72);
+  border:1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:0 2px 6px rgba(48, 78, 148, 0.06);
+  color:var(--sub);font-weight:600;
+}
+
+/* Checklist */
+.checklist{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.checklist li{
+  display:flex;gap:10px;align-items:flex-start;padding:8px 11px;border-radius:11px;
+  background:linear-gradient(135deg, rgba(255, 255, 255, 0.70), rgba(255, 255, 255, 0.42));
+  border:1px solid rgba(255, 255, 255, 0.88);
+  transition:background .15s, border-color .15s;
+}
+.checklist li:hover{background:rgba(255, 255, 255, 0.88);border-color:color-mix(in srgb, var(--sc) 40%, #ffffff)}
+.checklist li.done{opacity:.80;border-color:rgba(15, 144, 104, 0.36);background:linear-gradient(135deg, rgba(224, 255, 242, 0.80), rgba(208, 248, 232, 0.60))}
+.checklist input[type=checkbox]{margin-top:3px;width:16px;height:16px;flex:none;cursor:pointer;accent-color:var(--sc)}
+.checklist label{cursor:pointer;line-height:1.48;flex:1;color:var(--ink);font-weight:500}
+
+/* TripoMCP Settings inside Details */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:10px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.field span{color:var(--sub);font-weight:700}
+.checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.checks label{
+  display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:11px;
+  background:rgba(255, 255, 255, 0.70);border:1px solid rgba(255, 255, 255, 0.90);
+  box-shadow:0 3px 8px rgba(48, 78, 148, 0.07), inset 0 1px 0 #ffffff;
+  cursor:pointer;font-size:12.5px;transition:.16s;
+}
+.checks label.locked{
+  border-color:rgba(224, 148, 28, 0.56);color:#6a3d03;
+  background:linear-gradient(135deg, rgba(255, 248, 224, 0.94), rgba(255, 234, 184, 0.80));
+}
+.checks label.danger{
+  border:1.5px solid var(--bad);color:#8a1331;
+  background:linear-gradient(135deg, rgba(255, 232, 238, 0.96), rgba(255, 210, 224, 0.86));
+  box-shadow:0 0 16px rgba(214, 52, 91, 0.24);
+}
+.checks label.notNeeded{
+  opacity:.62;border-style:dashed;border-color:var(--line-strong);
+  color:var(--muted);background:rgba(255, 255, 255, 0.42);cursor:default;box-shadow:none;
+}
+.reqPill{font-size:10.5px;font-weight:800;padding:1.5px 7px;border-radius:99px;background:#e59418;color:#ffffff}
+.reqPill.bad{background:var(--bad);color:#ffffff}
+.reqPill.off{background:rgba(108, 138, 196, 0.24);color:var(--sub)}
+
+.tripoNote{
+  margin-top:9px;padding:9px 12px;border-radius:11px;font-size:12px;line-height:1.56;
+  border:1px solid rgba(255, 255, 255, 0.88);background:rgba(255, 255, 255, 0.60);color:var(--sub);
+}
+.tripoNote.warn{border-color:rgba(224, 148, 28, 0.44);background:rgba(255, 247, 224, 0.86);color:#683d04}
+.tripoNote.bad{border-color:rgba(214, 52, 91, 0.50);background:rgba(255, 232, 238, 0.90);color:#8a1331}
+.tripoNote.ok{border-color:rgba(15, 144, 104, 0.38);background:rgba(226, 252, 242, 0.84);color:#0b5d43}
+.tripoNote.info{border-color:rgba(34, 148, 236, 0.42);background:rgba(230, 245, 255, 0.88);color:#0e5087}
+.resetRow{display:flex;justify-content:flex-end;margin-top:9px}
+
+/* 5-item diagnostic table */
+.diagTable{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+.diagTable th,.diagTable td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:middle}
+.diagTable th{color:var(--sub);font-weight:700;font-size:11.5px}
+.diagTable tr:last-child td{border-bottom:none}
+.diagTable select{padding:4px 7px;font-size:12px}
+.diagTable input[type=text]{width:100%;padding:5px 8px;font-size:12px}
+
+/* Library */
+.libDefaults{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--sub)}
+.libDefaults label{display:flex;align-items:center;gap:5px;font-weight:600}
+.libDefaults select{padding:3.5px 7px;font-size:12px}
+.dropZone{
+  border:1.5px dashed rgba(68, 134, 224, 0.50);
+  border-radius:14px;padding:15px;text-align:center;color:var(--sub);font-size:12.5px;font-weight:500;
+  background:rgba(255, 255, 255, 0.54);cursor:pointer;transition:.18s;
+  box-shadow:inset 0 2px 6px rgba(58, 88, 152, 0.05);
+}
+.dropZone:hover{border-color:var(--sc);background:rgba(255, 255, 255, 0.84);color:var(--ink)}
+.dropZone.over{border-color:var(--sc);background:color-mix(in srgb, var(--sc) 14%, #ffffff);color:var(--ink);box-shadow:0 0 20px color-mix(in srgb, var(--sc) 26%, transparent)}
+.libList{display:flex;flex-direction:column;gap:7px;margin-top:9px}
+.libItem{
+  display:flex;gap:9px;align-items:center;padding:7px 10px;border-radius:12px;
+  background:linear-gradient(135deg, rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.52));
+  border:1px solid rgba(255, 255, 255, 0.94);
+  box-shadow:0 4px 10px rgba(48, 78, 148, 0.07), inset 0 1px 0 #ffffff;
+  font-size:12px;flex-wrap:wrap;
+}
+.libItem img,.libItem .ph{
+  width:46px;height:46px;border-radius:9px;object-fit:cover;
+  background:rgba(232, 240, 255, 0.92);border:1px solid rgba(112, 142, 202, 0.34);
+  display:flex;align-items:center;justify-content:center;font-size:19px;flex:none;
+}
+.libItem .info{flex:1;min-width:140px}
+.libItem .name{font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.libItem .sub{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.libItem .libSels{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.libItem select{font-size:11.5px;padding:3px 6px}
+
+/* 3D Previewer Card */
+.viewerCard.expanded{
+  position:fixed !important;
+  inset:16px !important;
+  z-index:60 !important;
+  margin:0 !important;
+  display:flex;
+  flex-direction:column;
+  background:rgba(244, 249, 255, 0.92);
+  backdrop-filter:blur(26px) saturate(210%);
+  -webkit-backdrop-filter:blur(26px) saturate(210%);
+}
+.viewerCard.expanded .vpWrap{
+  flex:1;
+  height:auto !important;
+  min-height:420px;
+}
+.vpHeaderBtns{display:flex;gap:5px;align-items:center}
+.vpHeaderBtns button{font-size:11.5px;padding:3.5px 9px}
+.vpWrap{
+  position:relative;
+  height:320px;
+  border-radius:14px;
+  overflow:hidden;
+  border:1px solid rgba(255, 255, 255, 0.90);
+  box-shadow:inset 0 2px 10px rgba(42, 72, 142, 0.12), 0 4px 12px rgba(42, 72, 142, 0.08);
+  background:linear-gradient(160deg, #ddeeff 0%, #edf2ff 52%, #e4f7f2 100%);
+  cursor:grab;
+  user-select:none;
+}
+.vpWrap:active{cursor:grabbing}
+.vpWrap.bg-gray{background:#8d949e}
+.vpWrap.bg-dark{background:linear-gradient(160deg, #161f30 0%, #1e293d 100%)}
+.vpWrap.dragover{
+  outline:2.5px dashed var(--sc);
+  outline-offset:-4px;
+  box-shadow:0 0 24px color-mix(in srgb, var(--sc) 35%, transparent);
+}
+.vpWrap canvas{width:100%;height:100%;display:block}
+.vpEmpty{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  text-align:center;padding:18px;
+  color:var(--sub);font-size:12.5px;pointer-events:none;
+}
+.vpWrap.bg-dark .vpEmpty{color:#c8d8f0}
+.vpWrap.bg-gray .vpEmpty{color:#f2f5fa}
+.vpEmpty .vpIcon{font-size:32px;line-height:1;opacity:.85}
+.vpEmpty b{color:var(--ink);font-size:13px}
+.vpWrap.bg-dark .vpEmpty b,.vpWrap.bg-gray .vpEmpty b{color:#ffffff}
+.vpStats{
+  position:absolute;left:8px;bottom:8px;
+  padding:2.5px 8px;border-radius:8px;font-size:10.5px;font-weight:700;
+  background:rgba(255, 255, 255, 0.78);color:var(--ink);
+  border:1px solid rgba(255, 255, 255, 0.92);
+  backdrop-filter:blur(8px);pointer-events:none;
+  display:none;
+}
+.vpStats.show{display:inline-block}
+.vpControls{display:flex;flex-direction:column;gap:6px;margin-top:9px}
+.vpRow{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.vpRow .vpLbl{font-size:11px;font-weight:700;color:var(--muted);min-width:46px}
+.vpBtn{
+  font-size:11px;padding:3px 7.5px;border-radius:8px;font-weight:700;
+  border-bottom-width:2px;
+}
+.vpBtn.on{
+  background:linear-gradient(135deg, var(--sc), color-mix(in srgb, var(--sc) 70%, #5842db));
+  color:#ffffff;border-color:rgba(255,255,255,0.7);
+  border-bottom-color:color-mix(in srgb, var(--sc) 64%, #101f4d);
+  box-shadow:0 4px 10px color-mix(in srgb, var(--sc) 34%, transparent);
+}
+
+/* Right Sidebar Cards */
+.box{
+  background:linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.44));
+  border:1px solid rgba(255, 255, 255, 0.92);
+  border-radius:13px;padding:10px 12px;font-size:12.5px;line-height:1.58;
+  color:var(--ink);
+  box-shadow:inset 0 1px 0 #ffffff, 0 4px 10px rgba(48, 78, 148, 0.06);
+}
+.box.ok{border-color:rgba(15, 144, 104, 0.42);background:linear-gradient(135deg, rgba(226, 255, 244, 0.88), rgba(206, 248, 232, 0.72));color:#095a40}
+.box.warn{border-color:rgba(212, 132, 20, 0.46);background:linear-gradient(135deg, rgba(255, 248, 224, 0.90), rgba(255, 236, 194, 0.74));color:#6a3d03}
+.box.bad{border-color:rgba(214, 52, 91, 0.48);background:linear-gradient(135deg, rgba(255, 234, 240, 0.92), rgba(255, 214, 226, 0.76));color:#8a1331}
+.box.wake{
+  border:1.5px solid rgba(226, 114, 62, 0.58);
+  background:linear-gradient(145deg, rgba(255, 242, 234, 0.94), rgba(255, 228, 214, 0.84));
+  color:#732508;
+  box-shadow:0 8px 20px rgba(226, 114, 62, 0.14), inset 0 1px 0 #ffffff;
+}
+.box.wake b{color:#4d1501}
+.wakeCopyRow{display:flex;gap:6px;margin-top:8px;align-items:center}
+.wakeCopyRow button{font-size:11.5px;padding:4px 10px}
+
+.reqCard{
+  background:linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.52));
+  border:1px solid rgba(255, 255, 255, 0.94);
+  border-radius:14px;padding:10px 12px;margin-bottom:9px;
+  font-size:12px;line-height:1.55;word-break:break-word;
+  box-shadow:0 6px 16px rgba(48, 78, 148, 0.08), inset 0 1px 0 #ffffff;
+}
+.reqCard.done{border-color:rgba(15, 144, 104, 0.46)}
+.reqCard.error{border-color:rgba(214, 52, 91, 0.50)}
+.reqCard.working{border-color:rgba(212, 132, 20, 0.52)}
+.reqCard .rHead{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px}
+.reqCard .rMsgs{max-height:130px;overflow-y:auto;color:var(--sub);font-size:11.5px;border-top:1px solid var(--line);padding-top:5px;margin-top:5px}
+.reqCard img,.reqCard video{max-width:100%;border-radius:10px;margin-top:6px;display:block;border:1px solid var(--line-strong)}
+.reqCard .resBar{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:5px;font-size:11.5px}
+
+footer{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:9px 16px;border-radius:15px;
+  background:var(--glass-bg);
+  backdrop-filter:blur(20px) saturate(190%);
+  -webkit-backdrop-filter:blur(20px) saturate(190%);
+  border:1px solid var(--glass-border);
+  box-shadow:0 10px 24px -8px rgba(48, 78, 148, 0.12), var(--glass-bevel);
+  font-size:12px;color:var(--sub);
+}
+footer a{color:#1c5ec0;text-decoration:none;font-weight:700}
+footer a:hover{text-decoration:underline}
+
+#toast{
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);
+  background:rgba(18, 32, 58, 0.88);
+  backdrop-filter:blur(16px);
+  color:#ffffff;padding:10px 22px;border-radius:99px;font-weight:600;font-size:13px;
+  border:1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:0 14px 32px rgba(18, 32, 58, 0.28);
+  opacity:0;transition:opacity .25s, transform .25s;pointer-events:none;z-index:50;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(prefers-reduced-motion:reduce){
+  .stepPill.active,.actionRow button.go{animation:none !important}
+  .tilt3d{transform:none !important}
+}
+@media(max-width:1160px){
+  header{flex-wrap:wrap}
+  .stepRow{grid-template-columns:repeat(4, minmax(0, 1fr))}
+}
+@media(max-width:1020px){
+  .workspaceGrid{grid-template-columns:1fr}
+  aside{position:static}
+}
+@media(max-width:680px){
+  .stepRow{grid-template-columns:repeat(2, minmax(0, 1fr))}
+  .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="bgScene" aria-hidden="true">
+  <div class="grid3dWrap"><div class="grid3dPlane"></div></div>
+</div>
+
+<div class="appShell">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="prismBase" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#58cbff"/>
+              <stop offset="50%" stop-color="#7c6cf6"/>
+              <stop offset="100%" stop-color="#45e2c2"/>
+            </linearGradient>
+            <linearGradient id="cubeTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#c6ecff" stop-opacity="0.65"/>
+            </linearGradient>
+            <linearGradient id="cubeLeft" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#a8e2ff" stop-opacity="0.72"/>
+              <stop offset="100%" stop-color="#4c7cf4" stop-opacity="0.48"/>
+            </linearGradient>
+            <linearGradient id="cubeRight" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#d2baff" stop-opacity="0.78"/>
+              <stop offset="100%" stop-color="#5e44d8" stop-opacity="0.56"/>
+            </linearGradient>
+          </defs>
+          <rect x="0.5" y="0.5" width="43" height="43" rx="13" fill="url(#prismBase)"/>
+          <polygon points="22,6 36,14 22,22 8,14" fill="url(#cubeTop)" stroke="rgba(255,255,255,0.92)" stroke-width="1"/>
+          <polygon points="8,14 22,22 22,38 8,30" fill="url(#cubeLeft)" stroke="rgba(255,255,255,0.72)" stroke-width="1"/>
+          <polygon points="36,14 22,22 22,38 36,30" fill="url(#cubeRight)" stroke="rgba(255,255,255,0.72)" stroke-width="1"/>
+          <text x="22" y="27" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="13.5" fill="#ffffff" style="filter:drop-shadow(0 1px 2px rgba(18,32,58,0.45))">3D</text>
+        </svg>
+      </div>
+      <div>
+        <h1>3Dキャラメイクスタジオ</h1>
+        <small>3DCharaMakeSkills-Lida × TripoMCP</small>
+      </div>
+    </div>
+
+    <div class="group">
+      <label>キャラ <input id="charaName" type="text" placeholder="例: チャイナ和服"></label>
+      <label>動き
+        <select id="motionSel">
+          <option value="配信・アバター標準">配信・アバター標準</option>
+          <option value="全身アクション・ダンス">全身アクション・ダンス</option>
+          <option value="軽い動き・立ち絵">軽い動き・立ち絵</option>
+          <option value="静止画・展示用">静止画・展示用</option>
+        </select>
+      </label>
+      <label>品質
+        <select id="qualitySel">
+          <option value="実用標準（全身＋表情＋破綻なし）">実用標準</option>
+          <option value="高品質（アップ耐性・手指・眼球重視）">高品質</option>
+          <option value="軽量優先（モバイル・Quest向け）">軽量優先</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="group">
+      <button id="saveBtn">💾 保存</button>
+      <button id="loadBtn">📂 開く</button>
+      <input id="loadFile" type="file" accept=".json" hidden>
+    </div>
+
+    <div class="hdrStatus">
+      <span id="skillBadge" class="badge">スキル確認中</span>
+      <span id="creditBadge" class="badge info">残高: --</span>
+    </div>
+  </header>
+
+  <section class="stepperWrap tilt3d" aria-label="制作の 8 工程">
+    <div class="stepperTop">
+      <div class="stepperTitle">
+        <span>✨ 制作の 8 工程</span>
+        <span id="navStepNow" class="badge info">Step 1 / 8</span>
+      </div>
+      <div class="overallWrap">
+        <div class="overallBar"><div id="overallFill" class="overallFill"></div></div>
+        <div class="overallMeta">
+          <b id="overallPct">0%</b>
+          <span id="overallChecks">チェック 0 / 0</span>
+          <span id="overallDoneSteps">完了 0 / 8</span>
+        </div>
+      </div>
+    </div>
+    <div id="stepList" class="stepRow"></div>
+  </section>
+
+  <div class="workspaceGrid">
+    <main id="mainArea" class="c1">
+      <!-- Open Panel 1: Simple Actionable Current Step Card -->
+      <section id="stepHead" class="card stepHead tilt3d c1">
+        <div class="topRibbon" aria-hidden="true"></div>
+        <div class="stepHeadTop">
+          <span id="stChip" class="stepChip">▶ Step 1 / 7</span>
+          <div class="stepNavBtns">
+            <button id="prevStepBtn" class="ghost">◀ 前の工程</button>
+            <button id="nextStepBtn" class="ghost">次の工程 ▶</button>
+          </div>
+        </div>
+        <h2 id="stTitle"></h2>
+        <p id="stDesc"></p>
+
+        <div class="autoBar">
+          <span id="autoSummary" class="autoChip">✨ 自動設定中…</span>
+          <span id="tripoRuleBadge" class="badge bad" hidden></span>
+        </div>
+
+        <div id="designModelRow" class="designBar" hidden>
+          <label>生成モデル
+            <select id="designModelSel">
+              <option value="Midjourney">Midjourney</option>
+              <option value="TripoMCP（画像生成）">TripoMCP（画像生成）</option>
+              <option value="その他 / おまかせ">その他 / おまかせ</option>
+            </select>
+          </label>
+          <span id="designParamsWrap" class="paramWrap">
+            <input id="designParams" type="text" placeholder="パラメータ（空でなし）">
+            <button id="clearParamsBtn" type="button" class="ghost" title="パラメータを消す">✕</button>
+          </span>
+        </div>
+
+        <div id="outputBox" class="outputBox" hidden></div>
+
+        <div class="promptBlock">
+          <label for="stepPrompt">📝 メモ（空のままでもOK）</label>
+          <textarea id="stepPrompt" rows="2" placeholder="例：原画の髪色と前髪のシルエットは固定。"></textarea>
+        </div>
+
+        <div class="actionRow">
+          <button id="sendBtn" class="primary go">🚀 デザイン案を依頼する</button>
+          <button id="copyBtn" class="amber">📋 コピー</button>
+        </div>
+      </section>
+
+      <!-- Open Panel 2: Minimal Reference Drop Zone -->
+      <section class="card" id="libCard">
+        <h3>
+          <span>🖼️ 参照素材</span>
+          <button id="pickFolderBtn" class="ghost" style="font-size:12px" hidden>📁 モデルフォルダを追加</button>
+        </h3>
+        <div id="dropZone" class="dropZone">
+          🖼️ 原画・参考画像をドロップ（またはクリック）
+          <input id="refFileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+        </div>
+        <div id="libList" class="libList"></div>
+      </section>
+
+      <!-- Closed Accordion 1: TripoMCP / Blender Detailed Settings -->
+      <details class="card detailCard" id="detTripo">
+        <summary>
+          <span class="sumLeft"><span class="chev">▸</span><span>詳細設定：TripoMCP / Blender 実行モード・対象部位・クレジット上限</span></span>
+          <span id="detTripoTag" class="badge info">自動設定中</span>
+        </summary>
+        <div class="detailBody">
+          <div class="grid2">
+            <label class="field">
+              <span>実行モード</span>
+              <select id="tripoMode">
+                <option value="image_gen">TripoMCP: 画像・三面図・表情シート生成（既定）</option>
+                <option value="image_to_model">TripoMCP: 画像から新規3D生成 (Image to 3D)</option>
+                <option value="multiview_to_model">TripoMCP: 三面図から新規3D生成 (Multiview to 3D)</option>
+                <option value="autorig">TripoMCP: オートリグ (VRM 1.0骨格導入)</option>
+                <option value="retexture">TripoMCP: 既存モデルの再テクスチャ</option>
+                <option value="blender_only">Blender 修正・検査のみ（Tripo生成なし）</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>対象部位</span>
+              <select id="partTarget">
+                <option value="全身（素体・衣装一式）">全身（素体・衣装一式）</option>
+                <option value="頭部（髪なし）">頭部（髪なし）</option>
+                <option value="頭部（髪あり）">頭部（髪あり）</option>
+                <option value="髪単体">髪単体</option>
+                <option value="衣装・上着・スカート">衣装・上着・スカート</option>
+                <option value="手・指・爪">手・指・爪</option>
+                <option value="眼球・表情">眼球・表情</option>
+                <option value="目・睫毛">目・睫毛</option>
+                <option value="口・口内">口・口内</option>
+                <option value="アクセサリー・翼・小物">アクセサリー・翼・小物</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>表情レベル（動きプリセット連動・手動変更可）</span>
+              <select id="exprSel">
+                <option value="フル表情（表情ボーン併用）">フル表情（表情ボーン併用）</option>
+                <option value="標準表情（基本母音・瞬き）">標準表情（基本母音・瞬き）</option>
+                <option value="通常顔のみ">通常顔のみ</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>クレジット上限</span>
+              <input type="number" id="creditLimit" min="0" step="10" placeholder="未設定">
+            </label>
+          </div>
+          <div class="checks">
+            <label id="lblSmartmesh" class="locked">
+              <input type="checkbox" id="chkSmartmesh" checked>
+              <b>Smartmesh P2.0</b>
+              <span id="pillSmartmesh" class="reqPill">必須</span>
+            </label>
+            <label id="lblTPose" class="locked">
+              <input type="checkbox" id="chkTPose" checked>
+              <b>Tポーズ（T-pose）</b>
+              <span id="pillTPose" class="reqPill">必須</span>
+            </label>
+          </div>
+          <div id="tripoModeNote" class="tripoNote"></div>
+          <div class="resetRow">
+            <button id="resetAutoBtn" class="ghost" style="font-size:12px">🔄 目的に合わせて自動設定へ戻す</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- Closed Accordion 2: Checklist, Rules & Skill References -->
+      <details class="card detailCard" id="detChecks">
+        <summary>
+          <span class="sumLeft"><span class="chev">▸</span><span>詳細：この工程のチェックリスト・必須ルール・参照スキル章</span></span>
+          <span id="stProgText" class="badge">0 / 0</span>
+        </summary>
+        <div class="detailBody">
+          <div id="stRule" class="ruleBox"></div>
+          <div id="stMeta" class="metaTags"></div>
+          <ul id="stChecklist" class="checklist"></ul>
+        </div>
+      </details>
+
+      <!-- Closed Accordion 3: 5-Item Mandatory Diagnostic Board (Hidden on Step 1) -->
+      <details class="card detailCard" id="detDiag" hidden>
+        <summary>
+          <span class="sumLeft"><span class="chev">▸</span><span>詳細：5項目 必須診断ボード（メッシュ・貫通・材質・手指・眼球）</span></span>
+          <span id="detDiagTag" class="badge info">自動設定済</span>
+        </summary>
+        <div class="detailBody">
+          <table class="diagTable">
+            <thead><tr><th style="width:160px">診断項目</th><th style="width:100px">状態</th><th>根拠・対象／次に行うこと</th></tr></thead>
+            <tbody id="diagBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </main>
+
+    <!-- Right Column: 3D Previewer + Agent Connection + Results -->
+    <aside>
+      <section class="card viewerCard" id="viewerCard" hidden>
+        <h3>
+          <span>🧊 3Dプレビューアー</span>
+          <div class="vpHeaderBtns">
+            <button id="openGlbBtn" class="ghost" title="GLB / VRM ファイルを読み込む">📂 GLB/VRM</button>
+            <button id="expandVpBtn" class="ghost" title="プレビューを拡大表示">⤢ 拡大</button>
+            <input id="glbFileInput" type="file" accept=".glb,.vrm" hidden>
+          </div>
+        </h3>
+        <div id="vpWrap" class="vpWrap">
+          <canvas id="glCanvas"></canvas>
+          <div id="vpEmpty" class="vpEmpty">
+            <div class="vpIcon">🧊</div>
+            <b>.glb / .vrm をドラッグ＆ドロップ</b>
+            <span>左ドラッグ: 回転 ／ 右・Shift: 移動 ／ ホイール: ズーム</span>
+          </div>
+          <div id="vpStats" class="vpStats"></div>
+        </div>
+        <div class="vpControls">
+          <div class="vpRow" id="vpModeRow">
+            <span class="vpLbl">表示</span>
+            <button class="vpBtn on" data-vmode="0">通常</button>
+            <button class="vpBtn" data-vmode="1">トゥーン</button>
+            <button class="vpBtn" data-vmode="2">グレー</button>
+            <button class="vpBtn" data-vmode="3">マット</button>
+            <button class="vpBtn" data-vmode="4">法線</button>
+            <button class="vpBtn" data-vmode="5">ワイヤー</button>
+            <button class="vpBtn" id="vpWireToggle" title="モデルの上にワイヤーフレームを重ねて表示">▦ 重ね</button>
+          </div>
+          <div class="vpRow" id="vpCamRow">
+            <span class="vpLbl">視点</span>
+            <button class="vpBtn" data-cam="front">正面</button>
+            <button class="vpBtn" data-cam="diag">斜め</button>
+            <button class="vpBtn" data-cam="side">真横90°</button>
+            <button class="vpBtn" data-cam="back">背面</button>
+            <button class="vpBtn" data-cam="face">顔アップ</button>
+          </div>
+          <div class="vpRow" id="vpBgRow">
+            <span class="vpLbl">背景</span>
+            <button class="vpBtn on" data-bg="crystal">クリスタル</button>
+            <button class="vpBtn" data-bg="gray">グレー</button>
+            <button class="vpBtn" data-bg="dark">ダーク</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3><span>🔌 エージェント連携</span></h3>
+        <div id="connBox" class="box"></div>
+      </section>
+
+      <section class="card">
+        <h3><span>📡 進行中の依頼と検品ギャラリー</span></h3>
+        <div id="reqList"></div>
+      </section>
+    </aside>
+  </div>
+
+  <footer>
+    <div>出典: <b>3DCharaMakeSkills-Lida</b> © Lida (<a href="https://github.com/Lida-V/3DCharaMakeSkills-Lida" target="_blank" rel="noopener">GitHub</a>)</div>
+    <div id="footerHint">動き・品質を選ぶと工程ごとに自動設定され、出力先（VRM/Unity/UE/Blender）は Step 8 で選べます。</div>
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+const STEPS = [
+  {
+    id: 1, cls: "c1", short: "キャラデザイン決め",
+    title: "Step 1: キャラデザインを決める",
+    desc: "雰囲気・髪型・衣装・配色をメモして原画案を生成するか、手元の原画をドロップします。",
+    cta: "🚀 デザイン案を依頼する",
+    placeholder: "例：和風ファンタジーの少女。銀髪ロング＋赤リボン、白×藍のチャイナ和服、明るい瞳。",
+    rule: "<b>デザイン確定のポイント:</b> 特別な指定がなければ、原画案の生成も <b>TripoMCP（画像生成）</b> で作成します。気に入った案が決まったら「＋参照に保存」または手元の原画をドロップして Step 2 へ進みましょう。",
+    refs: ["input-materials.md", "lida-design.md"],
+    tools: [],
+    defaultMode: "image_gen",
+    defaultPart: "全身（素体・衣装一式）",
+    checks: [
+      "キャラの雰囲気・髪型・衣装・配色・モチーフを決めた",
+      "TripoMCP で原画案を生成・比較して確定した（または手元の原画を登録した）",
+      "後工程で変えたくない固定ポイント（髪色・シルエット・小物）をメモした"
+    ]
+  },
+  {
+    id: 2, cls: "c2", short: "制作計画・品質目標",
+    title: "Step 2: 制作計画と品質目標を決める",
+    desc: "選んだ動き・品質に合わせた5項目診断と制作方針をまとめます。",
+    cta: "🚀 制作計画を依頼する",
+    placeholder: "例：原画の配色と前髪シルエットは固定。衣装の細部は破綻しない範囲で整理OK。",
+    rule: "<b>重要:</b> 5項目は『未確認／必要／不要（理由）／保留（理由）／済』で管理し、必要な補正を毎回個別指示待ちにしない計画にします。",
+    refs: ["production-plan.md", "quality-goals.md", "process-index.md"],
+    tools: ["lida_file_check.py"],
+    defaultMode: "blender_only",
+    defaultPart: "全身（素体・衣装一式）",
+    checks: [
+      "用途・見る距離・出力形式（VRM / FBX / Blend）を決めた",
+      "変更してよい範囲と固定する意匠（原画・配色・シルエット）を明記した",
+      "5項目診断ボードの初期状態を入力した",
+      "参照モデル（r35）や既存データの有無を確認した"
+    ]
+  },
+  {
+    id: 3, cls: "c3", short: "三面図・頭髪・表情シート",
+    title: "Step 3: 入力素材・三面図・表情シートを準備する",
+    desc: "確定した原画から三面図・髪あり/なし頭部・表情シートを用意します。",
+    cta: "🚀 三面図・表情シートを依頼する",
+    placeholder: "例：正面・横・背面の三面図と、髪なし/髪あり頭部、基本表情シートを作成してください。",
+    rule: "<b>TripoMCP 画像生成既定:</b> 特別な指定がない限り、三面図・髪あり/なし頭部・表情シート・個別画像などの<b>画像生成も基本 TripoMCP で作成</b>します。<br><b>重要:</b> 一覧シートをそのまま1つの頭部生成入力にせず、必要な個別画像だけを3D参考生成へ渡します。",
+    refs: ["input-materials.md", "multiangle-threeview.md", "expression-sheets.md", "hand-shape.md"],
+    tools: [],
+    defaultMode: "image_gen",
+    defaultPart: "全身（素体・衣装一式）",
+    checks: [
+      "特別な指定がない限り、三面図・髪あり/なし頭部・表情シートの画像生成も TripoMCP で作成する方針を確認した",
+      "正面・横・背面の三面図（または複数角度）をライブラリへ登録した",
+      "頭部の『髪あり』『髪なし』両方の基準画像を用意した",
+      "表情を使う場合、通常顔と必要パターン（口型・瞬き・ウインク・感情）を決めた",
+      "各参照画像に役割（目標・問題箇所・候補・設計説明）と部位タグを付けた"
+    ]
+  },
+  {
+    id: 4, cls: "c4", short: "TripoMCP 粗3D・眼球確認",
+    title: "Step 4: TripoMCP で粗3D生成＆通常形・眼球・睫毛を確認する",
+    desc: "Smartmesh P2.0 ＋ Tポーズで粗3Dを生成し、頭身・顔輪郭・眼球・睫毛を確認します。",
+    cta: "🚀 粗 3D 生成を依頼する",
+    placeholder: "例：Smartmesh P2.0 / Tポーズでベース3Dを生成し、検品画像と .glb プレビューを返してください。",
+    rule: "<b>TripoMCP 必須ルール:</b> 新規3Dモデル生成時は必ず <b>Smartmesh P2.0</b> かつ <b>Tポーズ（T-pose）</b> で生成してください（既存モデルの修正・再テクスチャのみなら新規生成不要）。<br><b>目・口の基本方針:</b> 睫毛が顔と癒着・焼き付きしている場合は分離後の顔クリーンアップ→瞼開口曲線からの左右対称リボン再構築（<code>eye-modeling.md</code>）、口は既存UV・リップラインを壊さず局所細分化で整えます（<code>mouth-shapes.md</code>）。",
+    refs: ["mesh-repair-completion.md", "eye-modeling.md", "mouth-shapes.md", "adjustment-methods.md", "ai-instructions.md"],
+    tools: ["lida_model_audit.py", "lida_face_ratio.py"],
+    defaultMode: "image_to_model",
+    defaultPart: "全身（素体・衣装一式）",
+    checks: [
+      "TripoMCP の設定が Smartmesh P2.0 かつ Tポーズ（T-pose）になっている",
+      "髪なし頭部と髪あり頭部の合成方針を確認し、二重頭部を整理した",
+      "正面・横・斜めで頭身と顔輪郭（lida_face_ratio.py）を確認した",
+      "平らな板の目になっていないか確認し、必要なら4層眼球構造へ再構築した",
+      "睫毛の癒着・焼き付きを確認し、分離→顔クリーンアップ（浮遊ポリゴン格納・輪郭マスク減衰・焼き付き除去）→左右対称3Dリボン再構築の方針を決めた"
+    ]
+  },
+  {
+    id: 5, cls: "c5", short: "オートリグ・骨格・ウェイト",
+    title: "Step 5: Tripo オートリグ＆骨格・関節ウェイトを調整する",
+    desc: "150MB以内のFBXで骨格を導入し、肘・膝・肩の曲がる帯とウェイトを整えます。",
+    cta: "🚀 オートリグ・骨格調整を依頼する",
+    placeholder: "例：150MB以内のFBXでオートリグを導入し、肘・膝の曲がり動作を確認してください。",
+    rule: "<b>重要:</b> 送信前に <b>lida_file_check.py</b> で150MB以内を確認。肘・膝の補助骨（Copy Rotation 0.5）は前後一律にせず、膝裏（内側折れ側）は非対称に抑えてポケット食い込みを防ぎます。",
+    refs: ["tripo-autorig.md", "mesh-weight.md", "knee-edge-placement.md"],
+    tools: ["lida_file_check.py", "lida_model_audit.py", "lida_joint_check.py"],
+    defaultMode: "autorig",
+    defaultPart: "全身（素体・衣装一式）",
+    checks: [
+      "送信FBXが150MB以内であることを lida_file_check.py で確認した",
+      "Tripo オートリグで VRM 1.0 骨格を取得し、原本と保持照合した",
+      "lida_joint_check.py で肘・膝の潰れを計測し、必要なら補助骨＋前後非対称ウェイトを入れた",
+      "通常→途中→最大→戻りの動作画像で破綻がないことを確認した"
+    ]
+  },
+  {
+    id: 6, cls: "c6", short: "表情・手指・衣装・貫通補正",
+    title: "Step 6: 表情・手指・飾り・貫通を補正する",
+    desc: "口の局所細分化・睫毛の分離再構築・手指ロール・貫通補正を仕上げます。",
+    cta: "🚀 表情・手指・貫通補正を依頼する",
+    placeholder: "例：口の上唇リード・睫毛クリアランス・手指ロールと貫通補正を進めてください。",
+    rule: "<b>重要:</b> 手首・親指・4指のロール編集時はローカル <b>+Z を手のひら側統一（--z-toward palm）</b> とし、+X正回転で逆反りしないことを検証します。<br><b>口の修正（mouth-shapes.md）:</b> 既存UV・リップラインを保持する局所細分化＋表情ボーンハイブリッド（上下唇非癒着・真横の上唇リード維持）＋C²平滑化・丸口整形を行い、<code>SCRIPTED</code> ドライバーは使いません。<br><b>睫毛の分離→合成（eye-modeling.md）:</b> 顔クリーンアップ（浮遊ポリゴン格納・輪郭マスク減衰・焼き付き除去）後に瞼開口曲線から左右対称リボンを再構築し、全表情＆中間強度（25/50/75/100%）の皮膚/眼球/水晶体クリアランスと影・輪郭線オフ専用材質で両立させます。",
+    refs: ["hand-rig.md", "accessory-fit.md", "penetration-check.md", "mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "skirt-hidden-modeling.md"],
+    tools: ["lida_hand_rig.py", "lida_accessory_fit.py", "lida_penetration_check.py", "lida_shape_key_sweep.py"],
+    defaultMode: "blender_only",
+    defaultPart: "眼球・表情",
+    checks: [
+      "lida_hand_rig.py で手の関節・ロール（--z-toward palm）・ウェイトと握り姿勢を検証した",
+      "lida_accessory_fit.py で飾りの食い込み・浮きを補正した",
+      "lida_penetration_check.py で髪・布の貫通箇所を一覧化し補正前後を比較した",
+      "口を既存UV・リップライン保持の局所細分化＋表情ボーンハイブリッド（上下唇非癒着・上唇リード）＋C²平滑化・丸口整形で整えた（mouth-shapes.md）",
+      "睫毛を分離→顔クリーンアップ→瞼開口曲線からの左右対称リボン再構築で仕上げ、中間強度（25/50/75/100%）クリアランスと影/輪郭線オフ専用材質を確認した（eye-modeling.md）",
+      "lida_shape_key_sweep.py で表情キーの単独・途中・組合せ破綻を確認した"
+    ]
+  },
+  {
+    id: 7, cls: "c7", short: "UV・材質・質感仕上げ",
+    title: "Step 7: 固まった部位のUV・色・質感を仕上げる",
+    desc: "形が固まった部位のUV・テクスチャ・質感を仕上げます。",
+    cta: "🚀 UV・材質仕上げを依頼する",
+    placeholder: "例：髪の単一UV層統一と金属・宝石・口内の暗さを確認してください。",
+    rule: "<b>重要:</b> 髪の再テクスチャUV転写後は、先頭（0番目）に旧UV層を残さず依存を確認した上で<b>単一UV層へ統一</b>します。",
+    refs: ["accessory-materials.md", "hair-workflow.md", "cross-engine-look.md", "shader-setup.md"],
+    tools: ["lida_model_audit.py"],
+    defaultMode: "retexture",
+    defaultPart: "衣装・上着・スカート",
+    checks: [
+      "材質の変更範囲（共有先・UV・ノード）を確認し、未承認の色替えを避けた",
+      "髪の再テクスチャ後は旧UV層を削除して単一UV層へ統一した",
+      "金属・宝石・口内の暗さ・まだら陰影（AO）を同条件画像で確認した",
+      "使用先エンジン（Blender / Unity / UE / VRM）での外観差を検証した"
+    ]
+  },
+  {
+    id: 8, cls: "c8", short: "合流・出力・最終検品",
+    title: "Step 8: 合流・出力・最終検品",
+    desc: "出力先を選んで最終書き出し・自動検査・確認画像/動画まで仕上げます。",
+    cta: "🚀 最終出力・検品を依頼する",
+    placeholder: "例：選択した出力先向けに書き出しと自動検査を行い、.glb / .vrm プレビューを返してください。",
+    rule: "<b>重要:</b> 機械検査（CLI=0）だけで完成にせず、同じ保存版の正面・横・斜め・動作動画と未確認範囲（unverified）を添えて完了とします。",
+    refs: ["visual-handoff.md", "automated-checks.md", "secondary-motion.md", "mechanical-visual-review.md"],
+    tools: ["lida_vrm_check.py", "lida_rigid_group_check.py", "lida_spring_check.py", "lida_evidence_manifest.py", "lida_reference_check.py"],
+    defaultMode: "blender_only",
+    defaultPart: "全身（素体・衣装一式）",
+    checks: [
+      "lida_vrm_check.py で書き出したVRM 1.0設定（MToon・重力・コライダー・視線）を検査した",
+      "lida_rigid_group_check.py / lida_spring_check.py で固い飾りと揺れ物の挙動を確認した",
+      "lida_evidence_manifest.py で確認画像・動画と保存版をハッシュ紐づけした",
+      "lida_reference_check.py で整理前の参照漏れを確認し、未確認範囲を記録した"
+    ]
+  }
+];
+
+const MODE_LABELS = {
+  image_gen: "TripoMCP 画像生成",
+  image_to_model: "Smartmesh P2.0 + Tポーズ",
+  multiview_to_model: "三面図3D（Smartmesh P2.0 + Tポーズ）",
+  autorig: "オートリグ（VRM 1.0）",
+  retexture: "再テクスチャ",
+  blender_only: "Blender 修正・検査"
+};
+
+const MOTION_PRESETS = {
+  "配信・アバター標準": { expr: "フル表情（表情ボーン併用）", short: "配信・アバター標準" },
+  "全身アクション・ダンス": { expr: "フル表情（表情ボーン併用）", short: "全身アクション" },
+  "軽い動き・立ち絵": { expr: "標準表情（基本母音・瞬き）", short: "軽い動き・立ち絵" },
+  "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
+};
+const OUTPUT_TARGETS = ["VRM 1.0", "Unity (FBX)", "Unreal Engine (FBX)", "Blender (.blend) のみ"];
+const LEGACY_USAGE_TO_MOTION = {
+  "VRM 1.0 / VRChat アバター": "配信・アバター標準",
+  "Unity ゲーム用キャラクター": "全身アクション・ダンス",
+  "Unreal Engine 用キャラクター": "全身アクション・ダンス",
+  "Blender 動画・静止画展示": "静止画・展示用"
+};
+
+const DIAG_ITEMS = [
+  { key: "mesh", label: "メッシュ補正・補完" },
+  { key: "penetration", label: "貫通補正" },
+  { key: "material", label: "マテリアル補正" },
+  { key: "hand", label: "手指の動き補正" },
+  { key: "eye", label: "眼球モデリング・調整" }
+];
+const DIAG_STATES = ["未確認", "必要", "不要", "保留", "済"];
+const REF_ROLES = ["目標・了承形", "問題箇所", "候補", "設計説明"];
+const REF_PARTS = ["全身", "頭部・髪なし", "頭部・髪あり", "髪単体", "目・睫毛", "口・口内", "表情シート", "手", "衣装", "小物"];
+const WAKE_PHRASE = "3Dキャラメイクスタジオを待ち受けて";
+
+const STORE_KEY = "lida_chara_make_studio_v1";
+const BRIDGE = window.BRIDGE || null;
+
+let agentConnected = false;
+
+function buildAutoDiag(motion, quality) {
+  const isStatic = motion === "静止画・展示用";
+  const isAction = motion === "全身アクション・ダンス";
+  const isLightMotion = motion === "軽い動き・立ち絵";
+  const isHigh = quality.includes("高品質");
+  const isLightQ = quality.includes("軽量");
+
+  if (isStatic) {
+    return {
+      mesh: { status: "必要", note: "静止画シルエット・輪郭・二重頭部整理（リグ・揺れ省略）" },
+      penetration: { status: "必要", note: "カメラ角度で見える髪・衣装・飾りの食い込みを補正" },
+      material: { status: "必要", note: "展示向け質感・単一UV層・睫毛影オフ設定を統一" },
+      hand: { status: "不要", note: "静止画用途のため手指リグ・可動補正は省略" },
+      eye: { status: "必要", note: "4層眼球と睫毛分離再構築でアップ映えを重視（通常顔のみ）" }
+    };
+  }
+  if (isAction) {
+    return {
+      mesh: { status: "必要", note: isLightQ ? "軽量基準で関節帯・二重頭部・非多様体を整理" : "二重頭部整理・関節曲がる帯・口のUV保持局所細分化" },
+      penetration: { status: "必要", note: "大動作・ダンス時の髪・スカート・飾りの貫通をフル補正" },
+      material: { status: "必要", note: "単一UV層統一・陰影破綻と出力先エンジン差を確認" },
+      hand: { status: "必要", note: "手のひら側 +Z 統一（--z-toward palm）＋握り・指開きフル検証" },
+      eye: { status: "必要", note: "4層眼球＋睫毛分離再構築＋全表情＆中間強度（25/50/75/100%）クリアランス" }
+    };
+  }
+  if (isLightMotion) {
+    return {
+      mesh: { status: "必要", note: "二重頭部整理・輪郭確認・基本追従向けメッシュ整備" },
+      penetration: { status: "必要", note: "立ち絵〜軽い動作範囲での髪・服の貫通を補正" },
+      material: { status: "必要", note: "単一UV層統一・標準トゥーン/PBR質感仕上げ" },
+      hand: { status: "必要", note: "自然な待機・軽いポーズ用の基本手指ロール確認（大関節曲げ最小限）" },
+      eye: { status: "必要", note: "板の目回避・4層眼球・基本母音と瞬きの睫毛クリアランス確認" }
+    };
+  }
+  // 配信・アバター標準
+  return {
+    mesh: { status: "必要", note: isHigh ? "アップ耐性重視で二重頭部整理・口のUV保持局所細分化" : "上半身・顔輪郭・二重頭部整理・口の局所細分化" },
+    penetration: { status: "必要", note: "上半身・髪揺れ・衣装の貫通を一覧化して補正" },
+    material: { status: "必要", note: "単一UV層統一・睫毛影オフ・配信/アバター向け質感調整" },
+    hand: { status: "必要", note: "手のひら側 +Z 統一（--z-toward palm）と自然な握り姿勢確認" },
+    eye: { status: "必要", note: "4層眼球＋視線追従＋フル表情・睫毛25/50/75/100%クリアランス重視" }
+  };
+}
+
+function getAutoStepConfig(stepId, motion, quality) {
+  const s = STEPS.find(x => x.id === stepId) || STEPS[0];
+  let mode = s.defaultMode;
+  let part = s.defaultPart || "全身（素体・衣装一式）";
+  const isStatic = motion === "静止画・展示用";
+  if (stepId === 4 && state.refs.length >= 2) {
+    mode = "multiview_to_model";
+  }
+  if (stepId === 5 && isStatic) {
+    mode = "blender_only";
+  }
+  if (stepId === 7 && isStatic) {
+    mode = "blender_only";
+  }
+  return {
+    mode,
+    part,
+    smartmesh: true,
+    tpose: true
+  };
+}
+
+function defaultState() {
+  const motion = "配信・アバター標準";
+  const quality = "実用標準（全身＋表情＋破綻なし）";
+  return {
+    charaName: "",
+    motion,
+    expression: MOTION_PRESETS[motion].expr,
+    quality,
+    designModel: "Midjourney",
+    designParams: "--ar 16:9 --niji 8",
+    outputs: ["VRM 1.0"],
+    activeStep: 1,
+    checks: {},
+    prompts: {},
+    manual: { steps: {}, diag: false, expr: false },
+    tripo: { mode: "image_gen", part: "全身（素体・衣装一式）", smartmesh: true, tpose: true, creditLimit: "" },
+    diag: buildAutoDiag(motion, quality),
+    refs: [],
+    folders: []
+  };
+}
+
+let state = defaultState();
+
+function mergeState(parsed) {
+  const base = defaultState();
+  if (!parsed || typeof parsed !== "object") return base;
+  const next = Object.assign(base, parsed);
+  if (!parsed.motion && parsed.usage) {
+    next.motion = LEGACY_USAGE_TO_MOTION[parsed.usage] || base.motion;
+  }
+  if (!MOTION_PRESETS[next.motion]) next.motion = base.motion;
+  if (!parsed.expression) next.expression = MOTION_PRESETS[next.motion].expr;
+  if (typeof parsed.designModel === "string") next.designModel = parsed.designModel;
+  if ("designParams" in parsed && typeof parsed.designParams === "string") next.designParams = parsed.designParams;
+  next.outputs = Array.isArray(parsed.outputs) && parsed.outputs.length ? parsed.outputs.slice() : base.outputs.slice();
+  next.tripo = Object.assign(base.tripo, parsed.tripo || {});
+  next.diag = Object.assign(buildAutoDiag(next.motion, next.quality), parsed.diag || {});
+  next.checks = parsed.checks && typeof parsed.checks === "object" ? parsed.checks : {};
+  next.prompts = parsed.prompts && typeof parsed.prompts === "object" ? parsed.prompts : {};
+  next.manual = parsed.manual && typeof parsed.manual === "object"
+    ? { steps: Object.assign({}, parsed.manual.steps || {}), diag: !!parsed.manual.diag, expr: !!parsed.manual.expr }
+    : { steps: {}, diag: false, expr: false };
+  next.refs = Array.isArray(parsed.refs) ? parsed.refs.map(r => Object.assign({ role: "目標・了承形", part: "全身", label: "", path: "" }, r)) : [];
+  next.folders = Array.isArray(parsed.folders) ? parsed.folders : [];
+  return next;
+}
+
+function applyAutoSettings(force = false) {
+  const sId = state.activeStep || 1;
+  const preset = MOTION_PRESETS[state.motion] || MOTION_PRESETS["配信・アバター標準"];
+  if (force || !state.manual.expr) {
+    state.expression = preset.expr;
+    if (force) state.manual.expr = false;
+  }
+  const auto = getAutoStepConfig(sId, state.motion, state.quality);
+  if (force || !state.manual.steps[sId]) {
+    state.tripo.mode = auto.mode;
+    state.tripo.part = auto.part;
+    state.tripo.smartmesh = auto.smartmesh;
+    state.tripo.tpose = auto.tpose;
+    if (force) delete state.manual.steps[sId];
+  }
+  if (force || !state.manual.diag) {
+    state.diag = buildAutoDiag(state.motion, state.quality);
+    if (force) state.manual.diag = false;
+  }
+}
+
+function esc(str) {
+  return String(str ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+}
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) state = mergeState(JSON.parse(raw));
+  } catch (e) {}
+  applyAutoSettings(false);
+}
+function saveLocal() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+async function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {}
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function api(path, body) {
+  if (!BRIDGE) throw new Error("ブリッジ未接続");
+  const opt = {
+    method: body ? "POST" : "GET",
+    headers: { "X-Bridge-Token": BRIDGE.token }
+  };
+  if (body) {
+    opt.headers["Content-Type"] = "application/json";
+    opt.body = JSON.stringify(body);
+  }
+  const r = await fetch(path, opt);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+  return d;
+}
+
+function isNewGenMode(mode) {
+  return mode === "image_to_model" || mode === "multiview_to_model";
+}
+
+function renderOverallProgress() {
+  let totalChecks = 0;
+  let totalDone = 0;
+  let completedSteps = 0;
+  STEPS.forEach(s => {
+    const done = (state.checks[s.id] || []).filter(Boolean).length;
+    totalChecks += s.checks.length;
+    totalDone += done;
+    if (done === s.checks.length && s.checks.length > 0) completedSteps++;
+  });
+  const pct = totalChecks ? Math.round((totalDone / totalChecks) * 100) : 0;
+  document.getElementById("overallPct").textContent = `${pct}%`;
+  document.getElementById("overallFill").style.width = `${pct}%`;
+  document.getElementById("overallChecks").textContent = `チェック ${totalDone} / ${totalChecks}`;
+  document.getElementById("overallDoneSteps").textContent = `完了 ${completedSteps} / ${STEPS.length}`;
+  document.getElementById("navStepNow").textContent = `Step ${state.activeStep} / ${STEPS.length}`;
+}
+
+function renderStepsNav() {
+  renderOverallProgress();
+  const host = document.getElementById("stepList");
+  host.innerHTML = "";
+  STEPS.forEach(s => {
+    const checked = (state.checks[s.id] || []).filter(Boolean).length;
+    const isCompleted = checked === s.checks.length && s.checks.length > 0;
+    const isActive = state.activeStep === s.id;
+    const pct = s.checks.length ? Math.round((checked / s.checks.length) * 100) : 0;
+    const btn = document.createElement("button");
+    btn.className = `stepPill ${s.cls}` + (isActive ? " active" : "") + (isCompleted ? " completed" : "");
+    btn.innerHTML = `
+      <div class="pTop">
+        <span class="num">${isCompleted ? "✓" : s.id}</span>
+        ${isActive ? `<span class="nowTag">進行中</span>` : `<span class="prog">${checked}/${s.checks.length}</span>`}
+      </div>
+      <div class="ttl">${esc(s.short)}</div>
+      <div class="stepMiniBar"><div class="stepMiniFill" style="width:${pct}%"></div></div>`;
+    btn.onclick = () => goStep(s.id);
+    host.appendChild(btn);
+  });
+}
+
+function renderOutputBox() {
+  const box = document.getElementById("outputBox");
+  if (state.activeStep !== 8) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  const selected = new Set(state.outputs && state.outputs.length ? state.outputs : ["VRM 1.0"]);
+  box.innerHTML = `
+    <div class="outTitle">
+      <span>📦 出力先（複数選択可）</span>
+      <span style="font-weight:500;color:var(--sub);font-size:11px">選択した形式に合わせて書き出し・最終検品を行います</span>
+    </div>
+    <div class="outputPills">
+      ${OUTPUT_TARGETS.map(t => {
+        const on = selected.has(t);
+        return `<label class="outputPill ${on ? "on" : ""}"><input type="checkbox" value="${esc(t)}" ${on ? "checked" : ""}>${esc(t)}</label>`;
+      }).join("")}
+    </div>`;
+  box.querySelectorAll("input[type=checkbox]").forEach(inp => {
+    inp.onchange = () => {
+      const checked = Array.from(box.querySelectorAll("input[type=checkbox]:checked")).map(x => x.value);
+      state.outputs = checked.length ? checked : ["VRM 1.0"];
+      saveLocal();
+      renderOutputBox();
+      updateTripoUI();
+    };
+  });
+}
+
+function renderDesignBar() {
+  const row = document.getElementById("designModelRow");
+  if (state.activeStep !== 1) {
+    row.hidden = true;
+    return;
+  }
+  row.hidden = false;
+  document.getElementById("designModelSel").value = state.designModel || "Midjourney";
+  const isMj = (state.designModel || "Midjourney") === "Midjourney";
+  document.getElementById("designParamsWrap").hidden = !isMj;
+  document.getElementById("designParams").value = state.designParams ?? "";
+}
+
+function updateTripoUI() {
+  const sId = state.activeStep || 1;
+  const mode = state.tripo.mode || "image_gen";
+  const newGen = isNewGenMode(mode);
+  const isManual = !!state.manual.steps[sId] || !!state.manual.expr;
+  const chkSm = document.getElementById("chkSmartmesh");
+  const chkTp = document.getElementById("chkTPose");
+  const lblSm = document.getElementById("lblSmartmesh");
+  const lblTp = document.getElementById("lblTPose");
+  const pillSm = document.getElementById("pillSmartmesh");
+  const pillTp = document.getElementById("pillTPose");
+  const badge = document.getElementById("tripoRuleBadge");
+  const note = document.getElementById("tripoModeNote");
+  const detTag = document.getElementById("detTripoTag");
+  const autoSum = document.getElementById("autoSummary");
+
+  chkSm.disabled = !newGen;
+  chkTp.disabled = !newGen;
+  chkSm.checked = state.tripo.smartmesh !== false;
+  chkTp.checked = state.tripo.tpose !== false;
+  document.getElementById("exprSel").value = state.expression || "フル表情（表情ボーン併用）";
+
+  if (sId === 1) {
+    const dm = state.designModel || "Midjourney";
+    const dp = (state.designParams || "").trim();
+    if (dm === "Midjourney") {
+      autoSum.innerHTML = `✨ <b>自動設定：</b>Midjourney${dp ? "（" + esc(dp) + "）" : ""}`;
+    } else if (dm === "TripoMCP（画像生成）") {
+      autoSum.innerHTML = `✨ <b>自動設定：</b>TripoMCP 画像生成`;
+    } else {
+      autoSum.innerHTML = `✨ <b>自動設定：</b>${esc(dm)}`;
+    }
+  } else {
+    const modeLbl = MODE_LABELS[mode] || mode;
+    autoSum.innerHTML = isManual
+      ? `🛠 <b>手動設定：</b>${esc(modeLbl)}`
+      : `✨ <b>自動設定：</b>${esc(modeLbl)}`;
+  }
+
+  detTag.className = isManual ? "badge warn" : "badge info";
+  detTag.textContent = isManual ? "手動変更済" : "自動設定中";
+
+  if (newGen) {
+    const smOk = chkSm.checked;
+    const tpOk = chkTp.checked;
+    lblSm.className = smOk ? "locked" : "danger";
+    lblTp.className = tpOk ? "locked" : "danger";
+    pillSm.className = smOk ? "reqPill" : "reqPill bad";
+    pillSm.textContent = smOk ? "必須・ON" : "必須・要ON!";
+    pillTp.className = tpOk ? "reqPill" : "reqPill bad";
+    pillTp.textContent = tpOk ? "必須・ON" : "必須・要ON!";
+
+    if (smOk && tpOk) {
+      badge.hidden = true;
+      note.className = "tripoNote warn";
+      note.innerHTML = "<b>新規3D生成モード:</b> TripoMCP で新規に3Dモデルを生成するため、<b>Smartmesh P2.0</b> と <b>Tポーズ（T-pose）</b> が必須です（現在どちらもONです）。";
+    } else {
+      badge.hidden = false;
+      badge.className = "badge bad";
+      badge.textContent = "🚨 Smartmesh P2.0 / TポーズをONにしてください";
+      note.className = "tripoNote bad";
+      note.innerHTML = "<b>警告:</b> 新規3D生成モードでは <b>Smartmesh P2.0</b> と <b>Tポーズ（T-pose）</b> の両方が必須ルールです。OFFのままでは後工程（オートリグ・関節ウェイト）で破綻しやすくなります。";
+    }
+  } else {
+    lblSm.className = "notNeeded";
+    lblTp.className = "notNeeded";
+    pillSm.className = "reqPill off";
+    pillSm.textContent = "不要";
+    pillTp.className = "reqPill off";
+    pillTp.textContent = "不要";
+    badge.hidden = true;
+
+    if (mode === "image_gen") {
+      note.className = "tripoNote info";
+      note.innerHTML = "<b>画像生成モード:</b> Step 1 は選択モデル（既定 Midjourney）、Step 3（三面図・頭髪・表情シート）は基本 <b>TripoMCP</b> で作成します。新規3D生成ではないため Smartmesh P2.0 / Tポーズ指定は不要です。";
+    } else if (mode === "blender_only") {
+      note.className = "tripoNote ok";
+      note.innerHTML = "<b>Blender 修正・検査のみ:</b> TripoMCP の新規3D生成を行わないため、Smartmesh P2.0 / Tポーズ の指定は<b>不要</b>です（クレジット消費なし）。";
+    } else if (mode === "retexture") {
+      note.className = "tripoNote ok";
+      note.innerHTML = "<b>既存モデルの再テクスチャ:</b> 新規3D形状生成ではないため、Smartmesh P2.0 / Tポーズ の指定は<b>不要</b>です。髪の再テクスチャ後は旧UV層を整理します。";
+    } else {
+      note.className = "tripoNote ok";
+      note.innerHTML = "<b>オートリグモード:</b> 既存モデルへ VRM 1.0 骨格を入れる工程のため、新規3D生成の Smartmesh P2.0 / Tポーズ 設定は<b>不要</b>です（送信FBXは150MB以内）。";
+    }
+  }
+}
+
+function renderActiveStep() {
+  const s = STEPS.find(x => x.id === state.activeStep) || STEPS[0];
+  const head = document.getElementById("stepHead");
+  head.className = `card stepHead tilt3d ${s.cls}`;
+  document.getElementById("mainArea").className = s.cls;
+  document.getElementById("stChip").textContent = `▶ Step ${s.id} / ${STEPS.length}`;
+  document.getElementById("prevStepBtn").disabled = s.id <= 1;
+  document.getElementById("nextStepBtn").disabled = s.id >= STEPS.length;
+  document.getElementById("stTitle").textContent = s.title;
+  document.getElementById("stDesc").textContent = s.desc;
+  document.getElementById("sendBtn").textContent = s.cta || "🚀 この工程をエージェントへ依頼する";
+  document.getElementById("stRule").innerHTML = s.rule;
+  document.getElementById("detDiag").hidden = s.id === 1;
+  document.getElementById("pickFolderBtn").hidden = s.id < 4;
+
+  const meta = document.getElementById("stMeta");
+  meta.innerHTML =
+    s.refs.map(r => `<span class="tag">📖 ${esc(r)}</span>`).join("") +
+    s.tools.map(t => `<span class="tag">🛠 ${esc(t)}</span>`).join("");
+
+  renderDesignBar();
+  renderOutputBox();
+  syncViewerVisibility();
+
+  const ul = document.getElementById("stChecklist");
+  ul.innerHTML = "";
+  const arr = state.checks[s.id] || s.checks.map(() => false);
+  let doneCount = 0;
+  s.checks.forEach((txt, idx) => {
+    const isDone = !!arr[idx];
+    if (isDone) doneCount++;
+    const li = document.createElement("li");
+    if (isDone) li.className = "done";
+    const id = `chk_${s.id}_${idx}`;
+    li.innerHTML = `<input type="checkbox" id="${id}" ${isDone ? "checked" : ""}><label for="${id}">${esc(txt)}</label>`;
+    li.querySelector("input").onchange = e => {
+      const next = (state.checks[s.id] || s.checks.map(() => false)).slice();
+      next[idx] = e.target.checked;
+      state.checks[s.id] = next;
+      saveLocal();
+      renderStepsNav();
+      renderActiveStep();
+    };
+    ul.appendChild(li);
+  });
+  const prog = document.getElementById("stProgText");
+  prog.textContent = `${doneCount} / ${s.checks.length}`;
+  prog.className = "badge" + (doneCount === s.checks.length ? " ok" : "");
+
+  document.getElementById("tripoMode").value = state.tripo.mode || s.defaultMode;
+  document.getElementById("partTarget").value = state.tripo.part || "全身（素体・衣装一式）";
+  document.getElementById("creditLimit").value = state.tripo.creditLimit ?? "";
+  const promptEl = document.getElementById("stepPrompt");
+  promptEl.value = state.prompts[s.id] || "";
+  if (s.placeholder) promptEl.placeholder = s.placeholder;
+  updateTripoUI();
+}
+
+function renderDiag() {
+  const tb = document.getElementById("diagBody");
+  tb.innerHTML = "";
+  let needCount = 0;
+  let doneCount = 0;
+  DIAG_ITEMS.forEach(item => {
+    const d = state.diag[item.key] || { status: "未確認", note: "" };
+    if (d.status === "必要") needCount++;
+    if (d.status === "済") doneCount++;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><b>${esc(item.label)}</b></td>
+      <td><select>${DIAG_STATES.map(st => `<option value="${esc(st)}" ${d.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}</select></td>
+      <td><input type="text" value="${esc(d.note || "")}" placeholder="根拠・対象・次の作業"></td>`;
+    tr.querySelector("select").onchange = e => {
+      state.diag[item.key] = { ...state.diag[item.key], status: e.target.value };
+      state.manual.diag = true;
+      saveLocal();
+      renderDiagTag();
+    };
+    tr.querySelector("input").oninput = e => {
+      state.diag[item.key] = { ...state.diag[item.key], note: e.target.value };
+      state.manual.diag = true;
+      saveLocal();
+    };
+    tb.appendChild(tr);
+  });
+  renderDiagTag(needCount, doneCount);
+}
+
+function renderDiagTag() {
+  const tag = document.getElementById("detDiagTag");
+  let need = 0, done = 0;
+  DIAG_ITEMS.forEach(item => {
+    const st = (state.diag[item.key] || {}).status;
+    if (st === "必要") need++;
+    if (st === "済") done++;
+  });
+  tag.className = done === DIAG_ITEMS.length ? "badge ok" : (state.manual.diag ? "badge warn" : "badge info");
+  tag.textContent = state.manual.diag ? `必要${need} / 済${done}` : `自動設定済（必要${need}）`;
+}
+
+function renderLibrary() {
+  const host = document.getElementById("libList");
+  host.innerHTML = "";
+  state.refs.forEach((r, idx) => {
+    const partVal = r.part || "全身";
+    const roleVal = r.role || "目標・了承形";
+    const div = document.createElement("div");
+    div.className = "libItem";
+    const thumb = r.preview
+      ? `<img src="${r.preview}" alt="">`
+      : (BRIDGE && r.name ? `<img src="/api/ref?name=${encodeURIComponent(r.name)}&t=${encodeURIComponent(BRIDGE.token)}" alt="">` : `<div class="ph">🖼️</div>`);
+    div.innerHTML = `
+      ${thumb}
+      <div class="info">
+        <div class="name">${esc(r.label || r.name || "画像")}</div>
+        <div class="sub">${esc(r.path || "ブラウザ内プレビュー")}</div>
+      </div>
+      <div class="libSels">
+        <select class="partSel" title="部位タグ">${REF_PARTS.map(pt => `<option value="${esc(pt)}" ${partVal === pt ? "selected" : ""}>${esc(pt)}</option>`).join("")}</select>
+        <select class="roleSel" title="参照の役割">${REF_ROLES.map(rl => `<option value="${esc(rl)}" ${roleVal === rl ? "selected" : ""}>${esc(rl)}</option>`).join("")}</select>
+      </div>
+      <button class="ghost delBtn" title="削除">✕</button>`;
+    div.querySelector(".partSel").onchange = e => { state.refs[idx].part = e.target.value; saveLocal(); };
+    div.querySelector(".roleSel").onchange = e => { state.refs[idx].role = e.target.value; saveLocal(); };
+    div.querySelector(".delBtn").onclick = () => { state.refs.splice(idx, 1); saveLocal(); renderLibrary(); };
+    host.appendChild(div);
+  });
+  state.folders.forEach((f, idx) => {
+    const div = document.createElement("div");
+    div.className = "libItem";
+    const summary = f.files ? Object.entries(f.files).map(([k, v]) => `${k}:${v}`).join(" ") : "";
+    div.innerHTML = `
+      <div class="ph">📁</div>
+      <div class="info">
+        <div class="name">${esc(f.label)}</div>
+        <div class="sub">${esc(f.path)} ${summary ? "(" + esc(summary) + ")" : ""}</div>
+      </div>
+      <button class="ghost delBtn" title="削除">✕</button>`;
+    div.querySelector(".delBtn").onclick = () => { state.folders.splice(idx, 1); saveLocal(); renderLibrary(); };
+    host.appendChild(div);
+  });
+}
+
+function buildRequestText() {
+  const s = STEPS.find(x => x.id === state.activeStep) || STEPS[0];
+  const diagLines = DIAG_ITEMS.map(d => {
+    const cur = state.diag[d.key] || { status: "未確認", note: "" };
+    return `- ${d.label}: ${cur.status}${cur.note ? "（" + cur.note + "）" : ""}`;
+  }).join("\n");
+  const refLines = state.refs.length
+    ? state.refs.map(r => `- [${r.role || "目標・了承形"} / 部位: ${r.part || "全身"}] ${r.label || r.name || "画像"}: ${r.path || "(ローカル画像)"}`).join("\n")
+    : "- なし";
+  const folderLines = state.folders.length
+    ? state.folders.map(f => `- ${f.label}: ${f.path}`).join("\n")
+    : "- なし";
+
+  const newGen = isNewGenMode(state.tripo.mode);
+  const tripoRule = newGen
+    ? `TripoMCP 新規3D生成条件: モード=${state.tripo.mode}, Smartmesh P2.0=${state.tripo.smartmesh ? "ON（必須）" : "OFF"}, Tポーズ=${state.tripo.tpose ? "ON（必須）" : "OFF"}`
+    : (state.tripo.mode === "image_gen"
+      ? `実行モード: image_gen（TripoMCP で画像・三面図・表情シートを作成。新規3D生成ではないため Smartmesh P2.0 / Tポーズ不要）`
+      : `実行モード: ${state.tripo.mode}（新規3D生成なしのため Smartmesh P2.0 / Tポーズ指定不要）`);
+
+  const designLines = [];
+  if (s.id === 1) {
+    const dm = state.designModel || "Midjourney";
+    designLines.push(`デザイン生成モデル: ${dm}`);
+    const dp = (state.designParams || "").trim();
+    if (dm === "Midjourney" && dp) {
+      designLines.push(`Midjourney パラメータ（プロンプト末尾に含める）: ${dp}`);
+    }
+  }
+
+  return [
+    `【3Dキャラメイクスタジオ 依頼】`,
+    `キャラ名: ${state.charaName || "（未入力）"}`,
+    `動きプリセット: ${state.motion} / 表情レベル: ${state.expression} / 品質目標: ${state.quality}`,
+    `出力先（Step 8 最終出力）: ${(state.outputs || ["VRM 1.0"]).join(", ")}`,
+    `現在の工程: ${s.title}`,
+    ...designLines,
+    `参照すべきスキル章: ${s.refs.join(", ")}`,
+    `使用する補助ツール候補: ${s.tools.length ? s.tools.join(", ") : "なし"}`,
+    `対象部位: ${state.tripo.part}`,
+    `画像生成方針: 特別な指定がない限り、三面図・髪あり/なし頭部・表情シート・個別画像などの画像生成も基本 TripoMCP で作成`,
+    tripoRule,
+    state.tripo.creditLimit ? `Tripoクレジット上限: ${state.tripo.creditLimit}` : "",
+    ``,
+    `【5項目診断の状態】`,
+    diagLines,
+    ``,
+    `【参照画像】`,
+    refLines,
+    ``,
+    `【登録モデルフォルダ】`,
+    folderLines,
+    ``,
+    `【追加指示・固定範囲】`,
+    state.prompts[s.id] || "（特記事項なし。スキルの標準手順どおりに進め、確認画像と未確認範囲を返してください）"
+  ].filter(Boolean).join("\n");
+}
+
+async function handleFiles(files) {
+  const defPart = "全身";
+  const defRole = "目標・了承形";
+  let added = 0;
+  for (const file of files) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) continue;
+    const dataUrl = await new Promise(res => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.readAsDataURL(file);
+    });
+    if (BRIDGE) {
+      try {
+        const up = await api("/api/upload_ref", { name: file.name, data: dataUrl });
+        state.refs.push({ label: file.name, name: up.name, path: up.path, role: defRole, part: defPart });
+        added++;
+      } catch (e) {
+        toast("画像アップロード失敗: " + e.message);
+      }
+    } else {
+      state.refs.push({ label: file.name, preview: dataUrl, path: "", role: defRole, part: defPart });
+      added++;
+    }
+  }
+  if (added > 0) {
+    applyAutoSettings(false);
+    saveLocal();
+    renderLibrary();
+    updateTripoUI();
+    toast(`参照画像を${added}枚追加しました（部位: ${defPart}）`);
+  }
+}
+
+function renderConnOffline() {
+  const conn = document.getElementById("connBox");
+  conn.className = "box warn";
+  conn.innerHTML = `<b>○ 直開きモード</b><br>1クリック送信は <b>start-bridge.cmd</b> から起動（このままでも「📋 コピー」で使えます）`;
+  const sb = document.getElementById("skillBadge");
+  sb.className = "badge";
+  sb.textContent = "直開きモード";
+  renderRequests([]);
+}
+
+function renderRequests(reqs) {
+  const host = document.getElementById("reqList");
+  if (!reqs || !reqs.length) {
+    host.innerHTML = `<div class="box">まだ依頼はありません。「🚀 この工程をエージェントへ依頼する」を押すとここに進捗と検品画像が届きます。</div>`;
+    return;
+  }
+  host.innerHTML = "";
+  reqs.forEach(r => {
+    const card = document.createElement("div");
+    card.className = "reqCard " + (r.status || "");
+    const statusLabel = { pending: "待機中", working: "作業中", done: "完了", error: "エラー", cancelled: "取消" }[r.status] || r.status;
+    const badgeCls = r.status === "done" ? "ok" : r.status === "error" ? "bad" : "warn";
+    let resHtml = "";
+    (r.results || []).forEach(it => {
+      if (it.kind === "image" && it.name && BRIDGE) {
+        const src = `/api/file?id=${encodeURIComponent(r.id)}&name=${encodeURIComponent(it.name)}&t=${encodeURIComponent(BRIDGE.token)}`;
+        resHtml += `<a href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="${esc(it.label)}"></a>
+          <div class="resBar"><span>${esc(it.label)}</span><button class="ghost keepBtn" data-id="${esc(r.id)}" data-name="${esc(it.name)}" data-label="${esc(it.label)}">＋参照に保存</button></div>`;
+      } else if (it.kind === "video" && it.name && BRIDGE) {
+        const src = `/api/file?id=${encodeURIComponent(r.id)}&name=${encodeURIComponent(it.name)}&t=${encodeURIComponent(BRIDGE.token)}`;
+        resHtml += `<video src="${src}" controls></video><div class="resBar"><span>${esc(it.label)}</span></div>`;
+      } else if (it.kind === "model" && it.name && BRIDGE) {
+        resHtml += `<div class="resBar"><span>🧊 ${esc(it.label)}</span><button class="primary previewModelBtn" style="font-size:11px;padding:3px 9px" data-id="${esc(r.id)}" data-name="${esc(it.name)}" data-label="${esc(it.label)}">🧊 3Dプレビューで表示</button></div>`;
+      } else {
+        resHtml += `<div class="resBar"><span>📄 ${esc(it.label)}: ${esc(it.path)}</span></div>`;
+      }
+    });
+    const msgs = (r.messages || []).slice(-6).map(m => `<div>・${esc(m.text)}</div>`).join("");
+    const cancelBtn = (r.status === "pending" || r.status === "working")
+      ? `<button class="ghost cancelBtn" data-id="${esc(r.id)}" style="font-size:11px;padding:2px 7px">取消</button>` : "";
+    card.innerHTML = `
+      <div class="rHead">
+        <b>Step ${esc(r.step)}: ${esc(r.title || r.type)}</b>
+        <span class="badge ${badgeCls}">${esc(statusLabel)}</span>
+      </div>
+      <div style="color:var(--muted);font-size:11px">ID: ${esc(r.id)} ${r.credits_used ? ` / 消費: ${esc(r.credits_used)} cr` : ""} ${cancelBtn}</div>
+      ${msgs ? `<div class="rMsgs">${msgs}</div>` : ""}
+      ${resHtml}`;
+    card.querySelectorAll(".cancelBtn").forEach(b => {
+      b.onclick = async () => { await api("/api/cancel", { id: b.dataset.id }); pollState(); };
+    });
+    card.querySelectorAll(".keepBtn").forEach(b => {
+      b.onclick = async () => {
+        const k = await api("/api/keep_result", { id: b.dataset.id, name: b.dataset.name });
+        state.refs.push({ label: b.dataset.label, name: k.name, path: k.path, role: "候補", part: "全身" });
+        saveLocal();
+        renderLibrary();
+        toast("参照素材へ保存しました");
+      };
+    });
+    card.querySelectorAll(".previewModelBtn").forEach(b => {
+      b.onclick = async () => {
+        if (!BRIDGE || !viewer3D) return;
+        try {
+          viewerForceShown = true;
+          syncViewerVisibility();
+          toast("3Dモデルを読み込み中…");
+          const url = `/api/file?id=${encodeURIComponent(b.dataset.id)}&name=${encodeURIComponent(b.dataset.name)}&t=${encodeURIComponent(BRIDGE.token)}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const buf = await res.arrayBuffer();
+          await viewer3D.loadBuffer(buf, b.dataset.label || b.dataset.name);
+        } catch (err) {
+          toast("3Dモデル読込失敗: " + err.message);
+        }
+      };
+    });
+    host.appendChild(card);
+  });
+}
+
+async function pollState() {
+  if (!BRIDGE) return;
+  try {
+    const st = await api("/api/state");
+    const conn = document.getElementById("connBox");
+    const prevConnected = agentConnected;
+    agentConnected = st.agent_seen_sec !== null && st.agent_seen_sec < 90;
+    if (agentConnected) {
+      conn.className = "box ok";
+      conn.innerHTML = `<b>● エージェント待機中</b>（${st.agent_seen_sec}秒前）`;
+    } else {
+      conn.className = "box wake";
+      conn.innerHTML = `
+        <b>○ エージェント未接続</b><br>
+        AIに「<b>${WAKE_PHRASE}</b>」と伝えてください。
+        <div class="wakeCopyRow"><button id="sideCopyWake" class="amber">📋 合言葉をコピー</button></div>`;
+      const btn = conn.querySelector("#sideCopyWake");
+      if (btn) btn.onclick = async () => { await copyText(WAKE_PHRASE); toast(`「${WAKE_PHRASE}」をコピーしました`); };
+    }
+
+    const sb = document.getElementById("skillBadge");
+    if (st.skills && st.skills.found) {
+      sb.className = "badge ok";
+      sb.textContent = `スキル済（${st.skills.tools.length}本${st.skills.has_reference_vrm ? "・r35" : ""}）`;
+    } else {
+      sb.className = "badge warn";
+      sb.textContent = "スキル未検出";
+    }
+    const cb = document.getElementById("creditBadge");
+    if (st.credits && st.credits.balance !== null) {
+      cb.className = "badge ok";
+      cb.textContent = `残高: ${st.credits.balance} cr`;
+    }
+    renderRequests(st.requests);
+  } catch (e) {}
+}
+
+function renderAll() {
+  document.getElementById("charaName").value = state.charaName || "";
+  document.getElementById("motionSel").value = state.motion;
+  document.getElementById("qualitySel").value = state.quality;
+  renderStepsNav();
+  renderActiveStep();
+  renderDiag();
+  renderLibrary();
+}
+
+function goStep(stepId) {
+  const clamped = Math.max(1, Math.min(STEPS.length, stepId));
+  state.activeStep = clamped;
+  if (clamped < 4) viewerForceShown = false;
+  applyAutoSettings(false);
+  saveLocal();
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function bindEvents() {
+  document.getElementById("charaName").oninput = e => { state.charaName = e.target.value; saveLocal(); };
+  document.getElementById("motionSel").onchange = e => {
+    state.motion = e.target.value;
+    applyAutoSettings(false);
+    saveLocal();
+    renderAll();
+    toast(`「${state.motion}」向けに表情・診断・設定を自動更新しました`);
+  };
+  document.getElementById("qualitySel").onchange = e => {
+    state.quality = e.target.value;
+    applyAutoSettings(false);
+    saveLocal();
+    renderAll();
+    toast("品質目標に合わせて自動設定を更新しました");
+  };
+  document.getElementById("exprSel").onchange = e => {
+    state.expression = e.target.value;
+    state.manual.expr = true;
+    saveLocal();
+    updateTripoUI();
+  };
+  document.getElementById("designModelSel").onchange = e => {
+    state.designModel = e.target.value;
+    saveLocal();
+    renderDesignBar();
+    updateTripoUI();
+  };
+  document.getElementById("designParams").oninput = e => {
+    state.designParams = e.target.value;
+    saveLocal();
+    updateTripoUI();
+  };
+  document.getElementById("clearParamsBtn").onclick = () => {
+    state.designParams = "";
+    document.getElementById("designParams").value = "";
+    saveLocal();
+    updateTripoUI();
+    toast("Midjourney パラメータをクリアしました");
+  };
+
+  document.getElementById("prevStepBtn").onclick = () => goStep(state.activeStep - 1);
+  document.getElementById("nextStepBtn").onclick = () => goStep(state.activeStep + 1);
+
+  document.getElementById("tripoMode").onchange = e => {
+    state.tripo.mode = e.target.value;
+    state.manual.steps[state.activeStep] = true;
+    saveLocal();
+    updateTripoUI();
+  };
+  document.getElementById("partTarget").onchange = e => {
+    state.tripo.part = e.target.value;
+    state.manual.steps[state.activeStep] = true;
+    saveLocal();
+    updateTripoUI();
+  };
+  document.getElementById("chkSmartmesh").onchange = e => {
+    state.tripo.smartmesh = e.target.checked;
+    state.manual.steps[state.activeStep] = true;
+    saveLocal();
+    updateTripoUI();
+  };
+  document.getElementById("chkTPose").onchange = e => {
+    state.tripo.tpose = e.target.checked;
+    state.manual.steps[state.activeStep] = true;
+    saveLocal();
+    updateTripoUI();
+  };
+  document.getElementById("creditLimit").oninput = e => { state.tripo.creditLimit = e.target.value; saveLocal(); };
+  document.getElementById("stepPrompt").oninput = e => { state.prompts[state.activeStep] = e.target.value; saveLocal(); };
+
+  document.getElementById("resetAutoBtn").onclick = () => {
+    applyAutoSettings(true);
+    saveLocal();
+    renderAll();
+    toast("目的に合わせた自動設定へ戻しました");
+  };
+
+  const dz = document.getElementById("dropZone");
+  const fi = document.getElementById("refFileInput");
+  dz.onclick = () => fi.click();
+  fi.onchange = e => { handleFiles(e.target.files); fi.value = ""; };
+  dz.ondragover = e => { e.preventDefault(); dz.classList.add("over"); };
+  dz.ondragleave = () => dz.classList.remove("over");
+  dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); handleFiles(e.dataTransfer.files); };
+
+  document.getElementById("pickFolderBtn").onclick = async () => {
+    if (!BRIDGE) { toast("start-bridge.cmd から開くとフォルダ選択が使えます"); return; }
+    try {
+      const p = await api("/api/pick_folder", {});
+      if (!p.path) return;
+      const sc = await api("/api/scan", { path: p.path, kind: "asset" });
+      const label = p.path.split(/[\\/]/).filter(Boolean).pop() || p.path;
+      state.folders.push({ label, path: p.path, files: sc.counts || {} });
+      saveLocal();
+      renderLibrary();
+      toast("モデルフォルダを登録しました");
+    } catch (e) { toast("エラー: " + e.message); }
+  };
+
+  document.getElementById("copyBtn").onclick = async () => {
+    await copyText(buildRequestText());
+    toast("依頼文をクリップボードにコピーしました");
+  };
+
+  document.getElementById("sendBtn").onclick = async () => {
+    const s = STEPS.find(x => x.id === state.activeStep) || STEPS[0];
+    const newGen = isNewGenMode(state.tripo.mode);
+    if (newGen && (!state.tripo.smartmesh || !state.tripo.tpose)) {
+      if (!confirm("TripoMCP の新規3D生成は『Smartmesh P2.0』かつ『Tポーズ』が必須ルールです。このまま送信しますか？")) return;
+    }
+    const text = buildRequestText();
+    if (!BRIDGE) {
+      await copyText(text);
+      toast("ブリッジ未接続のため依頼文をコピーしました");
+      return;
+    }
+    try {
+      const lim = state.tripo.creditLimit === "" ? null : Number(state.tripo.creditLimit);
+      await api("/api/request", {
+        lang: "ja",
+        step: s.id,
+        type: state.tripo.mode,
+        title: s.short,
+        character_name: state.charaName,
+        text,
+        prompt: state.prompts[s.id] || "",
+        credit_limit: lim,
+        tripo: state.tripo,
+        plan: {
+          charaName: state.charaName,
+          motion: state.motion,
+          expression: state.expression,
+          designModel: state.designModel,
+          designParams: state.designModel === "Midjourney" ? (state.designParams || "").trim() : "",
+          outputs: state.outputs,
+          quality: state.quality,
+          activeStep: s.id,
+          checks: state.checks,
+          diag: state.diag
+        },
+        library: {
+          references: state.refs.map(r => ({
+            role: r.role || "目標・了承形",
+            part: r.part || "全身",
+            label: r.label || r.name || "",
+            path: r.path || ""
+          })),
+          model_folders: state.folders
+        }
+      });
+      toast(`Step ${s.id} の依頼を送信しました`);
+      pollState();
+    } catch (e) {
+      toast("送信失敗: " + e.message);
+    }
+  };
+
+  document.getElementById("saveBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (state.charaName || "chara_project") + ".json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("プロジェクトJSONを保存しました");
+  };
+  document.getElementById("loadBtn").onclick = () => document.getElementById("loadFile").click();
+  document.getElementById("loadFile").onchange = async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      state = mergeState(JSON.parse(await f.text()));
+      applyAutoSettings(false);
+      saveLocal();
+      renderAll();
+      toast("プロジェクトを読み込みました");
+    } catch (err) { toast("読込失敗: " + err.message); }
+    e.target.value = "";
+  };
+}
+
+function bindTilt3D() {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const maxDeg = 2.0;
+  document.querySelectorAll(".tilt3d").forEach(el => {
+    el.addEventListener("mousemove", e => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      const rx = ((0.5 - py) * 2 * maxDeg).toFixed(2);
+      const ry = ((px - 0.5) * 2 * maxDeg).toFixed(2);
+      el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+      el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+      el.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+    });
+    el.addEventListener("mouseleave", () => {
+      el.style.transform = "";
+      el.style.removeProperty("--mx");
+      el.style.removeProperty("--my");
+    });
+  });
+}
+
+/* ==================== Pure WebGL2 3D Previewer (GLB / VRM) ==================== */
+let viewer3D = null;
+let viewerForceShown = false;
+
+function syncViewerVisibility() {
+  const card = document.getElementById("viewerCard");
+  if (!card) return;
+  const show = state.activeStep >= 4 || viewerForceShown;
+  card.hidden = !show;
+  if (show && viewer3D) {
+    requestAnimationFrame(() => viewer3D.resize());
+  }
+}
+
+function createViewer3D() {
+  const wrap = document.getElementById("vpWrap");
+  const canvas = document.getElementById("glCanvas");
+  const emptyEl = document.getElementById("vpEmpty");
+  const statsEl = document.getElementById("vpStats");
+  const cardEl = document.getElementById("viewerCard");
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: false });
+  if (!gl) {
+    emptyEl.innerHTML = `<div class="vpIcon">⚠</div><b>WebGL2 が利用できません</b><span>対応ブラウザで開いてください</span>`;
+    return null;
+  }
+
+  // ---- Column-major 4x4 matrix math ----
+  const m4Ident = () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  function m4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+      }
+    }
+    return o;
+  }
+  function m4RotY(rad) {
+    const c = Math.cos(rad), s = Math.sin(rad);
+    return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
+  }
+  function m4TRS(t, q, s) {
+    const tx = t ? t[0] : 0, ty = t ? t[1] : 0, tz = t ? t[2] : 0;
+    const x = q ? q[0] : 0, y = q ? q[1] : 0, z = q ? q[2] : 0, w = q ? q[3] : 1;
+    const sx = s ? s[0] : 1, sy = s ? s[1] : 1, sz = s ? s[2] : 1;
+    const x2 = x+x, y2 = y+y, z2 = z+z;
+    const xx = x*x2, xy = x*y2, xz = x*z2, yy = y*y2, yz = y*z2, zz = z*z2;
+    const wx = w*x2, wy = w*y2, wz = w*z2;
+    return new Float32Array([
+      (1-(yy+zz))*sx, (xy+wz)*sx, (xz-wy)*sx, 0,
+      (xy-wz)*sy, (1-(xx+zz))*sy, (yz+wx)*sy, 0,
+      (xz+wy)*sz, (yz-wx)*sz, (1-(xx+yy))*sz, 0,
+      tx, ty, tz, 1
+    ]);
+  }
+  function m4Persp(fovy, aspect, near, far) {
+    const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0
+    ]);
+  }
+  function m4LookAt(eye, tgt) {
+    let zx = eye[0]-tgt[0], zy = eye[1]-tgt[1], zz = eye[2]-tgt[2];
+    let zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+    let xx = zz, xy = 0, xz = -zx;
+    let xl = Math.hypot(xx, xy, xz);
+    if (xl < 1e-5) { xx = 1; xy = 0; xz = 0; } else { xx /= xl; xz /= xl; }
+    const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    return new Float32Array([
+      xx, yx, zx, 0,
+      xy, yy, zy, 0,
+      xz, yz, zz, 0,
+      -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+      -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+      -(zx*eye[0]+zy*eye[1]+zz*eye[2]),
+      1
+    ]);
+  }
+  function m4NormalMat3(m) {
+    const a00=m[0],a01=m[1],a02=m[2], a10=m[4],a11=m[5],a12=m[6], a20=m[8],a21=m[9],a22=m[10];
+    const b01 = a22*a11 - a12*a21, b11 = -a22*a10 + a12*a20, b21 = a21*a10 - a11*a20;
+    let det = a00*b01 + a01*b11 + a02*b21;
+    if (Math.abs(det) < 1e-8) return new Float32Array([1,0,0, 0,1,0, 0,0,1]);
+    det = 1 / det;
+    return new Float32Array([
+      b01*det, b11*det, b21*det,
+      (-a22*a01 + a02*a21)*det, (a22*a00 - a02*a20)*det, (-a21*a00 + a01*a20)*det,
+      (a12*a01 - a02*a11)*det, (-a12*a00 + a02*a10)*det, (a11*a00 - a01*a10)*det
+    ]);
+  }
+
+  // ---- Compile WebGL2 Shaders ----
+  function compile(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    return sh;
+  }
+  function makeProg(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+
+  const MAIN_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNorm;
+  layout(location=2) in vec2 aUv;
+  uniform mat4 uProj, uView, uModel;
+  uniform mat3 uNormMat;
+  out vec3 vWorldPos, vWorldNorm, vViewNorm;
+  out vec2 vUv;
+  void main(){
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNorm = normalize(uNormMat * aNorm);
+    vViewNorm = normalize(mat3(uView) * vWorldNorm);
+    vUv = aUv;
+    gl_Position = uProj * uView * wp;
+  }`;
+
+  const MAIN_FS = `#version 300 es
+  precision highp float;
+  in vec3 vWorldPos, vWorldNorm, vViewNorm;
+  in vec2 vUv;
+  uniform int uMode;
+  uniform vec4 uBaseColor;
+  uniform int uHasTex;
+  uniform sampler2D uTex;
+  uniform float uAlphaCut;
+  uniform vec3 uCamPos;
+  out vec4 oCol;
+  void main(){
+    vec4 tex = uHasTex == 1 ? texture(uTex, vUv) : vec4(1.0);
+    vec4 base = tex * uBaseColor;
+    if (uAlphaCut >= 0.0 && base.a < uAlphaCut) discard;
+    vec3 N = normalize(vWorldNorm) * (gl_FrontFacing ? 1.0 : -1.0);
+    vec3 VN = normalize(vViewNorm) * (gl_FrontFacing ? 1.0 : -1.0);
+    vec3 V = normalize(uCamPos - vWorldPos);
+    vec3 L1 = normalize(vec3(0.55, 0.82, 0.72));
+    vec3 L2 = normalize(vec3(-0.75, 0.25, 0.45));
+    vec3 L3 = normalize(vec3(0.10, 0.40, -0.90));
+    float d1 = max(dot(N, L1), 0.0);
+    float d2 = max(dot(N, L2), 0.0);
+    float d3 = max(dot(N, L3), 0.0);
+    float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    vec3 col;
+    if (uMode == 0) {
+      vec3 H = normalize(L1 + V);
+      float spec = pow(max(dot(N, H), 0.0), 36.0) * 0.22;
+      vec3 amb = mix(vec3(0.32, 0.36, 0.44), vec3(0.50, 0.54, 0.60), N.y * 0.5 + 0.5);
+      vec3 lit = amb + vec3(0.95, 0.93, 0.90) * d1 * 0.76 + vec3(0.58, 0.74, 0.95) * d2 * 0.34 + vec3(0.85, 0.92, 1.0) * d3 * 0.24;
+      col = base.rgb * lit + vec3(spec) + vec3(0.75, 0.88, 1.0) * rim * 0.14;
+    } else if (uMode == 1) {
+      float ndl = dot(N, L1) * 0.5 + 0.5;
+      float band = smoothstep(0.46, 0.52, ndl);
+      float hi = smoothstep(0.82, 0.86, ndl);
+      vec3 shTint = base.rgb * vec3(0.68, 0.72, 0.86);
+      col = mix(shTint, base.rgb * 1.04, band) + base.rgb * hi * 0.12 + vec3(0.82, 0.92, 1.0) * smoothstep(0.55, 0.78, rim) * 0.22;
+    } else if (uMode == 2) {
+      vec3 clay = vec3(0.76, 0.77, 0.80);
+      vec3 amb = mix(vec3(0.28, 0.30, 0.34), vec3(0.46, 0.48, 0.52), N.y * 0.5 + 0.5);
+      col = clay * (amb + d1 * 0.72 + d2 * 0.28 + d3 * 0.18) + vec3(0.08) * rim;
+    } else if (uMode == 3) {
+      vec2 m = VN.xy * 0.5 + 0.5;
+      float r = length(VN.xy);
+      float key = pow(max(dot(VN, normalize(vec3(0.35, 0.55, 0.76))), 0.0), 22.0);
+      float soft = max(dot(VN, normalize(vec3(-0.6, 0.35, 0.7))), 0.0);
+      vec3 ceramic = mix(vec3(0.24, 0.32, 0.46), vec3(0.82, 0.88, 0.96), clamp(VN.y * 0.45 + 0.55, 0.0, 1.0));
+      ceramic += vec3(0.22, 0.28, 0.38) * soft * 0.45 + vec3(1.0) * key * 0.65;
+      ceramic += vec3(0.55, 0.82, 1.0) * smoothstep(0.65, 1.0, r) * 0.28;
+      col = ceramic * (0.94 + 0.06 * m.y);
+    } else {
+      col = N * 0.5 + 0.5;
+    }
+    oCol = vec4(clamp(col, 0.0, 1.0), base.a);
+  }`;
+
+  const WIRE_VS = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos;
+  uniform mat4 uProj, uView, uModel;
+  void main(){
+    gl_Position = uProj * uView * uModel * vec4(aPos, 1.0);
+  }`;
+
+  const WIRE_FS = `#version 300 es
+  precision highp float;
+  uniform vec4 uWireCol;
+  out vec4 oCol;
+  void main(){ oCol = uWireCol; }`;
+
+  const mainProg = makeProg(MAIN_VS, MAIN_FS);
+  const wireProg = makeProg(WIRE_VS, WIRE_FS);
+  const uM = {
+    proj: gl.getUniformLocation(mainProg, "uProj"),
+    view: gl.getUniformLocation(mainProg, "uView"),
+    model: gl.getUniformLocation(mainProg, "uModel"),
+    norm: gl.getUniformLocation(mainProg, "uNormMat"),
+    mode: gl.getUniformLocation(mainProg, "uMode"),
+    base: gl.getUniformLocation(mainProg, "uBaseColor"),
+    hasTex: gl.getUniformLocation(mainProg, "uHasTex"),
+    tex: gl.getUniformLocation(mainProg, "uTex"),
+    cut: gl.getUniformLocation(mainProg, "uAlphaCut"),
+    cam: gl.getUniformLocation(mainProg, "uCamPos")
+  };
+  const uW = {
+    proj: gl.getUniformLocation(wireProg, "uProj"),
+    view: gl.getUniformLocation(wireProg, "uView"),
+    model: gl.getUniformLocation(wireProg, "uModel"),
+    col: gl.getUniformLocation(wireProg, "uWireCol")
+  };
+
+  // ---- State ----
+  let meshes = [];
+  let textures = [];
+  let mode = 0;
+  let wireOverlay = false;
+  let bgMode = "crystal";
+  let bounds = { cx: 0, cy: 0.85, cz: 0, minY: 0, height: 1.6, radius: 1.0 };
+  let cam = { yaw: 0.24, pitch: 0.12, dist: 2.8, tx: 0, ty: 0.85, tz: 0 };
+  let dirty = true;
+
+  // ---- glTF 2.0 Accessor Reader ----
+  const COMP_SIZE = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
+  const TYPE_COUNT = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+  function readAccessor(gltf, bin, accIdx, asInt = false) {
+    const acc = gltf.accessors[accIdx];
+    const bv = gltf.bufferViews[acc.bufferView];
+    const nc = TYPE_COUNT[acc.type] || 1;
+    const cs = COMP_SIZE[acc.componentType] || 4;
+    const stride = bv.byteStride || (nc * cs);
+    const base = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+    const dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
+    const out = asInt ? new Uint32Array(acc.count * nc) : new Float32Array(acc.count * nc);
+    const normDiv = acc.normalized ? ({ 5120: 127, 5121: 255, 5122: 32767, 5123: 65535 }[acc.componentType] || 1) : 1;
+    for (let i = 0; i < acc.count; i++) {
+      const row = base + i * stride;
+      for (let k = 0; k < nc; k++) {
+        const off = row + k * cs;
+        let v = 0;
+        switch (acc.componentType) {
+          case 5126: v = dv.getFloat32(off, true); break;
+          case 5125: v = dv.getUint32(off, true); break;
+          case 5123: v = dv.getUint16(off, true); break;
+          case 5122: v = dv.getInt16(off, true); break;
+          case 5121: v = dv.getUint8(off); break;
+          case 5120: v = dv.getInt8(off); break;
+        }
+        out[i * nc + k] = asInt ? v : (acc.normalized ? Math.max(-1, v / normDiv) : v);
+      }
+    }
+    return out;
+  }
+
+  function computeNormals(pos, idx) {
+    const n = new Float32Array(pos.length);
+    for (let i = 0; i < idx.length; i += 3) {
+      const a = idx[i]*3, b = idx[i+1]*3, c = idx[i+2]*3;
+      const ux = pos[b]-pos[a], uy = pos[b+1]-pos[a+1], uz = pos[b+2]-pos[a+2];
+      const vx = pos[c]-pos[a], vy = pos[c+1]-pos[a+1], vz = pos[c+2]-pos[a+2];
+      const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+      n[a]+=nx; n[a+1]+=ny; n[a+2]+=nz;
+      n[b]+=nx; n[b+1]+=ny; n[b+2]+=nz;
+      n[c]+=nx; n[c+1]+=ny; n[c+2]+=nz;
+    }
+    for (let i = 0; i < n.length; i += 3) {
+      const l = Math.hypot(n[i], n[i+1], n[i+2]) || 1;
+      n[i] /= l; n[i+1] /= l; n[i+2] /= l;
+    }
+    return n;
+  }
+
+  function buildWireIndices(triIdx) {
+    const w = new Uint32Array(triIdx.length * 2);
+    let p = 0;
+    for (let i = 0; i < triIdx.length; i += 3) {
+      const a = triIdx[i], b = triIdx[i+1], c = triIdx[i+2];
+      w[p++]=a; w[p++]=b; w[p++]=b; w[p++]=c; w[p++]=c; w[p++]=a;
+    }
+    return w;
+  }
+
+  async function decodeImage(bytes, mime) {
+    const blob = new Blob([bytes], { type: mime || "image/png" });
+    if (typeof createImageBitmap === "function") {
+      try { return await createImageBitmap(blob); } catch (e) {}
+    }
+    return await new Promise((res, rej) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); res(img); };
+      img.onerror = e => { URL.revokeObjectURL(url); rej(e); };
+      img.src = url;
+    });
+  }
+
+  function clearScene() {
+    meshes.forEach(m => {
+      gl.deleteVertexArray(m.vao);
+      gl.deleteVertexArray(m.wvao);
+      m.bufs.forEach(b => gl.deleteBuffer(b));
+    });
+    textures.forEach(t => { if (t) gl.deleteTexture(t); });
+    meshes = [];
+    textures = [];
+  }
+
+  async function loadBuffer(arrayBuffer, label = "model.glb") {
+    const dv = new DataView(arrayBuffer);
+    if (arrayBuffer.byteLength < 20 || dv.getUint32(0, true) !== 0x46546C67) {
+      throw new Error("有効な GLB / VRM ファイルではありません");
+    }
+    if (dv.getUint32(4, true) !== 2) throw new Error("glTF 2.0 バイナリのみ対応しています");
+
+    let gltf = null, bin = null, off = 12;
+    while (off + 8 <= arrayBuffer.byteLength) {
+      const len = dv.getUint32(off, true);
+      const type = dv.getUint32(off + 4, true);
+      off += 8;
+      if (type === 0x4E4F534A) {
+        gltf = JSON.parse(new TextDecoder("utf-8").decode(new Uint8Array(arrayBuffer, off, len)));
+      } else if (type === 0x004E4942) {
+        bin = new Uint8Array(arrayBuffer, off, len);
+      }
+      off += len;
+    }
+    if (!gltf || !bin) throw new Error("JSON / BIN チャンクが見つかりません");
+
+    clearScene();
+
+    // Decode embedded textures
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    const imgList = gltf.images || [];
+    for (let i = 0; i < imgList.length; i++) {
+      const im = imgList[i];
+      if (im.bufferView == null) { textures.push(null); continue; }
+      try {
+        const bv = gltf.bufferViews[im.bufferView];
+        const slice = bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength);
+        const bmp = await decodeImage(slice, im.mimeType);
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmp);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+        if (bmp.close) bmp.close();
+        textures.push(tex);
+      } catch (e) {
+        textures.push(null);
+      }
+    }
+
+    // Traverse nodes & accumulate world matrices
+    const isVrm0 = !!(gltf.extensions && gltf.extensions.VRM && !gltf.extensions.VRMC_vrm);
+    const rootMat = isVrm0 ? m4RotY(Math.PI) : m4Ident();
+    const nodes = gltf.nodes || [];
+    const worldMats = new Array(nodes.length);
+
+    function walk(idx, parentMat) {
+      const nd = nodes[idx];
+      if (!nd) return;
+      const local = nd.matrix ? new Float32Array(nd.matrix) : m4TRS(nd.translation, nd.rotation, nd.scale);
+      const wm = m4Mul(parentMat, local);
+      worldMats[idx] = wm;
+      (nd.children || []).forEach(c => walk(c, wm));
+    }
+
+    const sc = (gltf.scenes && gltf.scenes[gltf.scene || 0]) || null;
+    const roots = (sc && sc.nodes) ? sc.nodes : nodes.map((_, i) => i);
+    roots.forEach(r => walk(r, rootMat));
+
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    let totalVerts = 0, totalTris = 0;
+
+    nodes.forEach((nd, ni) => {
+      if (nd.mesh == null) return;
+      const meshDef = (gltf.meshes || [])[nd.mesh];
+      if (!meshDef) return;
+      const wm = worldMats[ni] || rootMat;
+      const nm = m4NormalMat3(wm);
+
+      (meshDef.primitives || []).forEach(prim => {
+        if (prim.mode != null && prim.mode !== 4) return;
+        if (prim.attributes.POSITION == null) return;
+
+        const pos = readAccessor(gltf, bin, prim.attributes.POSITION, false);
+        const vCount = pos.length / 3;
+        const idx = prim.indices != null
+          ? readAccessor(gltf, bin, prim.indices, true)
+          : Uint32Array.from({ length: vCount }, (_, k) => k);
+        const norm = prim.attributes.NORMAL != null
+          ? readAccessor(gltf, bin, prim.attributes.NORMAL, false)
+          : computeNormals(pos, idx);
+        const uv = prim.attributes.TEXCOORD_0 != null
+          ? readAccessor(gltf, bin, prim.attributes.TEXCOORD_0, false)
+          : new Float32Array(vCount * 2);
+        const wireIdx = buildWireIndices(idx);
+
+        // Update world-space bounding box
+        for (let i = 0; i < pos.length; i += 3) {
+          const x = pos[i], y = pos[i+1], z = pos[i+2];
+          const wx = wm[0]*x + wm[4]*y + wm[8]*z + wm[12];
+          const wy = wm[1]*x + wm[5]*y + wm[9]*z + wm[13];
+          const wz = wm[2]*x + wm[6]*y + wm[10]*z + wm[14];
+          if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+          if (wy < minY) minY = wy; if (wy > maxY) maxY = wy;
+          if (wz < minZ) minZ = wz; if (wz > maxZ) maxZ = wz;
+        }
+        totalVerts += vCount;
+        totalTris += Math.floor(idx.length / 3);
+
+        // Material
+        const mat = prim.material != null ? (gltf.materials || [])[prim.material] : null;
+        const pbr = (mat && mat.pbrMetallicRoughness) || {};
+        const baseColor = pbr.baseColorFactor ? new Float32Array(pbr.baseColorFactor) : new Float32Array([1,1,1,1]);
+        let tex = null;
+        if (pbr.baseColorTexture && gltf.textures && gltf.textures[pbr.baseColorTexture.index]) {
+          const srcIdx = gltf.textures[pbr.baseColorTexture.index].source;
+          if (srcIdx != null) tex = textures[srcIdx] || null;
+        }
+        const alphaMode = (mat && mat.alphaMode) || "OPAQUE";
+        const alphaCut = alphaMode === "MASK" ? (mat.alphaCutoff != null ? mat.alphaCutoff : 0.5) : -1.0;
+        const doubleSided = !!(mat && mat.doubleSided);
+
+        // Create GPU buffers
+        const bPos = gl.createBuffer(), bNorm = gl.createBuffer(), bUv = gl.createBuffer();
+        const bIdx = gl.createBuffer(), bWIdx = gl.createBuffer();
+
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bPos);
+        gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, bNorm);
+        gl.bufferData(gl.ARRAY_BUFFER, norm, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, bUv);
+        gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bIdx);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+
+        const wvao = gl.createVertexArray();
+        gl.bindVertexArray(wvao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bPos);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bWIdx);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, wireIdx, gl.STATIC_DRAW);
+        gl.bindVertexArray(null);
+
+        meshes.push({
+          vao, wvao, bufs: [bPos, bNorm, bUv, bIdx, bWIdx],
+          count: idx.length, wcount: wireIdx.length,
+          wm, nm, baseColor, tex, alphaMode, alphaCut, doubleSided
+        });
+      });
+    });
+
+    if (!meshes.length) throw new Error("表示可能な3Dメッシュが見つかりませんでした");
+
+    // Sort: OPAQUE & MASK first, BLEND last
+    meshes.sort((a, b) => (a.alphaMode === "BLEND" ? 1 : 0) - (b.alphaMode === "BLEND" ? 1 : 0));
+
+    const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+    const height = Math.max(0.01, maxY - minY);
+    const radius = Math.max(0.01, Math.hypot(maxX - minX, maxY - minY, maxZ - minZ) * 0.5);
+    bounds = { cx, cy, cz, minY, height, radius };
+    setCamPreset("front");
+
+    emptyEl.style.display = "none";
+    statsEl.textContent = `${label} ｜ 頂点 ${totalVerts.toLocaleString()} / 面 ${totalTris.toLocaleString()}${isVrm0 ? " (VRM0)" : ""}`;
+    statsEl.classList.add("show");
+    toast(`3Dモデルを読み込みました: ${label}`);
+    dirty = true;
+  }
+
+  function setCamPreset(name) {
+    const baseDist = Math.max(0.3, bounds.radius * 2.45);
+    cam.tx = bounds.cx; cam.ty = bounds.cy; cam.tz = bounds.cz;
+    cam.dist = baseDist;
+    if (name === "front") { cam.yaw = 0; cam.pitch = 0.06; }
+    else if (name === "diag") { cam.yaw = 0.58; cam.pitch = 0.16; }
+    else if (name === "side") { cam.yaw = Math.PI * 0.5; cam.pitch = 0.04; }
+    else if (name === "back") { cam.yaw = Math.PI; cam.pitch = 0.06; }
+    else if (name === "face") {
+      cam.yaw = 0.10; cam.pitch = 0.04;
+      cam.ty = bounds.minY + bounds.height * 0.84;
+      cam.dist = Math.max(0.15, bounds.height * 0.38);
+    }
+    dirty = true;
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(wrap.clientWidth * dpr));
+    const h = Math.max(1, Math.floor(wrap.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      dirty = true;
+    }
+  }
+
+  function render() {
+    requestAnimationFrame(render);
+    if (!dirty) return;
+    dirty = false;
+    resize();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (!meshes.length) return;
+
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    const proj = m4Persp(Math.PI / 5, aspect, Math.max(0.005, bounds.radius * 0.01), Math.max(50, bounds.radius * 40));
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    const eye = [
+      cam.tx + cam.dist * cp * sy,
+      cam.ty + cam.dist * sp,
+      cam.tz + cam.dist * cp * cy
+    ];
+    const view = m4LookAt(eye, [cam.tx, cam.ty, cam.tz]);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+
+    // Solid pass (Modes 0..4)
+    if (mode !== 5) {
+      gl.useProgram(mainProg);
+      gl.uniformMatrix4fv(uM.proj, false, proj);
+      gl.uniformMatrix4fv(uM.view, false, view);
+      gl.uniform1i(uM.mode, mode);
+      gl.uniform3fv(uM.cam, eye);
+      gl.uniform1i(uM.tex, 0);
+
+      if (wireOverlay) {
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(1.0, 1.0);
+      } else {
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+      }
+
+      for (const m of meshes) {
+        if (m.doubleSided) gl.disable(gl.CULL_FACE);
+        else { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
+
+        if (m.alphaMode === "BLEND") {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+        } else {
+          gl.disable(gl.BLEND);
+          gl.depthMask(true);
+        }
+
+        gl.uniformMatrix4fv(uM.model, false, m.wm);
+        gl.uniformMatrix3fv(uM.norm, false, m.nm);
+        gl.uniform4fv(uM.base, m.baseColor);
+        gl.uniform1f(uM.cut, m.alphaCut);
+        if (m.tex) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, m.tex);
+          gl.uniform1i(uM.hasTex, 1);
+        } else {
+          gl.uniform1i(uM.hasTex, 0);
+        }
+        gl.bindVertexArray(m.vao);
+        gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, 0);
+      }
+      gl.depthMask(true);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
+
+    // Wireframe pass (Mode 5 or Wire Overlay)
+    if (mode === 5 || wireOverlay) {
+      gl.useProgram(wireProg);
+      gl.uniformMatrix4fv(uW.proj, false, proj);
+      gl.uniformMatrix4fv(uW.view, false, view);
+      const wCol = mode === 5
+        ? (bgMode === "dark" ? [0.42, 0.85, 1.0, 0.92] : [0.10, 0.28, 0.56, 0.86])
+        : (bgMode === "dark" ? [0.48, 0.90, 1.0, 0.36] : [0.08, 0.16, 0.30, 0.32]);
+      gl.uniform4fv(uW.col, wCol);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.disable(gl.CULL_FACE);
+      for (const m of meshes) {
+        gl.uniformMatrix4fv(uW.model, false, m.wm);
+        gl.bindVertexArray(m.wvao);
+        gl.drawElements(gl.LINES, m.wcount, gl.UNSIGNED_INT, 0);
+      }
+      gl.disable(gl.BLEND);
+    }
+    gl.bindVertexArray(null);
+  }
+
+  // ---- Orbit / Pan / Zoom Mouse Interaction ----
+  let dragMode = null, lx = 0, ly = 0;
+  wrap.addEventListener("contextmenu", e => e.preventDefault());
+  wrap.addEventListener("mousedown", e => {
+    dragMode = (e.button === 2 || e.shiftKey) ? "pan" : "orbit";
+    lx = e.clientX; ly = e.clientY;
+  });
+  window.addEventListener("mousemove", e => {
+    if (!dragMode) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    if (dragMode === "orbit") {
+      cam.yaw -= dx * 0.008;
+      cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch + dy * 0.008));
+    } else {
+      const panScale = cam.dist * 0.0014;
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      cam.tx -= dx * cy * panScale;
+      cam.tz += dx * sy * panScale;
+      cam.ty += dy * panScale;
+    }
+    dirty = true;
+  });
+  window.addEventListener("mouseup", () => { dragMode = null; });
+  wrap.addEventListener("wheel", e => {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 1.10 : 0.91;
+    cam.dist = Math.max(bounds.radius * 0.15, Math.min(bounds.radius * 14, cam.dist * factor));
+    dirty = true;
+  }, { passive: false });
+
+  // ---- File Drop & Picker ----
+  async function loadFileObj(f) {
+    if (!f) return;
+    if (!/\.(glb|vrm)$/i.test(f.name)) {
+      toast(".glb または .vrm ファイルを選択してください");
+      return;
+    }
+    try {
+      await loadBuffer(await f.arrayBuffer(), f.name);
+    } catch (err) {
+      toast("3D読込エラー: " + err.message);
+    }
+  }
+  wrap.addEventListener("dragover", e => { e.preventDefault(); wrap.classList.add("dragover"); });
+  wrap.addEventListener("dragleave", () => wrap.classList.remove("dragover"));
+  wrap.addEventListener("drop", e => {
+    e.preventDefault();
+    wrap.classList.remove("dragover");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) loadFileObj(e.dataTransfer.files[0]);
+  });
+  const glbInput = document.getElementById("glbFileInput");
+  document.getElementById("openGlbBtn").onclick = () => glbInput.click();
+  glbInput.onchange = e => { loadFileObj(e.target.files[0]); glbInput.value = ""; };
+
+  // ---- Toolbar Buttons ----
+  document.querySelectorAll("#vpModeRow [data-vmode]").forEach(btn => {
+    btn.onclick = () => {
+      mode = Number(btn.dataset.vmode);
+      document.querySelectorAll("#vpModeRow [data-vmode]").forEach(b => b.classList.toggle("on", b === btn));
+      dirty = true;
+    };
+  });
+  const wireBtn = document.getElementById("vpWireToggle");
+  wireBtn.onclick = () => {
+    wireOverlay = !wireOverlay;
+    wireBtn.classList.toggle("on", wireOverlay);
+    dirty = true;
+  };
+  document.querySelectorAll("#vpCamRow [data-cam]").forEach(btn => {
+    btn.onclick = () => setCamPreset(btn.dataset.cam);
+  });
+  document.querySelectorAll("#vpBgRow [data-bg]").forEach(btn => {
+    btn.onclick = () => {
+      bgMode = btn.dataset.bg;
+      document.querySelectorAll("#vpBgRow [data-bg]").forEach(b => b.classList.toggle("on", b === btn));
+      wrap.classList.remove("bg-gray", "bg-dark");
+      if (bgMode === "gray") wrap.classList.add("bg-gray");
+      if (bgMode === "dark") wrap.classList.add("bg-dark");
+      dirty = true;
+    };
+  });
+  const expBtn = document.getElementById("expandVpBtn");
+  function toggleExpand(force) {
+    const on = force != null ? force : !cardEl.classList.contains("expanded");
+    cardEl.classList.toggle("expanded", on);
+    expBtn.textContent = on ? "✕ 戻す" : "⤢ 拡大";
+    setTimeout(() => { resize(); dirty = true; }, 30);
+  }
+  expBtn.onclick = () => toggleExpand();
+  window.addEventListener("keydown", e => {
+    if (e.key === "Escape" && cardEl.classList.contains("expanded")) toggleExpand(false);
+  });
+
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(() => { resize(); dirty = true; }).observe(wrap);
+  } else {
+    window.addEventListener("resize", () => { resize(); dirty = true; });
+  }
+  resize();
+  requestAnimationFrame(render);
+  return { loadBuffer, setCamPreset, resize: () => { resize(); dirty = true; } };
+}
+
+loadLocal();
+bindEvents();
+bindTilt3D();
+viewer3D = createViewer3D();
+renderAll();
+if (BRIDGE) {
+  pollState();
+  setInterval(pollState, 4000);
+} else {
+  renderConnOffline();
+}
+</script>
+</body>
+</html>
