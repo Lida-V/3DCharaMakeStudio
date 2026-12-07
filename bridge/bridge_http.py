@@ -6,6 +6,7 @@ import secrets
 import socket
 import subprocess
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -200,7 +201,14 @@ class Handler(BaseHTTPRequestHandler):
             if req["status"] != "waiting_user":
                 return self._send(400, {"error": "確認待ち状態ではありません"})
             req["status"] = "working"
-            _CB.add_message(req, "アプリから実行中へ戻しました")
+            req["resumed_at"] = time.time()
+            req["resume_pending"] = True
+            ans = str(body.get("user_answer") or body.get("message") or "").strip()
+            if ans:
+                req["user_answer"] = ans[:2000]
+                _CB.add_message(req, "アプリから承認・再開: " + ans[:2000])
+            else:
+                _CB.add_message(req, "アプリから実行中へ戻しました")
             _CB.save_req(req)
             _CB.touch_seen()
             _CB.log("resume:", req["id"])

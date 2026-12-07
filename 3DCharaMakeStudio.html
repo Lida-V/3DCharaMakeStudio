@@ -1726,6 +1726,16 @@ footer a:hover{text-decoration:underline}
 
         <div id="step4OptBar" class="outputBox optOptionBox" hidden>
           <div class="outTitle"><span>👗 4-2 モデリング追加オプション（任意・必要なときだけON）</span></div>
+          <div class="designBar" style="margin:6px 0 8px">
+            <label>👁️ 虹彩の形
+              <select id="irisShapeSel">
+                <option value="平ら（アニメ・VRM標準）">平ら（アニメ・VRM標準）</option>
+                <option value="くぼみ型（立体感・透明感重視）">くぼみ型（立体感・透明感重視）</option>
+                <option value="ふくらみ（写実寄り・角膜盛り）">ふくらみ（写実寄り・角膜盛り）</option>
+                <option value="事前比較して選ぶ">事前比較して選ぶ</option>
+              </select>
+            </label>
+          </div>
           <div class="outputPills">
             <label id="lblClothFit" class="optPill">
               <input id="chkClothFit" type="checkbox">
@@ -2253,8 +2263,8 @@ const STEP_EN = {
       "Checked the swapped head and neck join (slight forward lean, round back of the head → nape hollow → round upper back S-curve, all layers matching) and part overlaps for gaps or steps",
       "Verified zero floating scraps, exposed neck cut loops and jagged collar rims with lida_model_tools.py neck-audit, and confirmed zero neck hollows in 2-mode 4-view close-ups (bare neck with chokers/collars/hair hidden vs clothed: left/right 90°, back-diagonal, top-down)",
       "Checked from the front, side and at an angle that the head-to-body ratio, chin length (H/W, profile depth) and face outline are close to the art, and fixed the shape where needed",
-      "Modeled required 4-layer 3D eyeballs (sclera, iris, pupil, corneal highlight + orbit wall) with zero over-recession/inverted normals and zero blackened L4 highlights (Alpha linked, BLENDED, Emission/Unlit, in front of L3 shadow, L2 Metallic=0), verified via lida_model_tools.py eye-audit and front/45°/90° close-ups",
-      "Locked eyelashes during socket cutting and completed independent symmetric 3D lash ribbon rebuild in 4-2 (zero melting or face sticking; Step 8-1 focuses on lid follow-through and 1:1 macro bleed/white-fringe checks)",
+      "Modeled required 4-layer 3D eyeballs (front-extracted iris texture from original face/art with no procedural redraw, wide sclera for ±20° gaze + color-split orbit wall, iris, pupil, corneal highlight) with zero over-recession/inverted normals and zero blackened L4 highlights (Alpha linked, BLENDED, Emission/Unlit, in front of L3 shadow, L2 Metallic=0), verified via lida_model_tools.py eye-audit and front/45°/90° close-ups",
+      "Locked eyelashes during socket cutting and completed independent symmetric 3D lash ribbon rebuild fitted along the eyelid opening spline in 4-2 (zero gap, melting or face sticking; Step 8-1 focuses on lid follow-through and 1:1 macro bleed/white-fringe checks)",
       "Completely removed original eye floor, iris-rim scraps and old thick lashes with zero leftovers, and verified outward eyelash normals (0 inverted in backface culling) and Principled BSDF transparent emissive L4 highlights (no Mix Shader blackening in GLB) via lida_model_tools.py eye-audit and GLB preview",
       "Fixed penetration in the still T-pose, and (only when chosen) modeled the specified clothing to fit the skin and split the hair with Kanzashi",
       "Retextured hair, face, eyes, upper and lower body (arms, clothes, legs, shoes split when needed), and confirmed packed textures do not revert and tiny UV triangles have zero bleeding"
@@ -2456,6 +2466,11 @@ const I18N_TXT = {
   "🧩 Tripo のパーツ分け機能（パーツ分解）を使う": "🧩 Use Tripo's part splitting",
   "例：全身の衣装と肌・頭の髪と顔を Tripo パーツ分解で分ける（既定OFF：不要な切断面・曲げ空洞を避けるため必要時のみON）": "e.g. Split the outfit and skin of the body and the hair and face of the head with Tripo part splitting (off by default to avoid needless cut faces and bend hollows; turn on only when needed)",
   "👗 4-2 モデリング追加オプション（任意・必要なときだけON）": "👗 4-2 extra modeling options (optional, turn on only when needed)",
+  "👁️ 虹彩の形": "👁️ Iris shape",
+  "平ら（アニメ・VRM標準）": "Flat (anime / VRM standard)",
+  "くぼみ型（立体感・透明感重視）": "Recessed (depth & glass-like)",
+  "ふくらみ（写実寄り・角膜盛り）": "Bulging (realistic cornea)",
+  "事前比較して選ぶ": "Compare before choosing",
   "指定箇所の服モデリング＆肌沿わせも行う": "Also model specified clothing and fit it to the skin",
   "💇‍♀️ Kanzashi で髪の毛束分け・曲げ調整も行う": "💇‍♀️ Also split and bend hair strands with Kanzashi",
   "🔷 100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・任意）": "🔷 100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, optional)",
@@ -3331,8 +3346,8 @@ const STEPS = [
       "差し替えた頭・首のつながり（少し前傾＋後頭部丸み→うなじくぼみ→背中上丸みのS字・全層整合）やパーツ重なりに隙間・段差がないか確認した",
       "lida_model_tools.py neck-audit で孤立浮遊片（切りカス）0・首帯の露出開境界/襟ギザギザ0を確認し、チョーカー・襟・髪を隠した裸首状態と着衣状態の2モード近接4視点アップ（左右横90°・斜め後ろ・上覗き込み）で首筋の空洞0を確認した",
       "正面・横・斜めから見て頭身・顎の長さ（H/W比・横顔前後差）・顔輪郭が原画に近いか確認し、必要時は形状補正した",
-      "4層立体眼球（白目・虹彩・瞳孔・角膜ハイライト＋眼窩内壁）の過陥没・法線反転0と L4ハイライト黒化防止（Alpha接続・BLENDED・Emission/Unlit・L3影より手前・L2 Metallic=0）を lida_model_tools.py eye-audit＋正面/斜め45°/横90°近接アップで確認した",
-      "開口くり抜き時に睫毛をロックし、4-2で顔から独立した対称立体リボン睫毛へ再構築した（溶け・顔癒着0／Step 8-1はまぶた追従と1:1マクロ滲み・白縁0調整に専念）",
+      "4層立体眼球（原画/元顔から正面抽出した瞳テクスチャ保持・プロシージャル描画禁止／視線±20°対応の広い白目＆眼窩内壁色分け／虹彩・瞳孔・角膜ハイライト）の過陥没・法線反転0と L4ハイライト黒化防止（Alpha接続・BLENDED・Emission/Unlit・L3影より手前・L2 Metallic=0）を lida_model_tools.py eye-audit＋正面/斜め45°/横90°近接アップで確認した",
+      "開口くり抜き時に睫毛をロックし、4-2で瞼開口縁頂点列からのスプライン密着で顔から独立した対称立体リボン睫毛へ再構築した（浮き・溶け・顔癒着0／Step 8-1はまぶた追従と1:1マクロ滲み・白縁0調整に専念）",
       "元の目の床面・虹彩縁・旧太睫毛を切り残し0で完全除去し、新睫毛の法線裏返り0（片面描画確認）とL4ハイライトのPrincipled BSDF透過発光（Mix ShaderによるGLB黒化禁止）を lida_model_tools.py eye-audit ＋ GLB 実表示で確認した",
       "静止時（Tポーズ）の貫通補正と、（任意選択時のみ）指定箇所の服モデリング＆肌沿わせ・Kanzashi 毛束分けを行った",
       "髪・顔・目・上半身・下半身（必要時は腕・服・足・靴分割可）のベース再テクスチャと、パック済みテクスチャ先祖返り防止・極小UV三角形の滲み0を確認した"
@@ -3583,7 +3598,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.4.1";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -3924,6 +3939,7 @@ function defaultState() {
     tripoPartSplitNote: "",
     clothFitModeling: false,
     clothFitNote: "",
+    irisShape: "平ら（アニメ・VRM標準）",
     kanzashiHair: false,
     retopoBake: false,
     step4RetexSplitParts: false,
@@ -3984,6 +4000,10 @@ function mergeState(parsed) {
   if (typeof parsed.tripoPartSplitNote === "string") next.tripoPartSplitNote = parsed.tripoPartSplitNote;
   next.clothFitModeling = !!parsed.clothFitModeling;
   if (typeof parsed.clothFitNote === "string") next.clothFitNote = parsed.clothFitNote;
+  const validIrisShapes = ["平ら（アニメ・VRM標準）", "くぼみ型（立体感・透明感重視）", "ふくらみ（写実寄り・角膜盛り）", "事前比較して選ぶ"];
+  if (typeof parsed.irisShape === "string" && validIrisShapes.includes(parsed.irisShape)) {
+    next.irisShape = parsed.irisShape;
+  }
   next.kanzashiHair = !!parsed.kanzashiHair;
   next.retopoBake = !!parsed.retopoBake;
   next.step4RetexSplitParts = !!parsed.step4RetexSplitParts;
@@ -4834,6 +4854,8 @@ function renderOptionToggles(stepId, subId) {
       if (hint) hint.hidden = !on;
     }
   });
+  const irisSel = document.getElementById("irisShapeSel");
+  if (irisSel) irisSel.value = state.irisShape || "平ら（アニメ・VRM標準）";
 }
 
 /** Warnings when the quality goal conflicts with platform/expression/loaded model (array). */
@@ -5216,6 +5238,7 @@ function buildRequestText() {
     (state.tripo.mode === "retexture" && state.backend3d !== "Tripo InfHeartOS") ? `再テクスチャ実行方針: TripoMCP（tripo_import_model / tripo_texture_model）のみで実行（Tripo InfHeartOS の起動は不要・未起動を理由に確認待ちで止めないこと）` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `Tripo パーツ分け機能（任意）: ${state.tripoPartSplit ? ("使う" + (state.tripoPartSplitNote ? "（" + state.tripoPartSplitNote + "）" : "（Tripo パーツ分解で部位分けし、分割境界は mesh-repair-completion.md に従いリグ前溶接・重ね代＋リグ後5関節曲げ空洞監査を実施）")) : "使わない（既定：不要な切断面・曲げ空洞を避けるため Tripo パーツ分解は行わず、全身・髪あり頭差し替え・小物単体＋必要時のみ個別編集生成で進める）"}` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `パーツ生成方針（part-generation.md）: 基本はハイクオリティ前提のため、全身（Tポーズ三面図）・髪ありの頭（頭皮補完で差し替え）・小物単体を基本とし、Tripo パーツ分解は任意設定 ON 時のみ実施、分けたい部位（衣装付きの体・髪なしの頭・飾りシート）や素体は必要時のみ追加する（別段の指示がない限り必要パーツを省略せず、上限・残高不足時のみ勝手に省かず確認・相談すること）` : "",
+    (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止］・視線±20°対応の広い白目＆眼窩内壁色分け［目頭/目尻＝白目色、上下＝まぶた影色］・瞼開口縁スプライン密着の対称3Dリボン睫毛）` : "",
     (isS4 && sub.id === "4-2") ? `指定箇所の服モデリング＆肌沿わせ（任意）: ${state.clothFitModeling ? ("行う" + (state.clothFitNote ? "（" + state.clothFitNote + "）" : "（part-generation.md エリース方式：肌切り出し／360°光線帯生成／lida_cloth_fit.py push-out & conform）")) : "不要"}` : "",
     (isS4 && sub.id === "4-2") ? `Kanzashi 髪の毛束分け・曲げ調整（任意）: ${state.kanzashiHair ? "行う（hair-workflow.md / リグ・4-3 再テクスチャ前に毛束境界分割・ワイヤー曲げによる干渉回避・LW_StrandUV 保護）" : "不要"}` : "",
     (isS4 && sub.id === "4-2" && state.retopoBake) ? `100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・任意ON）: 必要時のみ外部リポジトリ ${RETOPO_BAKE_REPO_URL} を読み込み（コード本体非同梱）、三角面の100%クワッド化・目/口/関節ループ生成・砂粒UV整理＆Cyclesベイクを実施。必ず原本非破壊＋Before/After 3段階監査ゲート（シルエット・影・UV・動作のいずれかが悪化したら即却下）を通すこと` : "",
@@ -6112,6 +6135,10 @@ function bindOptionToggleEvents() {
       inp.oninput = e => { state[t.noteKey] = e.target.value; saveLocal(); };
     }
   });
+  const irisSel = document.getElementById("irisShapeSel");
+  if (irisSel) {
+    irisSel.onchange = e => { state.irisShape = e.target.value; saveLocal(); };
+  }
 }
 
 function bindViewerNavEvents() {
@@ -6221,6 +6248,8 @@ function bindRequestEvents() {
           step4Sub: isS4 ? sub.id : null,
           step4SubTitle: isS4 ? sub.title : null,
           step4_sub_check_indices: isS4 ? sub.checkIndices : null,
+          refs: sub ? (sub.refs || s.refs) : s.refs,
+          irisShape: state.irisShape || "平ら（アニメ・VRM標準）",
           step8_sub: isS8 ? sub.id : null,
           step8_sub_title: isS8 ? sub.title : null,
           step8_sub_check_indices: isS8 ? sub.checkIndices : null,

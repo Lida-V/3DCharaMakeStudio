@@ -10,6 +10,14 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.4.1] - 2026-12-08
+
+- Step 4-2 に「虹彩の形（平ら／くぼみ型／ふくらみ／事前比較）」選択 UI を追加し、元顔／採用原画からの瞳テクスチャ正面抽出保持（プロシージャル描画禁止）・広い白目＆眼窩内壁色分け・瞼開口縁スプライン密着睫毛をルールおよびチェック項目へ補強した。
+- ブリッジの `for_agent()` で `plan.refs` から参照スキル章の実ファイル絶対パス（`skill_reference_paths`）と着手前精読ルール（`skill_read_rule`）を自動付与するようにした。
+- `wait`（`t_wait` / `run_wait`）が、確認待ち（`waiting_user`）から承認・再開（`working`）へ戻った依頼も即座に 1 回検知して返却するように修正した。
+- 同梱スキルの `lida_model_tools.py eye-audit` を更新し、開口縁基準の `recess_mm` 計測および新監査 3 項目（狭い白目球冠 `eye_narrow_sclera_coverage`・睫毛〜瞼縁密着距離 `eyelash_lid_gap`・L1 眼球画像テクスチャ欠落 `eye_missing_image_texture`）に対応した。
+- Added Step 4-2 Iris shape selector and eye texture/sclera/eyelash rules, embedded resolved `skill_reference_paths` in `for_agent()`, enabled `wait` pickup on `waiting_user -> working` resume, and synced updated `eye-audit` (lid-rim `recess_mm` and 3 new checks).
+
 ## [1.4.0] - 2026-12-08
 
 - キャラごとの進捗・チェックリスト・依頼履歴・参照画像を、作業フォルダ内の `<作業フォルダ>/.chara_studio/` に紐づけて保存するように変更した（ソフト共通設定 `settings.json`・`secrets.json` 等のみ `data/` に保持）。別キャラの新しい作業フォルダへ切り替えると自動で Step 1（0%）から開始できる。

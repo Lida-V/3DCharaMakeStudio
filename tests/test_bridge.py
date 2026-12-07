@@ -1021,6 +1021,10 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertIn("poly-optimize", gates)
         self.assertIn("完全保護", gates)
         self.assertIn("LW_StrandUV", gates)
+        self.assertIn("新規プロシージャル描画禁止", gates)
+        self.assertIn("plan.irisShape", gates)
+        self.assertIn("眼窩内壁の色分け", gates)
+        self.assertIn("スプライン密着", gates)
 
         expected_keys = ("mesh", "chin", "penetration", "material", "bone", "hand", "eye", "expression")
         self.assertEqual(chara_bridge.DIAG_KEYS, expected_keys)
@@ -1120,6 +1124,52 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             chara_bridge.REQS = orig_reqs
             chara_bridge.REFS = orig_refs
             chara_bridge.SEEN = orig_seen
+
+    def test_skill_reference_paths_and_resumed_wait_pickup(self):
+        # 1-B: for_agent resolves existing plan.refs under detected skills/references and blocks traversal
+        req = chara_bridge.create_request(
+            {
+                "step": 4,
+                "title": "4-2 眼球",
+                "plan": {
+                    "refs": ["eye-modeling.md", "model-tools.md", "../SKILL.md", "nonexistent.md"],
+                    "irisShape": "平ら（アニメ・VRM標準）",
+                },
+            }
+        )
+        fa = chara_bridge.for_agent(req, with_plan=True)
+        ref_paths = fa.get("skill_reference_paths", [])
+        names = [Path(rp).name for rp in ref_paths]
+        self.assertEqual(names, ["eye-modeling.md", "model-tools.md"])
+        for rp in ref_paths:
+            self.assertTrue(Path(rp).is_file())
+        self.assertIn("skill_reference_paths", fa.get("skill_read_rule", ""))
+
+        # 1-D: waiting_user -> working resume is picked up once by t_wait
+        w0 = chara_bridge.t_wait({"timeout_seconds": 0})
+        self.assertEqual(w0["request"]["id"], req["id"])
+        self.assertFalse(w0["resumed"])
+
+        chara_bridge.t_confirm({"id": req["id"], "message": "虹彩比較を確認してください"})
+        self.assertEqual(chara_bridge.load_req(req["id"])["status"], "waiting_user")
+
+        # Simulate /api/resume transition
+        r_obj = chara_bridge.load_req(req["id"])
+        r_obj["status"] = "working"
+        r_obj["resumed_at"] = time.time()
+        r_obj["resume_pending"] = True
+        r_obj["user_answer"] = "案Aで進めてください"
+        chara_bridge.save_req(r_obj)
+
+        w1 = chara_bridge.t_wait({"timeout_seconds": 0})
+        self.assertIsNotNone(w1["request"])
+        self.assertEqual(w1["request"]["id"], req["id"])
+        self.assertTrue(w1["resumed"])
+        self.assertEqual(w1["request"].get("user_answer"), "案Aで進めてください")
+
+        # Second t_wait must not pick it up again
+        w2 = chara_bridge.t_wait({"timeout_seconds": 0})
+        self.assertIsNone(w2["request"])
 
     def test_step8_substeps_and_facial_staged_policy(self):
         self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[8], 11)

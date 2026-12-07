@@ -896,11 +896,59 @@ def touch_seen():
         pass
 
 
+def resolve_skill_reference_paths(plan_data, skills_info):
+    """plan.refs から検出済みスキルディレクトリ配下の実ファイル絶対パスを解決する。"""
+    if not isinstance(plan_data, dict) or not isinstance(skills_info, dict):
+        return []
+    sk_path = skills_info.get("path")
+    refs = plan_data.get("refs")
+    if not sk_path or not isinstance(refs, list):
+        return []
+    base = (Path(sk_path) / "references").resolve()
+    if not base.is_dir():
+        return []
+    out = []
+    seen = set()
+    for raw in refs:
+        if not isinstance(raw, str) or not raw.strip():
+            continue
+        rel = raw.strip().replace("\\", "/")
+        try:
+            cand = (base / rel).resolve()
+            if base in cand.parents and cand.is_file():
+                s = str(cand)
+                if s not in seen:
+                    seen.add(s)
+                    out.append(s)
+        except OSError:
+            continue
+    return out
+
+
+def _is_resumed_waiting_pickup(req):
+    if req.get("status") != "working":
+        return False
+    if req.get("resume_pending"):
+        return True
+    resumed_at = float(req.get("resumed_at") or 0)
+    handled_at = float(req.get("resume_handled_at") or 0)
+    return resumed_at > 0 and resumed_at > handled_at
+
+
+def _actionable_reqs():
+    """wait で即座に拾うべき依頼（pending または waiting_user→working へ再開復帰した未処理依頼）を返す。"""
+    return [r for r in all_reqs() if r.get("status") == "pending" or _is_resumed_waiting_pickup(r)]
+
+
 def for_agent(req, with_plan=False):
     out = {
         k: req.get(k)
         for k in ("id", "lang", "step", "type", "title", "character_name", "text", "prompt", "status", "files", "library", "tripo", "design_config", "messages", "results")
     }
+    if req.get("user_answer"):
+        out["user_answer"] = req.get("user_answer")
+    if req.get("resumed_at"):
+        out["resumed_at"] = req.get("resumed_at")
     out["results_dir"] = str(req_dir(req["id"]) / "results")
     out["credit_limit"] = req.get("credit_limit")
     out["credit_limit_infheart"] = req.get("credit_limit_infheart")
@@ -926,6 +974,10 @@ def for_agent(req, with_plan=False):
                 plan_data = loaded_plan
         except Exception:  # noqa: BLE001
             plan_data = None
+    out["skill_reference_paths"] = resolve_skill_reference_paths(plan_data, out["skills"])
+    out["skill_read_rule"] = (
+        "工程着手前に必ず skill_reference_paths の実ファイル本文を読み直し、要約や過去メモだけで簡略化・逸脱しないこと。"
+    )
     retopo_repo = None
     if isinstance(plan_data, dict) and plan_data.get("retopoBake") is True:
         local_retopo = find_retopo_bake_repo()
@@ -968,14 +1020,21 @@ def t_wait(a):
         while True:
             touch_seen()
             _touch_wait_hb()
-            pend = [r for r in all_reqs() if r["status"] == "pending"]
+            pend = _actionable_reqs()
             if pend:
                 req = pend[-1]
-                req["status"] = "working"
-                add_message(req, "エージェントが受け取りました")
+                was_resumed = _is_resumed_waiting_pickup(req)
+                if was_resumed:
+                    req["resume_pending"] = False
+                    req["resume_handled_at"] = time.time()
+                    add_message(req, "エージェントが承認・再開を受け取りました")
+                else:
+                    req["status"] = "working"
+                    add_message(req, "エージェントが受け取りました")
                 save_req(req)
                 return {
                     "request": for_agent(req, with_plan=True),
+                    "resumed": was_resumed,
                     "more_pending": len(pend) - 1,
                     "tripo_check_needed": _tripo_check_needed(),
                 }
@@ -1006,6 +1065,9 @@ def t_progress(a):
         req["status"] = "waiting_user"
     elif req["status"] in ("pending", "waiting_user"):
         req["status"] = "working"
+    if not waiting and req.get("resume_pending"):
+        req["resume_pending"] = False
+        req["resume_handled_at"] = time.time()
     save_req(req)
     return {"ok": True, "status": req["status"]}
 
@@ -1267,11 +1329,17 @@ def run_wait(timeout=0):
         while True:
             touch_seen()
             _touch_wait_hb()
-            pend = [r for r in all_reqs() if r["status"] == "pending"]
+            pend = _actionable_reqs()
             if pend:
                 print("3D Chara Make Studio: %d request(s) waiting (oldest first)" % len(pend))
                 for r in reversed(pend):
-                    print("- id=%s step=%s type=%s \"%s\" chara=%s" % (r["id"], r.get("step"), r.get("type"), r.get("title"), r.get("character_name") or "-"))
+                    was_resumed = _is_resumed_waiting_pickup(r)
+                    tag = " [RESUMED]" if was_resumed else ""
+                    if was_resumed:
+                        r["resume_pending"] = False
+                        r["resume_handled_at"] = time.time()
+                        save_req(r)
+                    print("- id=%s step=%s type=%s%s \"%s\" chara=%s" % (r["id"], r.get("step"), r.get("type"), tag, r.get("title"), r.get("character_name") or "-"))
                     print("  folder: %s" % req_dir(r["id"]))
                 print("手順書（%s）と 3DCharaMakeSkills-Lida の該当章に従って進めてください。" % GUIDE_JA)
                 if _tripo_check_needed():
