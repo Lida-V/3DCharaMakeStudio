@@ -3569,7 +3569,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4485,8 +4485,8 @@ function renderGpt26Badge() {
 function renderDesignBar() {
   const row = document.getElementById("designModelRow");
   const isStep1 = state.activeStep === 1;
-  const isStep3Ext = state.activeStep === 3 && (state.step3Model === "GPT-Image 2.6（APIキー）" || state.step3Model === "外部MCPサービス（Higgsfield等）");
-  if (!isStep1 && !isStep3Ext) {
+  const isStep3 = state.activeStep === 3;
+  if (!isStep1 && !isStep3) {
     row.hidden = true;
     return;
   }
@@ -4496,7 +4496,11 @@ function renderDesignBar() {
     : (state.step3Model || "GPT-Image 2.6（APIキー）");
   const sel = document.getElementById("designModelSel");
   sel.value = activeModel;
-  sel.disabled = !isStep1;
+  sel.disabled = false;
+  if (isStep3) {
+    const s3Sel = document.getElementById("step3ModelSel");
+    if (s3Sel) s3Sel.value = activeModel;
+  }
 
   document.getElementById("designParamsWrap").hidden = activeModel !== "Midjourney（Tripo InfHeartOS）";
   document.getElementById("designParams").value = state.designParams ?? "";
@@ -5694,8 +5698,15 @@ function bindHeaderEvents() {
     renderActiveStep();
   };
   document.getElementById("designModelSel").onchange = e => {
-    state.designModel = e.target.value;
-    state.userPickedDesignModel = true;
+    if (state.activeStep === 3) {
+      state.step3Model = e.target.value;
+      state.userPickedStep3Model = true;
+      const s3Sel = document.getElementById("step3ModelSel");
+      if (s3Sel) s3Sel.value = e.target.value;
+    } else {
+      state.designModel = e.target.value;
+      state.userPickedDesignModel = true;
+    }
     saveLocal();
     renderDesignBar();
     updateTripoUI();

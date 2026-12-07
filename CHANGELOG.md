@@ -10,6 +10,14 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.2.0] - 2026-12-07
+
+- Step 4-1 に `lida_model_tools.py neck-audit`（孤立浮遊片・首帯開境界・襟ギザギザ自動検出）と裸首／着衣 2モード近接 4視点アップの 3層監査を追加し、同梱スキルを同期した。
+- Step 4-2 で 4層立体眼球モデリングと睫毛の顔からの分離・対称立体リボン再構築を条件なしの必須工程へ統一し、`lida_model_tools.py eye-audit`（過陥没・法線反転・睫毛溶け・L4ハイライト黒化防止）を組み込んだ。
+- Step 4-2 の任意トグル表記を「100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・任意）」へ改善し、OFF 時でも用途が一目でわかる説明を追加した。
+- Step 3 で上部の画像生成モデルプルダウンが無効化・非表示になる不具合を修正し、詳細パネル側と双方向同期するようにした。
+- Added Step 4-1 `neck-audit` 3-layer gate and Step 4-2 mandatory 4-layer eye + independent eyelash ribbon rebuild with `eye-audit`, clarified the optional 100% Quad Retopo & Clean UV Bake toggle, and fixed Step 3 image model selection.
+
 ## [1.1.0] - 2026-12-07
 
 - 品質目標（軽量優先・実用標準・高品質）で、予算と工程ごとの作業が変わるようにした。工程の欄に予算とその工程の品質ルールを出し、依頼に【品質プロファイル】と `quality_profile` を付け、ブリッジがエージェントへ `quality_rule` を渡す。予算は VRChat のアバターの性能ランク（軽量＝Quest の Medium、標準＝PC の Good）を基準にし、Step 10 では `lida_vrm_check.py` で数えて報告させる。
