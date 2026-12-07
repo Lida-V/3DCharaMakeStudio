@@ -943,7 +943,10 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertIn("裸首状態", gates)
         self.assertIn("着衣状態", gates)
         self.assertIn("2モード", gates)
-        self.assertIn("4層立体眼球モデリング必須", gates)
+        self.assertIn("4層立体眼球モデリング", gates)
+        self.assertIn("eye-audit", gates)
+        self.assertIn("睫毛", gates)
+        self.assertIn("L4ハイライト黒化防止", gates)
         self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[4], 8)
 
         expected_keys = ("mesh", "chin", "penetration", "material", "bone", "hand", "eye", "expression")
