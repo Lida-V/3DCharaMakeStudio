@@ -188,7 +188,16 @@ class Handler(BaseHTTPRequestHandler):
             if req["status"] not in ("error", "cancelled"):
                 return self._send(400, {"error": "再実行できる状態ではありません"})
             req["status"] = "pending"
-            req.pop("limit_noted", None)
+            for stale_key in (
+                "limit_noted",
+                "limit_noted_infheart",
+                "limit_noted_mcp",
+                "resume_pending",
+                "resumed_at",
+                "resume_handled_at",
+                "user_answer",
+            ):
+                req.pop(stale_key, None)
             _CB.add_message(req, "アプリから再実行しました")
             _CB.save_req(req)
             _CB.log("retry:", req["id"])
@@ -208,6 +217,7 @@ class Handler(BaseHTTPRequestHandler):
                 req["user_answer"] = ans[:2000]
                 _CB.add_message(req, "アプリから承認・再開: " + ans[:2000])
             else:
+                req.pop("user_answer", None)
                 _CB.add_message(req, "アプリから実行中へ戻しました")
             _CB.save_req(req)
             _CB.touch_seen()

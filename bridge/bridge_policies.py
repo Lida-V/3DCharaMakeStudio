@@ -5,6 +5,28 @@ for 3D Chara Make Studio bridge.
 DIAG_KEYS = ("mesh", "chin", "penetration", "material", "bone", "hand", "eye", "expression")
 STEP_CHECK_COUNTS = {1: 3, 2: 4, 3: 4, 4: 9, 5: 7, 6: 4, 7: 3, 8: 11, 9: 6, 10: 6}
 
+STEP_DEFAULT_REFS = {
+    1: ("input-materials.md", "lida-design.md"),
+    2: ("production-plan.md", "quality-goals.md", "process-index.md"),
+    3: ("input-materials.md", "multiangle-threeview.md", "part-generation.md", "expression-sheets.md", "hand-shape.md"),
+    4: (
+        "part-generation.md", "head-neck-join.md", "hair-workflow.md", "tripo-retexture.md",
+        "texture-touchup.md", "mesh-repair-completion.md", "eye-modeling.md", "mouth-shapes.md",
+        "adjustment-methods.md", "ai-instructions.md",
+    ),
+    "4-1": ("part-generation.md", "head-neck-join.md", "model-tools.md", "mesh-repair-completion.md", "mouth-shapes.md", "ai-instructions.md"),
+    "4-2": ("adjustment-methods.md", "eye-modeling.md", "model-tools.md", "part-generation.md", "hair-workflow.md", "texture-touchup.md", "ai-instructions.md"),
+    "4-3": ("tripo-retexture.md", "texture-touchup.md", "hair-workflow.md"),
+    5: ("tripo-autorig.md", "mesh-weight.md", "knee-edge-placement.md", "ik-fk-switch.md", "model-tools.md"),
+    6: ("hand-rig.md", "hand-shape.md"),
+    7: ("accessory-fit.md", "penetration-check.md", "skirt-hidden-modeling.md", "wing-workflow.md", "hair-workflow.md", "cloth-simulation.md", "texture-touchup.md"),
+    8: ("mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md"),
+    "8-1": ("mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md"),
+    "8-2": ("expression-adjustment.md", "mouth-shapes.md", "eye-modeling.md", "wink-closure.md"),
+    9: ("tripo-retexture.md", "texture-touchup.md", "accessory-materials.md", "hair-workflow.md", "cross-engine-look.md", "shader-setup.md"),
+    10: ("visual-handoff.md", "model-tools.md", "automated-checks.md", "secondary-motion.md", "mechanical-visual-review.md"),
+}
+
 FOLDER_RULE = (
     "標準6フォルダ構成: 01_design（原画・三面図・表情）、02_model_final（完成出力VRM/FBX/GLB）、"
     "03_blender（本番Blend）、04_renders（検品画像）、05_tripo（Tripo入出力）、"
@@ -32,8 +54,9 @@ PARTS_POLICY = (
 
 INSTRUCTION_REVIEW_POLICY = (
     "全工程共通：メモ等にユーザー指示がある場合、そのままうのみにして実行せず、"
-    "まず 3DCharaMakeSkills-Lida の観点からその方向性が適切か（造形・リグ・表情・UV・貫通・後工程への影響）を診断し、"
-    "具体的な実行計画やより良い代替案を精査したうえで、意図が合っているか request_user_confirmation でユーザーへ確認してから着手すること。"
+    "まず 3DCharaMakeSkills-Lida の観点からその方向性が適切か（造形・リグ・表情・UV・貫通・後工程への影響）を診断すること。"
+    "技術的リスク・スキル方針との衝突・仕様の曖昧さがある場合のみ具体的な実行計画や代替案を添えて request_user_confirmation で確認してから着手し、"
+    "衝突やリスクのない定型工程（例：Step 3 デザインシートの監査合格後の自動進行）は不要な確認停止を挟まず進行すること。"
 )
 
 IMAGE_AUDIT_POLICY = (
@@ -48,19 +71,74 @@ IMAGE_AUDIT_POLICY = (
     "詳細は part-generation.md、頭首接合は head-neck-join.md、再テクスチャは tripo-retexture.md を参照。"
 )
 
-QUALITY_AUDIT_GATES = (
-    "【必須品質監査ゲート（実案件再発防止）】"
-    "1) 真横90°プロフィール監査（Step 8）：開口シェイプ（aa/oh/ou等）を真横90°クレイ＋斜光で確認し、開口時の顎段差0・下唇突出なし（上唇リード維持）を必ず確認すること。"
-    "2) 1:1等倍・非クロップマクロ監査（Step 8）：正面口シェイプ全母音（aa/ih/ou/ee/oh）の自然な丸みと、両目端〜端まで切らずに収めた閉眼（blink）の上まぶたUV引き伸ばし滲み・まつ毛白縁0を1:1等倍・非クロップ画像で目視確認すること。"
-    "3) Blenderパック済みテクスチャ先祖返り＆極小UV三角形滲み監査（Step 4-3/7/8/9）：テクスチャ修正時は既存パック画像のcopy()による旧バッファ先祖返りを防ぐため新規保存→再読込→再パック後に実画素bytesを照合し、口角・目頭・まぶた等の極小UV三角形の滲み・白フリンジ0を確認すること。"
-    "4) パーツ分割シーム溶接＆5関節曲げ空洞監査（Step 4/5）：パーツ分割（任意ON時含む）の境界は必ず溶接/重ね代を設け、腰・肩肘・膝・足首・首の5関節曲げポーズで空洞・裂け0を確認すること。"
-    "5) 実ブラウザWebGLビューワー最終監査（Step 10）：書き出した .glb / .vrm をアプリ内3Dビュー（実ブラウザWebGL）へ読み込み、視線追従（👁 視線をカメラへ）・表情シェイプ・まつ毛/髪/瞳の透過崩れなしを確認してから完了報告すること。"
-    "6) Step 4-1 首結合・孤立浮遊片・遮蔽物対策監査：lida_model_tools.py neck-audit で孤立浮遊片（切りカス）0・首帯の露出開境界ループ/襟ギザギザ0を自動検出し、さらにチョーカー・襟・髪を一時非表示にした裸首状態と着衣状態の2モード近接4視点アップ（左右真横90°・斜め後ろ・上覗き込み）で首筋の空洞0を確認すること（4-2へ先送りせず4-1内で完了させる）。"
-    "7) Step 4-2 4層立体眼球モデリング＋睫毛再構築＆eye-audit必須：白目・虹彩・瞳孔・角膜ハイライト＋眼窩内壁の4層立体眼球モデリングと、睫毛の顔からの分離・対称立体リボン再構築は条件付きではなく4-2の必須工程として必ず完了させること（Step 8へ先送りしない・4-3再テクスチャ前に完了）。"
-    "必ず①瞳テクスチャは外す前の顔／採用原画から正面投影・抽出して保持（Pillow等での新規プロシージャル描画禁止）、②虹彩形状（plan.irisShape：平ら／くぼみ型／ふくらみ）をUI指定または事前比較で確定、③視線±20°振りでも端・穴が出ない広い白目面＋眼窩内壁の色分け（目頭・目尻＝白目色、上下＝まぶた影色）、④瞼開口縁頂点列からのスプライン密着対称3Dリボン睫毛を満たすこと。"
-    "あわせて lida_model_tools.py eye-audit とGLB実表示で①旧目メッシュ（白目床・虹彩縁・旧太睫毛）の完全除去＆前面遮蔽0、②眼球の過陥没/法線反転0・新睫毛の外向き法線（裏返り0・片面描画確認・溶け/縮退0）、③L4ハイライト黒化防止（必ず Principled BSDF を使用し Mix Shader(Transparent+Emission) はGLB黒化のため禁止・Alpha接続・BLENDED・Emission/Unlit・L3影より手前・L2 Metallic=0）を自動監査すること。"
-    "8) Step 10 完全保護付きパーツ・ポリゴン数最適化（VRChat等予算対応）：品質目標のポリゴン・材質予算（例：VRChat PC 70,000 / Quest 15,000〜20,000）を lida_vrm_check.py で計測し、超過時は lida_model_tools.py poly-optimize で顔・手・シェイプキー・LW_StrandUV を完全保護したまま体・服・飾り等の非保護パーツのみ非破壊で減面＆未使用材質スロット整理し、Before/After比較を行うこと（保護対象を壊してまで減面しない）。"
+AUDIT_GATE_ITEMS = (
+    {
+        "id": "side_profile_90",
+        "steps": (8,),
+        "substeps": ("8-1", "8-2"),
+        "title": "真横90°プロフィール監査（Step 8）",
+        "rule": "1) 真横90°プロフィール監査（Step 8）：開口シェイプ（aa/oh/ou等）を真横90°クレイ＋斜光で確認し、開口時の顎段差0・下唇突出なし（上唇リード維持）を必ず確認すること。",
+    },
+    {
+        "id": "macro_1to1_uncropped",
+        "steps": (8,),
+        "substeps": ("8-1", "8-2"),
+        "title": "1:1等倍・非クロップマクロ監査（Step 8）",
+        "rule": "2) 1:1等倍・非クロップマクロ監査（Step 8）：正面口シェイプ全母音（aa/ih/ou/ee/oh）の自然な丸みと、両目端〜端まで切らずに収めた閉眼（blink）の上まぶたUV引き伸ばし滲み・まつ毛白縁0を1:1等倍・非クロップ画像で目視確認すること。",
+    },
+    {
+        "id": "packed_texture_uv_bleed",
+        "steps": (4, 7, 8, 9),
+        "substeps": ("4-3", "8-1", "8-2"),
+        "title": "Blenderパック済みテクスチャ先祖返り＆極小UV三角形滲み監査（Step 4-3/7/8/9）",
+        "rule": "3) Blenderパック済みテクスチャ先祖返り＆極小UV三角形滲み監査（Step 4-3/7/8/9）：テクスチャ修正時は既存パック画像のcopy()による旧バッファ先祖返りを防ぐため新規保存→再読込→再パック後に実画素bytesを照合し、口角・目頭・まぶた等の極小UV三角形の滲み・白フリンジ0を確認すること。",
+    },
+    {
+        "id": "seam_weld_5joint_hollow",
+        "steps": (4, 5),
+        "substeps": ("4-1", "4-2"),
+        "title": "パーツ分割シーム溶接＆5関節曲げ空洞監査（Step 4/5）",
+        "rule": "4) パーツ分割シーム溶接＆5関節曲げ空洞監査（Step 4/5）：パーツ分割（任意ON時含む）の境界は必ず溶接/重ね代を設け、腰・肩肘・膝・足首・首の5関節曲げポーズで空洞・裂け0を確認すること。",
+    },
+    {
+        "id": "webgl_viewer_final",
+        "steps": (10,),
+        "substeps": (),
+        "title": "実ブラウザWebGLビューワー最終監査（Step 10）",
+        "rule": "5) 実ブラウザWebGLビューワー最終監査（Step 10）：書き出した .glb / .vrm をアプリ内3Dビュー（実ブラウザWebGL）へ読み込み、視線追従（👁 視線をカメラへ）・表情シェイプ・まつ毛/髪/瞳の透過崩れなしを確認してから完了報告すること。",
+    },
+    {
+        "id": "step4_1_neck_audit",
+        "steps": (4,),
+        "substeps": ("4-1",),
+        "title": "Step 4-1 首結合・孤立浮遊片・遮蔽物対策監査",
+        "rule": "6) Step 4-1 首結合・孤立浮遊片・遮蔽物対策監査：lida_model_tools.py neck-audit で孤立浮遊片（切りカス）0・首帯の露出開境界ループ/襟ギザギザ0を自動検出し、さらにチョーカー・襟・髪を一時非表示にした裸首状態と着衣状態の2モード近接4視点アップ（左右真横90°・斜め後ろ・上覗き込み）で首筋の空洞0を確認すること（4-2へ先送りせず4-1内で完了させる）。",
+    },
+    {
+        "id": "step4_2_eye_lash_audit",
+        "steps": (4,),
+        "substeps": ("4-2",),
+        "title": "Step 4-2 4層立体眼球モデリング＋睫毛再構築＆eye-audit必須",
+        "rule": (
+            "7) Step 4-2 4層立体眼球モデリング＋睫毛再構築＆eye-audit必須：白目・虹彩・瞳孔・角膜ハイライト＋眼窩内壁の4層立体眼球モデリングと、睫毛の顔からの分離・対称立体リボン再構築は条件付きではなく4-2の必須工程として必ず完了させること（Step 8へ先送りしない・4-3再テクスチャ前に完了）。"
+            "必ず①瞳テクスチャは外す前の顔／採用原画から正面投影・抽出して保持（Pillow等での新規プロシージャル描画禁止、また原画ハイライト残存による二重ハイライト防止のためベース虹彩から焼き込みハイライトを整理すること）、"
+            "②虹彩形状（plan.irisShape：平ら／くぼみ型／ふくらみ）をUI指定または事前比較で確定、"
+            "③視線±20°振りでも端・穴が出ない広い白目面＋眼窩内壁の色分け（目頭・目尻＝白目色、上下＝まぶた影色）、"
+            "④顔に残った旧3Dまつ毛突起の除去と、目周り補修での単色肌色ベタ塗り禁止（texture-touchup.md 準拠の調和補間を使用）、"
+            "⑤瞼開口縁の実頂点列（rim_pts 必須使用）からのスプライン密着対称3Dリボン睫毛（eye-audit 数値合わせのための強引な頂点クランプ禁止、根元側密着で判定）を満たすこと。"
+            "あわせて lida_model_tools.py eye-audit とGLB実表示で①旧目メッシュ（白目床・虹彩縁・旧太睫毛・旧3Dまつ毛突起）の完全除去＆前面遮蔽0、②眼球の過陥没/法線反転0・新睫毛の外向き法線（裏返り0・片面描画確認・溶け/縮退0）、③L4ハイライト黒化防止（必ず Principled BSDF を使用し Mix Shader(Transparent+Emission) はGLB黒化のため禁止・Alpha接続・BLENDED・Emission/Unlit・L3影より手前・L2 Metallic=0）を自動監査すること。"
+        ),
+    },
+    {
+        "id": "step10_poly_optimize",
+        "steps": (10,),
+        "substeps": (),
+        "title": "Step 10 完全保護付きパーツ・ポリゴン数最適化（VRChat等予算対応）",
+        "rule": "8) Step 10 完全保護付きパーツ・ポリゴン数最適化（VRChat等予算対応）：品質目標のポリゴン・材質予算（例：VRChat PC 70,000 / Quest 15,000〜20,000）を lida_vrm_check.py で計測し、超過時は lida_model_tools.py poly-optimize で顔・手・シェイプキー・LW_StrandUV を完全保護したまま体・服・飾り等の非保護パーツのみ非破壊で減面＆未使用材質スロット整理し、Before/After比較を行うこと（保護対象を壊してまで減面しない）。",
+    },
 )
+
+QUALITY_AUDIT_GATES = "【必須品質監査ゲート（実案件再発防止）】" + "".join(item["rule"] for item in AUDIT_GATE_ITEMS)
 
 FACIAL_STAGED_POLICY = (
     "【Step 8 段階拡張ポリシー（8-1 → 8-2 強制）】"
@@ -84,20 +162,36 @@ RETOPO_BAKE_POLICY = (
 
 INSTRUCTIONS = (
     "Connects to 3D Chara Make Studio (guided 3D character production app based on 3DCharaMakeSkills-Lida). "
-    "Receive requests with wait_for_request, follow get_workflow_guide and the detected SKILL.md; "
-    "do not blindly execute user notes—diagnose technical suitability and downstream impact against 3DCharaMakeSkills-Lida, "
-    "refine a concrete plan or better alternatives, and confirm intent via request_user_confirmation before starting; "
-    "keep Step 1 focused on concept illustration selection only, generate a canonical Character Design Sheet and T-pose full-body three-view at the start of Step 3 and auto-proceed once audited, "
-    "default to full-body multiview 3D (Tripo part-split is optional and OFF by default unless plan.tripoPartSplit is true; when used, always weld/overlap seams and run the 5-joint bent-pose hollow audit per mesh-repair-completion.md), separate haired-head 3D + scalp fill (head-neck-join.md), and individual prop images on a solid light background (#E8EAEE, no transparent background; extra part edit-generation optional only when needed; see part-generation.md & tripo-retexture.md), "
-    "prefer lida_rig_return.py, lida_pose_stretch.py, lida_spring_build.py, and lida_retexture_kit.py, "
-    "enforce quality_audit_gates (90-deg side-profile jaw/lip audit, 1:1 uncropped macro audit for all mouth vowels and full-width eye blink/lash bleed, Blender packed-texture rollback & tiny-UV bleed check, and real browser WebGL .glb/.vrm lookAt/expression/alpha check), "
-    "run a parallel pipeline starting downstream split/3D jobs as each image passes audit (returning completed results incrementally via add_result), "
-    "and audit/auto-retry non-compliant images (up to 2 retries per target within credit limits; pause via request_user_confirmation only if retries fail or limits are exceeded); "
-    "image generation defaults to Tripo InfHeartOS (Midjourney / GPT-Image 2.5 / NanoBanana Pro) unless specified otherwise; "
-    "3D generation / autorig / retexture defaults to TripoMCP (InfHeartOS optional); "
-    "new 3D generation requires Smartmesh P2.0 + T-pose, "
-    "and return progress/results via report_progress / add_result / update_project_progress / complete_request."
+    "Receive requests with wait_for_request (or get_request), read get_workflow_guide, the detected SKILL.md, "
+    "and every file listed in skill_reference_paths before editing; follow the step-scoped active_audit_gates "
+    "and policies returned in each request payload as the canonical rules. "
+    "Image generation defaults to Tripo InfHeartOS unless specified otherwise; "
+    "3D generation / autorig / retexture defaults to TripoMCP (new 3D generation requires Smartmesh P2.0 + T-pose). "
+    "Pause via request_user_confirmation only when user notes carry technical risks/conflicts or credit/retry limits are exceeded; "
+    "return progress, results, audit_evidence, and completion via report_progress / add_result / update_project_progress / complete_request."
 )
+
+
+def _select_active_audit_gates(step, plan=None):
+    sub = None
+    if isinstance(plan, dict):
+        if step == 4 and plan.get("step4_sub"):
+            sub = str(plan.get("step4_sub")).strip()
+        elif step == 8 and plan.get("step8_sub"):
+            sub = str(plan.get("step8_sub")).strip()
+    active = []
+    for item in AUDIT_GATE_ITEMS:
+        if step not in item["steps"]:
+            continue
+        item_subs = item.get("substeps") or ()
+        if sub and item_subs and sub not in item_subs:
+            continue
+        active.append({
+            "id": item["id"],
+            "title": item["title"],
+            "rule": item["rule"],
+        })
+    return active
 
 
 def build_agent_policies(req, plan=None, retopo_bake_repo=None):
@@ -129,11 +223,17 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
             "確認待ち後に作業を再開したら最初に report_progress(id=..., waiting_user=false) で working へ戻すこと。"
         )
 
-    out["parts_policy"] = PARTS_POLICY
+    if step in (3, 4, 5, 7, 9) or rtype in ("multiview_to_model", "retexture", "autorig"):
+        out["parts_policy"] = PARTS_POLICY
     out["instruction_review_policy"] = INSTRUCTION_REVIEW_POLICY
-    out["image_audit_policy"] = IMAGE_AUDIT_POLICY
-    out["quality_audit_gates"] = QUALITY_AUDIT_GATES
-    out["facial_staged_policy"] = FACIAL_STAGED_POLICY
+    if step in (1, 3) or rtype in ("image_gen", "threeview_to_3d"):
+        out["image_audit_policy"] = IMAGE_AUDIT_POLICY
+    active_gates = _select_active_audit_gates(step, plan=plan)
+    out["active_audit_gates"] = active_gates
+    if active_gates:
+        out["quality_audit_gates"] = "【必須品質監査ゲート（当該工程）】" + "".join(g["rule"] for g in active_gates)
+    if step == 8:
+        out["facial_staged_policy"] = FACIAL_STAGED_POLICY
     if isinstance(plan, dict) and plan.get("retopoBake") is True:
         out["retopo_bake_policy"] = RETOPO_BAKE_POLICY
         if isinstance(retopo_bake_repo, dict):

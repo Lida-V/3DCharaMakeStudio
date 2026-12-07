@@ -10,6 +10,14 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.4.2] - 2026-12-08
+
+- ブリッジのポリシー注入をステップ／サブ工程別（`active_audit_gates`＋該当工程ポリシーのみ）へ絞り込み、Step 4-2 の旧 3D まつ毛突起除去・目周り調和補間・`eye-audit` 強引クランプ禁止・`rim_pts` 必須使用・二重ハイライト防止を明文化した。
+- `resolve_skill_references` を強化し、`plan.refs` 空・未設定時の `STEP_DEFAULT_REFS` 自動補完、先頭 `references/` 正規化、英語 UI 時の `references/en/` 優先、未解決参照の `unresolved_skill_refs` 明示に対応した。
+- 完了ゲート（`complete_request` / `fail_request` の `cancelled`/`done` 上書き拒否、`audit_evidence`・`read_refs` 検証、`results` 0 件時の `check_all` スキップ警告）と依頼ライフサイクル（`run_wait` の `resume_pending` 先食い解消、`/api/resume` 空回答クリア、`/api/retry` 残留フラグ掃除、`t_list` 拡張、`plan_summary` 常時返却、`write_json` 一時ファイル一意化）を修正した。
+- UI に Step 8 のウインク閉じ方・口開閉方式オプションと全ステップの `plan.refs` 補完を追加し、同梱スキル（根元側 p40 基準の `eye-audit`・首帯限定の `neck-audit`・日本語保護トークン対応 `poly-optimize`・`lida_vrm_check.py` 強化・日英参照章）を同期した。
+- Added step-scoped policy filtering (`active_audit_gates`), `STEP_DEFAULT_REFS` fallback with English preference and `unresolved_skill_refs`, completion/lifecycle guards (`audit_evidence`, status protection, `run_wait`/`resume`/`retry` fixes, `plan_summary`), Step 8 UI options with full `plan.refs`, and synced updated bundled skills.
+
 ## [1.4.1] - 2026-12-08
 
 - Step 4-2 に「虹彩の形（平ら／くぼみ型／ふくらみ／事前比較）」選択 UI を追加し、元顔／採用原画からの瞳テクスチャ正面抽出保持（プロシージャル描画禁止）・広い白目＆眼窩内壁色分け・瞼開口縁スプライン密着睫毛をルールおよびチェック項目へ補強した。

@@ -812,6 +812,8 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         self.assertFalse(w2.get("tripo_check_needed"))
 
     def test_step4_substep_and_full_check_counts(self):
+        dummy_img = Path(self._tmpdir.name) / "step4_result.png"
+        dummy_img.write_bytes(PNG_1X1_BYTES)
         # 4-3 sub-step request with check_all=True marks only index 8 out of 9
         req_sub = chara_bridge.create_request(
             {
@@ -821,6 +823,7 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
                 "plan": {"step4_sub_check_indices": [8]},
             }
         )
+        chara_bridge.t_result({"id": req_sub["id"], "path": str(dummy_img), "label": "4-3 check"})
         comp_sub = chara_bridge.t_complete({"id": req_sub["id"], "summary": "4-3 done", "check_all": True})
         self.assertTrue(comp_sub["ok"])
         proj_sub = json.loads(chara_bridge.PROJECT.read_text(encoding="utf-8"))
@@ -837,6 +840,7 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
                 "plan": {"goal": "Complete Step 4"},
             }
         )
+        chara_bridge.t_result({"id": req_full["id"], "path": str(dummy_img), "label": "step4 check"})
         comp_full = chara_bridge.t_complete({"id": req_full["id"], "summary": "Step 4 done", "check_all": True})
         self.assertTrue(comp_full["ok"])
         proj_full = json.loads(chara_bridge.PROJECT.read_text(encoding="utf-8"))
@@ -993,38 +997,80 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self._isolate_data()
 
     def test_quality_audit_gates_and_8_point_diagnostics(self):
-        req = chara_bridge.create_request({"step": 8, "title": "表情監査"})
-        fa = chara_bridge.for_agent(req)
-        gates = fa.get("quality_audit_gates", "")
-        self.assertIn("真横90°", gates)
-        self.assertIn("顎段差", gates)
-        self.assertIn("1:1等倍・非クロップ", gates)
-        self.assertIn("両目端〜端", gates)
-        self.assertIn("パック済みテクスチャ先祖返り", gates)
-        self.assertIn("極小UV三角形", gates)
-        self.assertIn("WebGL", gates)
-        self.assertIn("視線追従", gates)
-        self.assertIn("neck-audit", gates)
-        self.assertIn("裸首状態", gates)
-        self.assertIn("着衣状態", gates)
-        self.assertIn("2モード", gates)
-        self.assertIn("4層立体眼球モデリング", gates)
-        self.assertIn("eye-audit", gates)
-        self.assertIn("睫毛", gates)
-        self.assertIn("L4ハイライト黒化防止", gates)
-        self.assertIn("Principled BSDF", gates)
-        self.assertIn("Mix Shader", gates)
-        self.assertIn("裏返り0", gates)
-        self.assertIn("旧目メッシュ", gates)
+        # Step 1 should not receive Step 4/8/10 audit gates or facial/parts noise
+        req1 = chara_bridge.create_request({"step": 1, "title": "デザイン案"})
+        fa1 = chara_bridge.for_agent(req1)
+        self.assertEqual(fa1.get("active_audit_gates"), [])
+        self.assertNotIn("quality_audit_gates", fa1)
+        self.assertNotIn("facial_staged_policy", fa1)
+        self.assertNotIn("parts_policy", fa1)
+        self.assertIn("image_audit_policy", fa1)
+
+        # Step 4-1: neck-audit + 5-joint hollow audit
+        req41 = chara_bridge.create_request({"step": 4, "title": "4-1 首結合", "plan": {"step4_sub": "4-1"}})
+        fa41 = chara_bridge.for_agent(req41)
+        gates41 = fa41.get("quality_audit_gates", "")
+        self.assertIn("neck-audit", gates41)
+        self.assertIn("裸首状態", gates41)
+        self.assertIn("着衣状態", gates41)
+        self.assertIn("2モード", gates41)
+        self.assertNotIn("eye-audit", gates41)
+        self.assertNotIn("poly-optimize", gates41)
+
+        # Step 4-2: 4-layer eye modeling + eyelash rebuild + new real-incident guards
+        req42 = chara_bridge.create_request({"step": 4, "title": "4-2 眼球・睫毛", "plan": {"step4_sub": "4-2"}})
+        fa42 = chara_bridge.for_agent(req42)
+        gates42 = fa42.get("quality_audit_gates", "")
+        for kw in (
+            "4層立体眼球モデリング",
+            "eye-audit",
+            "睫毛",
+            "L4ハイライト黒化防止",
+            "Principled BSDF",
+            "Mix Shader",
+            "裏返り0",
+            "旧目メッシュ",
+            "新規プロシージャル描画禁止",
+            "plan.irisShape",
+            "眼窩内壁の色分け",
+            "スプライン密着",
+            "旧3Dまつ毛突起",
+            "単色肌色ベタ塗り禁止",
+            "強引な頂点クランプ禁止",
+            "rim_pts",
+            "二重ハイライト防止",
+        ):
+            self.assertIn(kw, gates42)
+        self.assertNotIn("neck-audit", gates42)
+        self.assertNotIn("poly-optimize", gates42)
+
+        # Step 8: side profile + 1:1 macro + packed texture UV bleed (no WebGL/neck/eye/poly noise)
+        req8 = chara_bridge.create_request({"step": 8, "title": "表情監査"})
+        fa8 = chara_bridge.for_agent(req8)
+        gates8 = fa8.get("quality_audit_gates", "")
+        self.assertIn("真横90°", gates8)
+        self.assertIn("顎段差", gates8)
+        self.assertIn("1:1等倍・非クロップ", gates8)
+        self.assertIn("両目端〜端", gates8)
+        self.assertIn("パック済みテクスチャ先祖返り", gates8)
+        self.assertIn("極小UV三角形", gates8)
+        self.assertNotIn("WebGL", gates8)
+        self.assertNotIn("neck-audit", gates8)
+        self.assertNotIn("poly-optimize", gates8)
+        self.assertIn("facial_staged_policy", fa8)
+
+        # Step 10: WebGL viewer + poly-optimize
+        req10 = chara_bridge.create_request({"step": 10, "title": "最終確認"})
+        fa10 = chara_bridge.for_agent(req10)
+        gates10 = fa10.get("quality_audit_gates", "")
+        self.assertIn("WebGL", gates10)
+        self.assertIn("視線追従", gates10)
+        self.assertIn("poly-optimize", gates10)
+        self.assertIn("完全保護", gates10)
+        self.assertIn("LW_StrandUV", gates10)
+        self.assertNotIn("真横90°", gates10)
         self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[4], 9)
         self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[10], 6)
-        self.assertIn("poly-optimize", gates)
-        self.assertIn("完全保護", gates)
-        self.assertIn("LW_StrandUV", gates)
-        self.assertIn("新規プロシージャル描画禁止", gates)
-        self.assertIn("plan.irisShape", gates)
-        self.assertIn("眼窩内壁の色分け", gates)
-        self.assertIn("スプライン密着", gates)
 
         expected_keys = ("mesh", "chin", "penetration", "material", "bone", "hand", "eye", "expression")
         self.assertEqual(chara_bridge.DIAG_KEYS, expected_keys)
@@ -1054,6 +1100,9 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
                 "step4_sub_check_indices": [0, 1],
             },
         })
+        dummy_img = Path(self._tmpdir.name) / "s5_result.png"
+        dummy_img.write_bytes(PNG_1X1_BYTES)
+        chara_bridge.t_result({"id": req_s5["id"], "path": str(dummy_img), "label": "s5 check"})
         comp = chara_bridge.t_complete({"id": req_s5["id"], "summary": "done", "check_all": True})
         self.assertEqual(comp["project_updated"]["checks"]["5"], [True] * 9)
 
@@ -1192,6 +1241,9 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertIn("④口・唇・舌系", pol)
 
         # 8-1 completion marks only 0..6 and leaves 7..10 unchecked
+        dummy_img = Path(self._tmpdir.name) / "s8_result.png"
+        dummy_img.write_bytes(PNG_1X1_BYTES)
+        chara_bridge.t_result({"id": req81["id"], "path": str(dummy_img), "label": "8-1 check"})
         comp1 = chara_bridge.t_complete({"id": req81["id"], "summary": "8-1 done", "check_all": True})
         self.assertEqual(comp1["project_updated"]["checks"]["8"], [True] * 7)
 
@@ -1205,6 +1257,7 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
                 "step_checklist": [f"s8-{i}" for i in range(11)],
             },
         })
+        chara_bridge.t_result({"id": req82["id"], "path": str(dummy_img), "label": "8-2 check"})
         comp2 = chara_bridge.t_complete({"id": req82["id"], "summary": "8-2 done", "check_all": True})
         self.assertEqual(comp2["project_updated"]["checks"]["8"], [True] * 11)
 
@@ -1252,6 +1305,185 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
                 os.environ["CHARA_STUDIO_RETOPO_BAKE_DIR"] = orig_env
             else:
                 os.environ.pop("CHARA_STUDIO_RETOPO_BAKE_DIR", None)
+
+    def test_skill_reference_fallback_en_prefix_and_unresolved(self):
+        # Empty/missing plan.refs falls back to STEP_DEFAULT_REFS (step & substep)
+        req_empty = chara_bridge.create_request({"step": 4, "title": "4-2 眼球", "plan": {"step4_sub": "4-2", "refs": []}})
+        fa_empty = chara_bridge.for_agent(req_empty)
+        names_empty = [Path(p).name for p in fa_empty["skill_reference_paths"]]
+        self.assertIn("eye-modeling.md", names_empty)
+        self.assertIn("texture-touchup.md", names_empty)
+        self.assertEqual(fa_empty["unresolved_skill_refs"], [])
+
+        # Leading references/ prefix normalization + unresolved reporting
+        req_pref = chara_bridge.create_request({
+            "step": 4,
+            "title": "prefix test",
+            "plan": {"refs": ["references/eye-modeling.md", "../SKILL.md", "does-not-exist.md"]},
+        })
+        fa_pref = chara_bridge.for_agent(req_pref)
+        self.assertEqual([Path(p).name for p in fa_pref["skill_reference_paths"]], ["eye-modeling.md"])
+        self.assertEqual(fa_pref["unresolved_skill_refs"], ["../SKILL.md", "does-not-exist.md"])
+
+        # English UI prefers references/en/<rel> when present
+        req_en = chara_bridge.create_request({
+            "lang": "en",
+            "step": 4,
+            "title": "EN eye",
+            "plan": {"refs": ["eye-modeling.md"]},
+        })
+        fa_en = chara_bridge.for_agent(req_en)
+        self.assertEqual(len(fa_en["skill_reference_paths"]), 1)
+        en_path = Path(fa_en["skill_reference_paths"][0])
+        self.assertEqual(en_path.name, "eye-modeling.md")
+        self.assertEqual(en_path.parent.name, "en")
+
+    def test_completion_gate_status_guard_evidence_and_empty_results_warning(self):
+        # check_all=True with 0 results must NOT auto-check and must return warning
+        req_nores = chara_bridge.create_request({"step": 2, "title": "結果なしテスト"})
+        comp_nores = chara_bridge.t_complete({"id": req_nores["id"], "summary": "no res", "check_all": True})
+        self.assertTrue(comp_nores["ok"])
+        self.assertIn("warning", comp_nores)
+        self.assertNotIn("project_updated", comp_nores)
+
+        # Already done request cannot be completed or failed again
+        with self.assertRaises(ValueError):
+            chara_bridge.t_complete({"id": req_nores["id"], "summary": "dup"})
+        with self.assertRaises(ValueError):
+            chara_bridge.t_fail({"id": req_nores["id"], "reason": "dup fail"})
+
+        # Cancelled request cannot be completed or failed
+        req_can = chara_bridge.create_request({"step": 4, "title": "キャンセル済み"})
+        r_obj = chara_bridge.load_req(req_can["id"])
+        r_obj["status"] = "cancelled"
+        chara_bridge.save_req(r_obj)
+        with self.assertRaises(ValueError):
+            chara_bridge.t_complete({"id": req_can["id"], "summary": "override cancelled"})
+        with self.assertRaises(ValueError):
+            chara_bridge.t_fail({"id": req_can["id"], "reason": "override cancelled"})
+
+        # audit_evidence validation: nonzero exit_code and missing report_path rejected
+        req_ev = chara_bridge.create_request({"step": 4, "title": "監査証跡テスト"})
+        with self.assertRaises(ValueError):
+            chara_bridge.t_complete({
+                "id": req_ev["id"],
+                "summary": "bad exit",
+                "audit_evidence": [{"tool": "eye-audit", "exit_code": 2}],
+            })
+        with self.assertRaises(ValueError):
+            chara_bridge.t_complete({
+                "id": req_ev["id"],
+                "summary": "missing report",
+                "audit_evidence": [{"tool": "eye-audit", "exit_code": 0, "report_path": str(Path(self._tmpdir.name) / "nope.json")}],
+            })
+        # Valid audit_evidence + read_refs passes and is stored
+        rep_file = Path(self._tmpdir.name) / "eye_audit.json"
+        rep_file.write_text('{"ok": true}', encoding="utf-8")
+        comp_ok = chara_bridge.t_complete({
+            "id": req_ev["id"],
+            "summary": "audit passed",
+            "audit_evidence": [{"tool": "eye-audit", "exit_code": 0, "report_path": str(rep_file)}],
+            "read_refs": ["eye-modeling.md"],
+        })
+        self.assertTrue(comp_ok["ok"])
+        saved_ev = chara_bridge.load_req(req_ev["id"])
+        self.assertEqual(saved_ev["audit_evidence"][0]["tool"], "eye-audit")
+        self.assertEqual(saved_ev["read_refs"], ["eye-modeling.md"])
+
+    def test_lifecycle_run_wait_t_get_list_plan_summary_and_resume_retry_cleanup(self):
+        import io
+        from contextlib import redirect_stdout
+
+        req = chara_bridge.create_request({
+            "step": 4,
+            "title": "ライフサイクル検証",
+            "plan": {
+                "step4_sub": "4-2",
+                "irisShape": "くぼみ型",
+                "retopoBake": True,
+                "tripoPartSplit": False,
+                "goal": "VRChat",
+            },
+        })
+        rid = req["id"]
+
+        # plan_summary is present even when with_plan=False
+        fa_min = chara_bridge.for_agent(req, with_plan=False)
+        self.assertNotIn("plan", fa_min)
+        self.assertEqual(fa_min["plan_summary"]["step4_sub"], "4-2")
+        self.assertEqual(fa_min["plan_summary"]["irisShape"], "くぼみ型")
+        self.assertTrue(fa_min["plan_summary"]["retopoBake"])
+
+        # Transition to waiting_user then simulate resume with answer
+        chara_bridge.t_confirm({"id": rid, "message": "確認してください"})
+        r_obj = chara_bridge.load_req(rid)
+        r_obj["status"] = "working"
+        r_obj["resumed_at"] = time.time()
+        r_obj["resume_pending"] = True
+        r_obj["user_answer"] = "OKです"
+        chara_bridge.save_req(r_obj)
+
+        # t_list surfaces resume_pending & has_user_answer
+        listed = chara_bridge.t_list({})
+        self.assertTrue(listed[0]["resume_pending"])
+        self.assertTrue(listed[0]["has_user_answer"])
+
+        # run_wait must print [RESUMED] WITHOUT consuming resume_pending
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = chara_bridge.run_wait(timeout=0)
+        self.assertEqual(rc, 0)
+        self.assertIn("[RESUMED]", buf.getvalue())
+        self.assertTrue(chara_bridge.load_req(rid)["resume_pending"])
+
+        # t_get consumes resume_pending cleanly
+        got = chara_bridge.t_get({"id": rid})
+        self.assertEqual(got["user_answer"], "OKです")
+        self.assertFalse(chara_bridge.load_req(rid)["resume_pending"])
+
+        # Verify /api/resume empty answer clears stale user_answer & /api/retry clears stale flags
+        orig_port = chara_bridge.Handler.port
+        orig_tok = chara_bridge.Handler.token
+        srv = chara_bridge.start_http(0, quiet=True)
+        port = srv.server_address[1]
+        chara_bridge.Handler.port = port
+        token = chara_bridge.Handler.token
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+        def post_json(path, body):
+            r = urllib.request.Request(
+                f"http://127.0.0.1:{port}{path}",
+                data=json.dumps(body).encode("utf-8"),
+                headers={"Content-Type": "application/json", "X-Bridge-Token": token},
+                method="POST",
+            )
+            with opener.open(r, timeout=5) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+
+        try:
+            chara_bridge.t_confirm({"id": rid, "message": "再確認"})
+            code, _ = post_json("/api/resume", {"id": rid})
+            self.assertEqual(code, 200)
+            after_empty_resume = chara_bridge.load_req(rid)
+            self.assertNotIn("user_answer", after_empty_resume)
+
+            # Set stale flags + fail, then /api/retry must clear all of them
+            after_empty_resume["limit_noted_infheart"] = True
+            after_empty_resume["limit_noted_mcp"] = True
+            after_empty_resume["user_answer"] = "stale"
+            chara_bridge.save_req(after_empty_resume)
+            chara_bridge.t_fail({"id": rid, "reason": "一時エラー"})
+            code2, _ = post_json("/api/retry", {"id": rid})
+            self.assertEqual(code2, 200)
+            retried = chara_bridge.load_req(rid)
+            self.assertEqual(retried["status"], "pending")
+            for k in ("limit_noted", "limit_noted_infheart", "limit_noted_mcp", "resume_pending", "resumed_at", "resume_handled_at", "user_answer"):
+                self.assertNotIn(k, retried)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            chara_bridge.Handler.port = orig_port
+            chara_bridge.Handler.token = orig_tok
 
 
 class TestStandaloneBundle(_IsolatedDataMixin, unittest.TestCase):

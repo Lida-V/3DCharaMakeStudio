@@ -114,6 +114,7 @@ PICK_CODE = (
 # Re-export constants & functions from split modules for 100% backward compatibility.
 DIAG_KEYS = _policies.DIAG_KEYS
 STEP_CHECK_COUNTS = _policies.STEP_CHECK_COUNTS
+STEP_DEFAULT_REFS = _policies.STEP_DEFAULT_REFS
 INSTRUCTIONS = _policies.INSTRUCTIONS
 
 WORKSPACE_FOLDERS = _workspace.WORKSPACE_FOLDERS
@@ -299,7 +300,7 @@ def seen_file():
 # ---------------------------------------------------------------- 依頼の保存
 def write_json(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp = path.with_name(".%s.%d.%s.tmp" % (path.name, os.getpid(), secrets.token_hex(4)))
     tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(tmp, path)
 
@@ -896,33 +897,101 @@ def touch_seen():
         pass
 
 
-def resolve_skill_reference_paths(plan_data, skills_info):
-    """plan.refs から検出済みスキルディレクトリ配下の実ファイル絶対パスを解決する。"""
-    if not isinstance(plan_data, dict) or not isinstance(skills_info, dict):
-        return []
+def _default_refs_for_step(step, plan_data=None):
+    if isinstance(plan_data, dict):
+        if step in (4, None) and plan_data.get("step4_sub"):
+            sub = str(plan_data.get("step4_sub")).strip()
+            if sub in STEP_DEFAULT_REFS:
+                return list(STEP_DEFAULT_REFS[sub])
+        if step in (8, None) and plan_data.get("step8_sub"):
+            sub = str(plan_data.get("step8_sub")).strip()
+            if sub in STEP_DEFAULT_REFS:
+                return list(STEP_DEFAULT_REFS[sub])
+    if step is not None:
+        try:
+            s_int = int(step)
+            if s_int in STEP_DEFAULT_REFS:
+                return list(STEP_DEFAULT_REFS[s_int])
+        except (TypeError, ValueError):
+            pass
+    return []
+
+
+def resolve_skill_references(plan_data, skills_info, step=None, lang="ja"):
+    """plan.refs（空・未設定時は STEP_DEFAULT_REFS で補完）から実ファイル絶対パスと未解決一覧を返す。"""
+    refs = []
+    if isinstance(plan_data, dict) and isinstance(plan_data.get("refs"), list):
+        refs = [r for r in plan_data.get("refs") if isinstance(r, str) and r.strip()]
+    if not refs:
+        refs = _default_refs_for_step(step, plan_data)
+    if not refs:
+        return [], []
+    if not isinstance(skills_info, dict):
+        return [], [r.strip() for r in refs]
     sk_path = skills_info.get("path")
-    refs = plan_data.get("refs")
-    if not sk_path or not isinstance(refs, list):
-        return []
+    if not sk_path:
+        return [], [r.strip() for r in refs]
     base = (Path(sk_path) / "references").resolve()
     if not base.is_dir():
-        return []
+        return [], [r.strip() for r in refs]
+    prefer_en = str(lang or "").strip().lower() == "en"
     out = []
+    unresolved = []
     seen = set()
+    seen_unresolved = set()
     for raw in refs:
-        if not isinstance(raw, str) or not raw.strip():
-            continue
-        rel = raw.strip().replace("\\", "/")
-        try:
-            cand = (base / rel).resolve()
-            if base in cand.parents and cand.is_file():
-                s = str(cand)
-                if s not in seen:
-                    seen.add(s)
-                    out.append(s)
-        except OSError:
-            continue
-    return out
+        raw_s = raw.strip()
+        rel = raw_s.replace("\\", "/")
+        if rel.startswith("./"):
+            rel = rel[2:]
+        if rel.lower().startswith("references/"):
+            rel = rel[len("references/"):]
+        cand_list = []
+        if prefer_en and not rel.lower().startswith("en/"):
+            cand_list.append(base / "en" / rel)
+        cand_list.append(base / rel)
+        matched = None
+        for cand_raw in cand_list:
+            try:
+                cand = cand_raw.resolve()
+                if base in cand.parents and cand.is_file():
+                    matched = str(cand)
+                    break
+            except OSError:
+                continue
+        if matched:
+            if matched not in seen:
+                seen.add(matched)
+                out.append(matched)
+        elif raw_s not in seen_unresolved:
+            seen_unresolved.add(raw_s)
+            unresolved.append(raw_s)
+    return out, unresolved
+
+
+def resolve_skill_reference_paths(plan_data, skills_info, step=None, lang="ja"):
+    """plan.refs から検出済みスキルディレクトリ配下の実ファイル絶対パスを解決する。"""
+    paths, _ = resolve_skill_references(plan_data, skills_info, step=step, lang=lang)
+    return paths
+
+
+_PLAN_SUMMARY_KEYS = (
+    "step4_sub",
+    "step8_sub",
+    "irisShape",
+    "winkStyle",
+    "mouthRigMode",
+    "retopoBake",
+    "tripoPartSplit",
+    "qualityProfile",
+    "goal",
+)
+
+
+def _extract_plan_summary(plan_data):
+    if not isinstance(plan_data, dict):
+        return {}
+    return {k: plan_data[k] for k in _PLAN_SUMMARY_KEYS if k in plan_data and plan_data[k] is not None}
 
 
 def _is_resumed_waiting_pickup(req):
@@ -974,7 +1043,15 @@ def for_agent(req, with_plan=False):
                 plan_data = loaded_plan
         except Exception:  # noqa: BLE001
             plan_data = None
-    out["skill_reference_paths"] = resolve_skill_reference_paths(plan_data, out["skills"])
+    ref_paths, unresolved_refs = resolve_skill_references(
+        plan_data,
+        out["skills"],
+        step=req.get("step"),
+        lang=req.get("lang") or "ja",
+    )
+    out["skill_reference_paths"] = ref_paths
+    out["unresolved_skill_refs"] = unresolved_refs
+    out["plan_summary"] = _extract_plan_summary(plan_data)
     out["skill_read_rule"] = (
         "工程着手前に必ず skill_reference_paths の実ファイル本文を読み直し、要約や過去メモだけで簡略化・逸脱しないこと。"
     )
@@ -1050,11 +1127,22 @@ def t_wait(a):
 
 
 def t_list(_a):
-    return [{k: r.get(k) for k in ("id", "step", "type", "title", "character_name", "status", "prompt")} for r in all_reqs()[:30]]
+    out = []
+    for r in all_reqs()[:30]:
+        item = {k: r.get(k) for k in ("id", "step", "type", "title", "character_name", "status", "prompt")}
+        item["resume_pending"] = _is_resumed_waiting_pickup(r)
+        item["has_user_answer"] = bool(r.get("user_answer"))
+        out.append(item)
+    return out
 
 
 def t_get(a):
-    return for_agent(load_req(a.get("id")), bool(a.get("include_plan", True)))
+    req = load_req(a.get("id"))
+    if _is_resumed_waiting_pickup(req):
+        req["resume_pending"] = False
+        req["resume_handled_at"] = time.time()
+        save_req(req)
+    return for_agent(req, bool(a.get("include_plan", True)))
 
 
 def t_progress(a):
@@ -1200,14 +1288,51 @@ def t_update_progress(a):
     )
 
 
+def _validate_audit_evidence(raw):
+    if not isinstance(raw, list):
+        raise ValueError("audit_evidence は配列で指定してください")
+    cleaned = []
+    for idx, item in enumerate(raw):
+        if not isinstance(item, dict):
+            raise ValueError("audit_evidence[%d] はオブジェクトで指定してください" % idx)
+        tool = str(item.get("tool") or "").strip()[:120]
+        if not tool:
+            raise ValueError("audit_evidence[%d].tool が空です" % idx)
+        ec = item.get("exit_code")
+        if isinstance(ec, bool) or not isinstance(ec, int):
+            raise ValueError("audit_evidence[%d].exit_code は整数で指定してください" % idx)
+        if ec != 0:
+            raise ValueError("監査 %s が失敗しています (exit_code=%d)" % (tool, ec))
+        rp = str(item.get("report_path") or "").strip()
+        if rp and not Path(rp).is_file():
+            raise ValueError("監査レポートが存在しません: %s" % rp)
+        entry = {"tool": tool, "exit_code": ec}
+        if rp:
+            entry["report_path"] = rp
+        cleaned.append(entry)
+    return cleaned
+
+
 def t_complete(a):
     req = load_req(a.get("id"))
+    if req.get("status") in ("cancelled", "done"):
+        raise ValueError("すでに %s の依頼は完了できません" % req["status"])
+    if a.get("audit_evidence") is not None:
+        req["audit_evidence"] = _validate_audit_evidence(a.get("audit_evidence"))
+    if a.get("read_refs") is not None and isinstance(a.get("read_refs"), list):
+        req["read_refs"] = [str(x).strip()[:400] for x in a.get("read_refs")[:50] if isinstance(x, str) and x.strip()]
     req["status"] = "done"
     add_message(req, a.get("summary") or "完了しました")
     save_req(req)
     out = {"ok": True}
     checked_idxs = a.get("checked_indices")
     check_all = bool(a.get("check_all", False))
+    if check_all and not (req.get("results") or []):
+        check_all = False
+        out["warning"] = (
+            "結果ファイル（add_result）が0件のため、check_all による自動一括チェックをスキップしました。"
+            "成果物を添付するか checked_indices を明示してください。"
+        )
     expected_len = None
     plan_path = req.get("files", {}).get("plan")
     if plan_path and Path(plan_path).exists():
@@ -1241,6 +1366,8 @@ def t_complete(a):
 
 def t_fail(a):
     req = load_req(a.get("id"))
+    if req.get("status") in ("cancelled", "done"):
+        raise ValueError("すでに %s の依頼は失敗へ変更できません" % req["status"])
     req["status"] = "error"
     add_message(req, a.get("reason") or "できませんでした")
     save_req(req)
@@ -1264,7 +1391,34 @@ TOOLS = [
     ("report_credits", "Report Tripo credit balance and usage (optionally specify backend: infheart or mcp, or mcp_balance).", S(dict(ID, balance={"type": "number"}, mcp_balance={"type": "number"}, used={"type": "number"}, kind={"type": "string"}, count={"type": "integer"}, model={"type": "string"}, backend={"type": "string", "enum": ["infheart", "mcp"]})), t_credits),
     ("report_connection_status", "Report agent and TripoMCP connection health status to the app.", S({"agent_name": {"type": "string"}, "tripo_state": {"type": "string", "enum": ["ready", "error", "unknown"]}, "tripo_note": {"type": "string"}, "credits": {"type": "number"}}), t_connection),
     ("update_project_progress", "Update step checklist items and/or 8-point diagnostic board in project.json for real-time app sync.", S({"step": {"type": "integer"}, "checked_indices": {"type": "array", "items": {"type": "integer"}}, "check_all": {"type": "boolean"}, "diag_updates": {"type": "object"}}), t_update_progress),
-    ("complete_request", "Mark a request as done with a concise summary (optionally auto-update checklist and diagnostics).", S(dict(ID, summary={"type": "string"}, checked_indices={"type": "array", "items": {"type": "integer"}}, check_all={"type": "boolean"}, diag_updates={"type": "object"}), ["id"]), t_complete),
+    (
+        "complete_request",
+        "Mark a request as done with a concise summary (optionally record audit_evidence/read_refs and auto-update checklist and diagnostics).",
+        S(
+            dict(
+                ID,
+                summary={"type": "string"},
+                checked_indices={"type": "array", "items": {"type": "integer"}},
+                check_all={"type": "boolean"},
+                diag_updates={"type": "object"},
+                audit_evidence={
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "tool": {"type": "string"},
+                            "exit_code": {"type": "integer"},
+                            "report_path": {"type": "string"},
+                        },
+                        "required": ["tool", "exit_code"],
+                    },
+                },
+                read_refs={"type": "array", "items": {"type": "string"}},
+            ),
+            ["id"],
+        ),
+        t_complete,
+    ),
     ("fail_request", "Close a request as failed with a reason.", S(dict(ID, reason={"type": "string"}), ["id", "reason"]), t_fail),
 ]
 
@@ -1335,10 +1489,6 @@ def run_wait(timeout=0):
                 for r in reversed(pend):
                     was_resumed = _is_resumed_waiting_pickup(r)
                     tag = " [RESUMED]" if was_resumed else ""
-                    if was_resumed:
-                        r["resume_pending"] = False
-                        r["resume_handled_at"] = time.time()
-                        save_req(r)
                     print("- id=%s step=%s type=%s%s \"%s\" chara=%s" % (r["id"], r.get("step"), r.get("type"), tag, r.get("title"), r.get("character_name") or "-"))
                     print("  folder: %s" % req_dir(r["id"]))
                 print("手順書（%s）と 3DCharaMakeSkills-Lida の該当章に従って進めてください。" % GUIDE_JA)
