@@ -1711,8 +1711,13 @@ footer a:hover{text-decoration:underline}
               <input id="chkKanzashiHair" type="checkbox">
               <span>💇‍♀️ Kanzashi で髪の毛束分け・曲げ調整も行う</span>
             </label>
+            <label id="lblRetopoBake" class="optPill" title="三角面が荒い・砂粒UV・関節/口ループ不足のときのみON（ON時のみ外部リポジトリ読込＋原本非破壊＆Before/After 3段階監査ゲート）">
+              <input id="chkRetopoBake" type="checkbox">
+              <span>🔷 Lida Retopo &amp; Bake（任意・必要時のみリポジトリ読込）</span>
+            </label>
           </div>
           <input id="clothFitInput" class="optOptionInput" type="text" placeholder="例：襟・チョーカー・ホルター・アームカバー等を肌切り出し/光線計測で作成し、肌に沿わせる 等" hidden>
+          <div id="retopoBakeHint" class="cNote" style="margin-top:6px;line-height:1.45" hidden>三角面が荒い・砂粒UV・関節/口ループ不足のときのみ ON。ON 時は <code>https://github.com/Lida-V/lida-retopo-bake-Skills</code> を必要に応じて読み込み、原本非破壊＋Before/After 3段階監査ゲートで悪化時は即却下します。</div>
         </div>
 
         <div id="step4RetexOptBar" class="outputBox optOptionBox" hidden>
@@ -3702,6 +3707,7 @@ function defaultState() {
     clothFitModeling: false,
     clothFitNote: "",
     kanzashiHair: false,
+    retopoBake: false,
     step4RetexSplitParts: false,
     step4RetexNote: "",
     nailModeling: false,
@@ -3761,6 +3767,7 @@ function mergeState(parsed) {
   next.clothFitModeling = !!parsed.clothFitModeling;
   if (typeof parsed.clothFitNote === "string") next.clothFitNote = parsed.clothFitNote;
   next.kanzashiHair = !!parsed.kanzashiHair;
+  next.retopoBake = !!parsed.retopoBake;
   next.step4RetexSplitParts = !!parsed.step4RetexSplitParts;
   if (typeof parsed.step4RetexNote === "string") next.step4RetexNote = parsed.step4RetexNote;
   next.nailModeling = !!parsed.nailModeling;
@@ -4557,6 +4564,7 @@ function updateTripoUI() {
   }
 }
 
+const RETOPO_BAKE_REPO_URL = "https://github.com/Lida-V/lida-retopo-bake-Skills";
 const OPTIONAL_BARS = [
   { id: "tripoPartSplitOptBar", show: (sId, subId) => sId === 3 || (sId === 4 && subId === "4-1") },
   { id: "step4OptBar",          show: (sId, subId) => sId === 4 && subId === "4-2" },
@@ -4567,6 +4575,7 @@ const OPTIONAL_TOGGLES = [
   { key: "tripoPartSplit",      noteKey: "tripoPartSplitNote", chkId: "chkTripoPartSplit",  lblId: "lblTripoPartSplit",  inpId: "tripoPartSplitNoteInput", onToggle: () => renderCreditEstimate() },
   { key: "clothFitModeling",    noteKey: "clothFitNote",       chkId: "chkClothFit",        lblId: "lblClothFit",        inpId: "clothFitInput" },
   { key: "kanzashiHair",        noteKey: null,                 chkId: "chkKanzashiHair",    lblId: "lblKanzashiHair",    inpId: null },
+  { key: "retopoBake",          noteKey: null,                 chkId: "chkRetopoBake",      lblId: "lblRetopoBake",      inpId: null, hintId: "retopoBakeHint" },
   { key: "step4RetexSplitParts",noteKey: "step4RetexNote",     chkId: "chkStep4RetexSplit", lblId: "lblStep4RetexSplit", inpId: "step4RetexNoteInput" },
   { key: "nailModeling",        noteKey: null,                 chkId: "chkNailModeling",    lblId: "lblNailModeling",    inpId: null },
   { key: "nailDesign",          noteKey: "nailDesignNote",     chkId: "chkNailDesign",      lblId: "lblNailDesign",      inpId: "nailDesignInput" }
@@ -4589,6 +4598,10 @@ function renderOptionToggles(stepId, subId) {
         inp.hidden = !on;
         inp.value = state[t.noteKey] || "";
       }
+    }
+    if (t.hintId) {
+      const hint = document.getElementById(t.hintId);
+      if (hint) hint.hidden = !on;
     }
   });
 }
@@ -4880,6 +4893,7 @@ function buildRequestText() {
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `パーツ生成方針（part-generation.md）: 基本はハイクオリティ前提のため、全身（Tポーズ三面図）・髪ありの頭（頭皮補完で差し替え）・小物単体を基本とし、Tripo パーツ分解は任意設定 ON 時のみ実施、分けたい部位（衣装付きの体・髪なしの頭・飾りシート）や素体は必要時のみ追加する（別段の指示がない限り必要パーツを省略せず、上限・残高不足時のみ勝手に省かず確認・相談すること）` : "",
     (isS4 && sub.id === "4-2") ? `指定箇所の服モデリング＆肌沿わせ（任意）: ${state.clothFitModeling ? ("行う" + (state.clothFitNote ? "（" + state.clothFitNote + "）" : "（part-generation.md エリース方式：肌切り出し／360°光線帯生成／lida_cloth_fit.py push-out & conform）")) : "不要"}` : "",
     (isS4 && sub.id === "4-2") ? `Kanzashi 髪の毛束分け・曲げ調整（任意）: ${state.kanzashiHair ? "行う（hair-workflow.md / リグ・4-3 再テクスチャ前に毛束境界分割・ワイヤー曲げによる干渉回避・LW_StrandUV 保護）" : "不要"}` : "",
+    (isS4 && sub.id === "4-2" && state.retopoBake) ? `Lida Retopo & Bake（任意・ON）: 必要時のみ外部リポジトリ ${RETOPO_BAKE_REPO_URL} を読み込み（コード本体非同梱）、三角面が荒い・砂粒UV・関節/口ループ不足の部位へクワッドリトポ＆部位別UVベイクを実施。必ず原本非破壊＋Before/After 3段階監査ゲート（シルエット・影・UV・動作のいずれかが悪化したら即却下）を通すこと` : "",
     (isS4 && sub.id === "4-3") ? `腕・服・足・靴の分割再テクスチャ（任意）: ${state.step4RetexSplitParts ? ("分けて貼る" + (state.step4RetexNote ? "（" + state.step4RetexNote + "）" : "（標準の髪・顔・目・上半身・下半身に加え、腕・服・足・靴を個別グループで再テクスチャ）")) : "標準（髪・顔・目・上半身・下半身、必要時のみ個別対応）"}` : "",
     s.id === 6 ? `爪のモデリング（任意）: ${state.nailModeling ? "行う（造形・配置・爪床の末節骨純化・曲げ時の埋没確認・古い爪混入防止）" : "不要（既存の手指形状のまま進める）"}` : "",
     s.id === 6 ? `ネイルデザイン（任意）: ${state.nailDesign ? ("入れる" + (state.nailDesignNote ? "（" + state.nailDesignNote + "）" : "（衣装・キャラに合うデザインを提案・適用）")) : "不要"}` : "",
@@ -5679,11 +5693,13 @@ function bindOptionToggleEvents() {
     const chk = document.getElementById(t.chkId);
     const lbl = document.getElementById(t.lblId);
     const inp = t.inpId ? document.getElementById(t.inpId) : null;
+    const hint = t.hintId ? document.getElementById(t.hintId) : null;
     if (chk) {
       chk.onchange = e => {
         state[t.key] = e.target.checked;
         if (lbl) lbl.classList.toggle("on", !!state[t.key]);
         if (inp) inp.hidden = !state[t.key];
+        if (hint) hint.hidden = !state[t.key];
         saveLocal();
         if (t.onToggle) t.onToggle();
       };
@@ -5810,6 +5826,8 @@ function bindRequestEvents() {
           clothFitModeling: !!state.clothFitModeling,
           clothFitNote: state.clothFitNote || "",
           kanzashiHair: !!state.kanzashiHair,
+          retopoBake: !!state.retopoBake,
+          ...(state.retopoBake ? { retopoBakeRepoUrl: RETOPO_BAKE_REPO_URL } : {}),
           step4RetexSplitParts: !!state.step4RetexSplitParts,
           step4RetexNote: state.step4RetexNote || "",
           nailModeling: !!state.nailModeling,

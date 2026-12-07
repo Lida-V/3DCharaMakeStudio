@@ -29,6 +29,7 @@
 | `library.model_folders` | 登録されたモデル・素材フォルダ（`label`、`path`、`files`） |
 | `workspace_root` / `folder_rule` | 制作データの保存先ルートと標準 6 フォルダ構成ルール（`01_design`〜`05_tripo`, `99_work`） |
 | `image_audit_policy` | キャラクターデザインシート正本化・編集生成（独立生成禁止）・画像監査ゲート＆自動再生成（最大 2 回）ルール |
+| `retopo_bake_policy` / `retopo_bake_repo` | Step 4-2 の任意トグル `plan.retopoBake`（既定 OFF）が ON のときのみ付与される `lida-retopo-bake-Skills` 連携ポリシーと URL／ローカル検出パス |
 | `cleanup_rule` | `type: "cleanup"`（不要データ整理）時に付与される無断削除禁止・保護手順ルール |
 | `skills` | 自動検出された `3DCharaMakeSkills-Lida` の場所（`skill_md`、`tools`、`has_reference_vrm`） |
 
@@ -230,6 +231,7 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
   - **静止時（Tポーズ）の髪・服の貫通補正（`lida_penetration_check.py`）**: リグ（Step 5）・再テクスチャ（4-3）前の T ポーズ静止状態で髪と衣装・素体の貫通を `lida_penetration_check.py` で一覧化・補正する（骨を入れて動かした後の貫通補正と飾り合わせは Step 7 へ引き継ぐ）。
   - **指定箇所の服モデリング＆肌沿わせ（任意 `plan.clothFitModeling` / `part-generation.md` エリース方式 / 図解 `cloth-skin-modeling`）**: アプリ依頼で `clothFitModeling` が選ばれている場合のみ実施する。部位に応じて **①素体肌メッシュの平面切断＋法線 +1 mm 切り出し**（ホルター・密着インナー等）、**②中心軸と 360° 光線計測による帯・筒メッシュ生成＋隠れた下層面切除**（ハイカラー・チョーカー等）、**③必要量保護平滑付き BVH 外向き押し出し（`lida_cloth_fit.py push-out`）＆格子光線による飾り曲面沿わせ（`lida_cloth_fit.py conform`）＆すき間検査（`inspect`）** を使い分け、シェイプキー・ウェイト同期とすき間表・多角度確認を行う。
   - **生成髪の毛束分け・曲げ調整・毛束 UV（任意 `plan.kanzashiHair` / 同梱アドオン Kanzashi / `hair-workflow.md`）**: Kanzashi は毛束境界でメッシュを切るため、**リグ（Step 5）・シェイプキー（Step 8）・4-3 再テクスチャの前**に行う（任意。本アプリ同梱の `addons/kanzashi/`（アドオン ZIP は `blender --command extension install-file -r user_default -e <ZIP>` で導入、パネルなしは `scripts/kanzashi_run.py`、保護確認は `scripts/kanzashi_guard.py`。依頼の `kanzashi` 欄に場所）を使用。ワイヤー曲げによる肩・顔・襟との干渉回避も含め写しで作業し、塗り直しは曲げる前・確定ややり直しは事前確認、毛束 UV `LW_StrandUV` 作成後は分割・結合・UV 再作成を禁止）。
+  - **クワッドリトポ＆部位別 UV ベイク（任意 `plan.retopoBake`・既定 OFF / 外部リポジトリ `https://github.com/Lida-V/lida-retopo-bake-Skills`）**: **既定 OFF 時は原則リトポ不要のため外部リポジトリを読み込まない**。三角面が荒い・砂粒 UV・関節／口ループ不足などでユーザーが **`retopoBake` を ON にした場合のみ**、外部リポジトリ `https://github.com/Lida-V/lida-retopo-bake-Skills`（ローカル配置時は `data/settings.json` の `"retopo_bake_dir"` → 環境変数 `CHARA_STUDIO_RETOPO_BAKE_DIR` → 隣接ディレクトリ `../lida-retopo-bake-Skills` を自動検出。コード本体は非同梱）を必要に応じ読み込んでクワッドリトポ＆部位別 UV ベイクを実行する。必ず**原本非破壊＋Before / After 3 段階監査ゲート**を通し、シルエット・影・UV・動作のいずれかが悪化したら即却下して元へ戻す。
 - **4-3 リグ前のベース再テクスチャ（`checkIndices: [6]` / `tripo-retexture.md` / `lida_retexture_kit.py`）**:
   - **重複防止ルール**: 4-3 は再テクスチャ専用工程である。4 層立体眼球の構築や顎・服のモデリングは **4-2 で完了している前提**とし、4-3 では形状モデリングや眼球再構築を重複実行せずテクスチャ貼り替えのみを行う（眼球や形状が未構築のまま 4-3 へ入った場合は、重複実行せず先に 4-2 相当の構築・補正を完了してから再テクスチャする）。
   - 4-1 組み立て・4-2 形状補正と Kanzashi 毛束分けが固まった段階で、**リグ前に「髪・顔（頭）・目・上半身・下半身」のベース再テクスチャ**を先に行う（`plan.step4RetexSplitParts` が ON、または解像度確保・滲み防止・靴の細部表現が必要なときは `plan.step4RetexNote` に従い **腕・服・足（脚）・靴を分けて個別に貼る**。Kanzashi 毛束 UV 付き髪は Smart UV 不使用）。TripoMCP で行う再テクスチャ（`tripo_import_model` / `tripo_texture_model`）には **Tripo InfHeartOS の起動は不要**なため、InfHeartOS 未起動を理由に確認待ちで止めない。骨格・貫通・表情で変化した部分だけ、後の Step 9 で必要に応じて再貼り替えする。

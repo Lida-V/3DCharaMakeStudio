@@ -69,6 +69,13 @@ CHECKLIST_RULE = (
     "診断ボードは8項目（mesh, chin, penetration, material, bone, hand, eye, expression）を diag_updates で更新すること。"
 )
 
+RETOPO_BAKE_POLICY = (
+    "【Lida Retopo & Bake（任意ON時のみ実行）】"
+    "原本は絶対に上書きせずコピーで作業し、Before/After 3段階監査ゲート（①シルエット・輪郭崩れなし、②目・口・関節エッジフロー改善＆トポロジ健全、③ベイク後の色・輪郭・UV境界滲みなし）を実施すること。"
+    "1項目でも悪化した場合は即却下して原本へ戻す。"
+    "ローカル未検出時のみ、必要に応じて https://github.com/Lida-V/lida-retopo-bake-Skills を読み込んで手順を参照すること。"
+)
+
 INSTRUCTIONS = (
     "Connects to 3D Chara Make Studio (guided 3D character production app based on 3DCharaMakeSkills-Lida). "
     "Receive requests with wait_for_request, follow get_workflow_guide and the detected SKILL.md; "
@@ -87,7 +94,7 @@ INSTRUCTIONS = (
 )
 
 
-def build_agent_policies(req):
+def build_agent_policies(req, plan=None, retopo_bake_repo=None):
     out = {"folder_rule": FOLDER_RULE}
     if req.get("type") == "cleanup":
         out["cleanup_rule"] = CLEANUP_RULE
@@ -121,6 +128,10 @@ def build_agent_policies(req):
     out["image_audit_policy"] = IMAGE_AUDIT_POLICY
     out["quality_audit_gates"] = QUALITY_AUDIT_GATES
     out["facial_staged_policy"] = FACIAL_STAGED_POLICY
+    if isinstance(plan, dict) and plan.get("retopoBake") is True:
+        out["retopo_bake_policy"] = RETOPO_BAKE_POLICY
+        if isinstance(retopo_bake_repo, dict):
+            out["retopo_bake_repo"] = retopo_bake_repo
 
     rule_parts = []
     if req.get("credit_limit_infheart") is not None:

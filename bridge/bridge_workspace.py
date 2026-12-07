@@ -49,6 +49,7 @@ _THREEVIEW_SPLIT_RE = re.compile(
     r"^(front|left|right|back|side|side_left|side_right|front_view|side_view|back_view)(?:[_\-]?\d+)?$"
 )
 MOTION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+RETOPO_BAKE_REPO_URL = "https://github.com/Lida-V/lida-retopo-bake-Skills"
 
 
 def workspace_root():
@@ -422,3 +423,23 @@ def load_motion_by_id(motion_id):
     except Exception:  # noqa: BLE001
         return 500, {"error": "failed to read motion"}
     return 200, data
+
+
+def find_retopo_bake_repo():
+    """Find optional local lida-retopo-bake-Skills checkout without hardcoded private paths."""
+    cands = []
+    s = _CB._settings().get("retopo_bake_dir")
+    if s:
+        cands.append(Path(s))
+    env_dir = os.environ.get("CHARA_STUDIO_RETOPO_BAKE_DIR")
+    if env_dir:
+        cands.append(Path(env_dir))
+    cands.append(_CB.ROOT.parent / "lida-retopo-bake-Skills")
+    cands.append(_CB.ROOT / "lida-retopo-bake-Skills")
+    for p in cands:
+        try:
+            if p.is_dir():
+                return p.resolve()
+        except OSError:
+            pass
+    return None

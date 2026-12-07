@@ -989,6 +989,49 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         comp2 = chara_bridge.t_complete({"id": req82["id"], "summary": "8-2 done", "check_all": True})
         self.assertEqual(comp2["project_updated"]["checks"]["8"], [True] * 11)
 
+    def test_retopo_bake_optional_policy_and_repo_detection(self):
+        import os
+        # Default OFF / unspecified -> no retopo_bake_policy or retopo_bake_repo
+        req_off = chara_bridge.create_request({"step": 4, "title": "4-2 整備", "plan": {"retopoBake": False}})
+        fa_off = chara_bridge.for_agent(req_off, with_plan=True)
+        self.assertNotIn("retopo_bake_policy", fa_off)
+        self.assertNotIn("retopo_bake_repo", fa_off)
+
+        # ON without local checkout (isolated ROOT and cleared env)
+        orig_root = chara_bridge.ROOT
+        orig_env = os.environ.pop("CHARA_STUDIO_RETOPO_BAKE_DIR", None)
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                chara_bridge.ROOT = Path(td) / "studio"
+                chara_bridge.ROOT.mkdir(parents=True, exist_ok=True)
+                req_on = chara_bridge.create_request({"step": 4, "title": "4-2 リトポ", "plan": {"retopoBake": True}})
+                fa_on = chara_bridge.for_agent(req_on, with_plan=True)
+                pol = fa_on.get("retopo_bake_policy", "")
+                self.assertIn("原本", pol)
+                self.assertIn("Before/After 3段階監査ゲート", pol)
+                self.assertIn("即却下", pol)
+                self.assertIn(chara_bridge.RETOPO_BAKE_REPO_URL, pol)
+                self.assertEqual(
+                    fa_on.get("retopo_bake_repo"),
+                    {"url": chara_bridge.RETOPO_BAKE_REPO_URL, "local_dir": None},
+                )
+
+                # ON with CHARA_STUDIO_RETOPO_BAKE_DIR pointing to an existing directory
+                fake_repo = Path(td) / "custom_retopo_repo"
+                fake_repo.mkdir(parents=True, exist_ok=True)
+                os.environ["CHARA_STUDIO_RETOPO_BAKE_DIR"] = str(fake_repo)
+                fa_local = chara_bridge.for_agent(req_on, with_plan=True)
+                self.assertEqual(
+                    fa_local.get("retopo_bake_repo"),
+                    {"url": chara_bridge.RETOPO_BAKE_REPO_URL, "local_dir": str(fake_repo.resolve())},
+                )
+        finally:
+            chara_bridge.ROOT = orig_root
+            if orig_env is not None:
+                os.environ["CHARA_STUDIO_RETOPO_BAKE_DIR"] = orig_env
+            else:
+                os.environ.pop("CHARA_STUDIO_RETOPO_BAKE_DIR", None)
+
 
 class TestStandaloneBundle(_IsolatedDataMixin, unittest.TestCase):
     """The repository alone (no adjacent Skills, no motion library elsewhere) must work."""

@@ -102,6 +102,7 @@ INSTRUCTIONS = _policies.INSTRUCTIONS
 
 WORKSPACE_FOLDERS = _workspace.WORKSPACE_FOLDERS
 MOTION_ID_RE = _workspace.MOTION_ID_RE
+RETOPO_BAKE_REPO_URL = _workspace.RETOPO_BAKE_REPO_URL
 workspace_root = _workspace.workspace_root
 init_workspace_folders = _workspace.init_workspace_folders
 sync_workspace_refs = _workspace.sync_workspace_refs
@@ -109,6 +110,7 @@ list_workspace_models = _workspace.list_workspace_models
 find_motion_dir = _workspace.find_motion_dir
 list_motions = _workspace.list_motions
 load_motion_by_id = _workspace.load_motion_by_id
+find_retopo_bake_repo = _workspace.find_retopo_bake_repo
 
 find_blender = _infheart.find_blender
 infheart_addon = _infheart.infheart_addon
@@ -748,9 +750,25 @@ def for_agent(req, with_plan=False):
         "secrets_file": str(SECRETS),
         "note": "生APIキーはログ・結果・Gitへ絶対に出力しないこと",
     }
-    out.update(_policies.build_agent_policies(req))
-    if with_plan and req.get("files", {}).get("plan"):
-        out["plan"] = json.loads(Path(req["files"]["plan"]).read_text(encoding="utf-8"))
+    plan_data = None
+    plan_path = req.get("files", {}).get("plan")
+    if plan_path and Path(plan_path).is_file():
+        try:
+            loaded_plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
+            if isinstance(loaded_plan, dict):
+                plan_data = loaded_plan
+        except Exception:  # noqa: BLE001
+            plan_data = None
+    retopo_repo = None
+    if isinstance(plan_data, dict) and plan_data.get("retopoBake") is True:
+        local_retopo = find_retopo_bake_repo()
+        retopo_repo = {
+            "url": RETOPO_BAKE_REPO_URL,
+            "local_dir": str(local_retopo) if local_retopo else None,
+        }
+    out.update(_policies.build_agent_policies(req, plan=plan_data, retopo_bake_repo=retopo_repo))
+    if with_plan and plan_data is not None:
+        out["plan"] = plan_data
     return out
 
 
