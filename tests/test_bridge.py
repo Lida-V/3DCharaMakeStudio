@@ -747,23 +747,23 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         self.assertFalse(w2.get("tripo_check_needed"))
 
     def test_step4_substep_and_full_check_counts(self):
-        # 4-3 sub-step request with check_all=True marks only index 6 out of 7
+        # 4-3 sub-step request with check_all=True marks only indices 6, 7 out of 8
         req_sub = chara_bridge.create_request(
             {
                 "step": 4,
                 "type": "step",
                 "title": "Step 4-3",
-                "plan": {"step4_sub_check_indices": [6]},
+                "plan": {"step4_sub_check_indices": [6, 7]},
             }
         )
         comp_sub = chara_bridge.t_complete({"id": req_sub["id"], "summary": "4-3 done", "check_all": True})
         self.assertTrue(comp_sub["ok"])
         proj_sub = json.loads(chara_bridge.PROJECT.read_text(encoding="utf-8"))
         checks4_sub = proj_sub["checks"]["4"]
-        self.assertEqual(len(checks4_sub), 7)
-        self.assertEqual(checks4_sub, [False, False, False, False, False, False, True])
+        self.assertEqual(len(checks4_sub), 8)
+        self.assertEqual(checks4_sub, [False, False, False, False, False, False, True, True])
 
-        # Full Step 4 request (no step4_sub_check_indices) with check_all=True marks all 7
+        # Full Step 4 request (no step4_sub_check_indices) with check_all=True marks all 8
         req_full = chara_bridge.create_request(
             {
                 "step": 4,
@@ -775,7 +775,7 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         comp_full = chara_bridge.t_complete({"id": req_full["id"], "summary": "Step 4 done", "check_all": True})
         self.assertTrue(comp_full["ok"])
         proj_full = json.loads(chara_bridge.PROJECT.read_text(encoding="utf-8"))
-        self.assertEqual(proj_full["checks"]["4"], [True] * 7)
+        self.assertEqual(proj_full["checks"]["4"], [True] * 8)
 
 
 class TestInfHeartConnection(_IsolatedDataMixin, unittest.TestCase):
@@ -939,6 +939,12 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertIn("極小UV三角形", gates)
         self.assertIn("WebGL", gates)
         self.assertIn("視線追従", gates)
+        self.assertIn("neck-audit", gates)
+        self.assertIn("裸首状態", gates)
+        self.assertIn("着衣状態", gates)
+        self.assertIn("2モード", gates)
+        self.assertIn("4層立体眼球モデリング必須", gates)
+        self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[4], 8)
 
         expected_keys = ("mesh", "chin", "penetration", "material", "bone", "hand", "eye", "expression")
         self.assertEqual(chara_bridge.DIAG_KEYS, expected_keys)
@@ -1039,6 +1045,8 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
                 fa_on = chara_bridge.for_agent(req_on, with_plan=True)
                 pol = fa_on.get("retopo_bake_policy", "")
                 self.assertIn("原本", pol)
+                self.assertIn("100%クワッド化", pol)
+                self.assertIn("Cyclesベイク", pol)
                 self.assertIn("Before/After 3段階監査ゲート", pol)
                 self.assertIn("即却下", pol)
                 self.assertIn(chara_bridge.RETOPO_BAKE_REPO_URL, pol)

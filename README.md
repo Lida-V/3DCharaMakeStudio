@@ -67,7 +67,7 @@ MCP に対応していないエージェントでも、`python bridge/chara_brid
 | エージェント連携（ブリッジ／MCP） | Python 3.9 以降（標準ライブラリのみ）と、Claude Code・Codex などのエージェント |
 | 画像・3D 生成・Blender での修正 | [Blender](https://www.blender.org/)、TripoMCP（3D）、[Tripo InfHeartOS](https://infheart.tripo3d.ai/en/index.html) アドオン（画像）、Tripo アカウントとクレジット |
 | 髪の毛束分け（任意） | [Kanzashi](https://github.com/Lida-V/Kanzashi) 0.4.2 を [addons/kanzashi/](addons/kanzashi/README.md) に同梱（Blender に入れるだけ） |
-| クワッドリトポ＆部位別 UV ベイク（任意・既定 OFF） | [Lida Retopo & Bake](https://github.com/Lida-V/lida-retopo-bake-Skills)（コード本体は非同梱。Step 4-2 で ON にしたときだけ外部リポジトリを読み込み） |
+| 100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・任意／既定 OFF） | [Lida Retopo & Bake](https://github.com/Lida-V/lida-retopo-bake-Skills)（三角面を 100% クワッド化＋目／口／関節ループ生成＋砂粒 UV 整理＆Cycles ベイク。コード本体は非同梱で Step 4-2 で ON にしたときだけ外部リポジトリを読み込み） |
 
 ## 制作の 10 工程
 
@@ -76,8 +76,8 @@ MCP に対応していないエージェントでも、`python bridge/chara_brid
 | 1 | キャラデザイン決め | メモか手元のイラストからデザイン案を作り、採用案を決める（既定：Midjourney／Tripo InfHeartOS） |
 | 2 | 制作計画・品質目標 | 用途・動き・品質から計画と必須診断を決める |
 | 3 | 三面図・分割 → 粗 3D 一括 | デザインシート・三面図を作り、全身・髪ありの頭・小物を 3D 生成する |
-| 4-1 | 組み立て・粗 3D 検品 | パーツを組み、受け取った 3D を検品する |
-| 4-2 | 形状補正・眼球／服モデリング・毛束 | 顎・輪郭の補正、**平らな目を立体の眼球に作り直す**、任意で服の肌沿わせ、**Kanzashi で髪を毛束ごとに分けて曲げる**、必要時のみ **Lida Retopo & Bake**（既定 OFF・別リポジトリ読込） |
+| 4-1 | 組み立て・粗 3D 検品 | パーツを組み、受け取った 3D を検品する（`neck-audit` による浮遊切りカス・露出開境界・襟ギザギザ自動検出＋裸首／着衣 2 モード近接 4 視点監査を含む） |
+| 4-2 | 形状補正・眼球／服モデリング・毛束 | 顎・輪郭の補正、**4 層立体眼球の必須モデリング**、任意で服の肌沿わせ、**Kanzashi で髪を毛束ごとに分けて曲げる**、任意で **100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・既定 OFF）** |
 | 4-3 | ベース再テクスチャ（リグ前） | 髪・顔・目・上半身・下半身などを再テクスチャする |
 | 5 | オートリグ・骨格・ウェイト | Tripo のオートリグを受け取り、関節とウェイトを整える |
 | 6 | 手指リグ・握り補正 | パーからグーまで自然に握れるよう整える。任意で**爪のモデリング・ネイルデザイン** |

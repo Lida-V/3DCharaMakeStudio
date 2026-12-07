@@ -68,7 +68,7 @@ Agents without MCP can use the same features with `python bridge/chara_bridge.py
 | Agent connection (bridge / MCP) | Python 3.9 or later (standard library only) and an agent such as Claude Code or Codex |
 | Image and 3D generation, fixes in Blender | [Blender](https://www.blender.org/), TripoMCP (3D), the [Tripo InfHeartOS](https://infheart.tripo3d.ai/en/index.html) add-on (images), a Tripo account and credits |
 | Hair strand splitting (optional) | [Kanzashi](https://github.com/Lida-V/Kanzashi) 0.4.2, bundled in [addons/kanzashi/](addons/kanzashi/README.md) (just install it in Blender) |
-| Quad retopology & per-part UV baking (optional, OFF by default) | [Lida Retopo & Bake](https://github.com/Lida-V/lida-retopo-bake-Skills) (not bundled; loaded from the external repository only when enabled in Step 4-2) |
+| 100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, optional / off by default) | [Lida Retopo & Bake](https://github.com/Lida-V/lida-retopo-bake-Skills) (converts rough triangles to 100% quads with eye/mouth/joint loops and clean Cycles-baked UVs; not bundled, loaded from the external repository only when enabled in Step 4-2) |
 
 ## The 10 steps
 
@@ -77,8 +77,8 @@ Agents without MCP can use the same features with `python bridge/chara_bridge.py
 | 1 | Character design | Make design proposals from notes or your own illustrations and choose one (default: Midjourney via Tripo InfHeartOS) |
 | 2 | Production plan and quality target | Decide the plan and the required diagnostics from use, motion, and quality |
 | 3 | Turnarounds and splitting → rough 3D in one pass | Make the design sheet and turnarounds, then generate 3D for the full body, the head with hair, and accessories |
-| 4-1 | Assembly and rough 3D inspection | Assemble the parts and inspect the received 3D |
-| 4-2 | Shape fixes, eyeballs / clothing, hair strands | Chin and outline fixes, **rebuilding flat eyes as 3D eyeballs**, optional clothing fitted to the skin, **splitting and bending hair strands with Kanzashi**, and optional **Lida Retopo & Bake** (OFF by default, loaded on demand from its repository) |
+| 4-1 | Assembly and rough 3D inspection | Assemble the parts and inspect the received 3D (including `neck-audit` for floating scraps, exposed cut loops, and jagged collar rims plus bare-neck vs. clothed 4-view close-up checks) |
+| 4-2 | Shape fixes, eyeballs / clothing, hair strands | Chin and outline fixes, **required 4-layer 3D eyeball modeling**, optional clothing fitted to the skin, **splitting and bending hair strands with Kanzashi**, and optional **100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, off by default)** |
 | 4-3 | Base retexture (before rigging) | Retexture the hair, face, eyes, upper body, lower body, and so on |
 | 5 | Auto-rig, skeleton, weights | Receive Tripo's auto-rig and adjust joints and weights |
 | 6 | Hand and finger rig, grip fixes | Make the hand close naturally from open to fist; optional **nail modeling and nail design** |
