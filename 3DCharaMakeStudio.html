@@ -3570,8 +3570,22 @@ const REF_PARTS = ["全身", "頭部・髪なし", "頭部・髪あり", "髪単
 const WAKE_PHRASE = LANG === "en" ? "Listen for 3D Chara Make Studio requests" : "3Dキャラメイクスタジオを待ち受けて";
 const RESUME_PHRASE = LANG === "en" ? "Resume listening for 3D Chara Make Studio requests and continue the waiting ones" : "3Dキャラメイクスタジオの待ち受けを再開して、待機中の依頼を進めてください";
 
-const STORE_KEY = "lida_chara_make_studio_v1";
+const BASE_STORE_KEY = "lida_chara_make_studio_v1";
 const BRIDGE = window.BRIDGE || null;
+function computeStoreKey() {
+  if (BRIDGE && BRIDGE.workspaceId) return `${BASE_STORE_KEY}::${BRIDGE.workspaceId}`;
+  if (!BRIDGE && typeof location !== "undefined" && location.protocol === "file:" && location.pathname) {
+    let h = 0x811c9dc5;
+    const p = String(location.pathname);
+    for (let i = 0; i < p.length; i++) {
+      h ^= p.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return `${BASE_STORE_KEY}::file_${(h >>> 0).toString(16).padStart(8, "0")}`;
+  }
+  return BASE_STORE_KEY;
+}
+const STORE_KEY = computeStoreKey();
 
 let agentConnected = false;
 let secretsStatus = {};
@@ -3963,7 +3977,10 @@ async function loadServerProject() {
       if ((state.activeStep || 1) >= 4) syncWorkspaceRefs(true);
       refreshWorkspaceModels(false);
     } else {
-      await flushServerSave(false);
+      state = defaultState();
+      applyAutoSettings(false);
+      renderAll();
+      setSaveBadge("ok", "☁ 新規プロジェクト");
       if ((state.activeStep || 1) >= 4) syncWorkspaceRefs(true);
       refreshWorkspaceModels(false);
     }
@@ -9102,7 +9119,12 @@ function createViewer3D() {
   return { loadBuffer, setCamPreset, resetCamCenter, applyCamAngle, applyCamFocus, syncAngelUI, updateDeformation, loadMotionList, selectMotion, setLookAt, debugProbe, debugStep, debugCam, debugProp, debugGrip, resize: () => { resize(); dirty = true; } };
 }
 
-loadLocal();
+if (!BRIDGE) {
+  loadLocal();
+} else {
+  state = defaultState();
+  applyAutoSettings(false);
+}
 bindEvents();
 bindTilt3D();
 viewer3D = createViewer3D();

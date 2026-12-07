@@ -139,6 +139,37 @@ class TestHTTPBridge(_IsolatedDataMixin, unittest.TestCase):
         self.assertIn("stamp", data)
         self.assertIn("pid", data)
 
+    def test_workspace_id_injection_and_isolation(self):
+        import re
+
+        def fetch_bridge_obj():
+            code, raw = self._req("GET", "/")
+            self.assertEqual(code, 200)
+            html = raw.decode("utf-8")
+            m = re.search(r"<script>window\.BRIDGE=(\{.*?\});</script>", html)
+            self.assertIsNotNone(m, "window.BRIDGE injection missing")
+            raw_json = m.group(1)
+            return raw_json, json.loads(raw_json)
+
+        orig_root = chara_bridge.ROOT
+        try:
+            with tempfile.TemporaryDirectory() as td1, tempfile.TemporaryDirectory() as td2:
+                chara_bridge.ROOT = Path(td1)
+                raw1, obj1 = fetch_bridge_obj()
+                wid1 = obj1.get("workspaceId", "")
+                self.assertRegex(wid1, r"^[0-9a-f]{16}$")
+                self.assertNotIn(str(Path(td1).resolve()), raw1)
+                self.assertNotIn(Path(td1).name, raw1)
+
+                chara_bridge.ROOT = Path(td2)
+                raw2, obj2 = fetch_bridge_obj()
+                wid2 = obj2.get("workspaceId", "")
+                self.assertRegex(wid2, r"^[0-9a-f]{16}$")
+                self.assertNotEqual(wid1, wid2)
+                self.assertNotIn(str(Path(td2).resolve()), raw2)
+        finally:
+            chara_bridge.ROOT = orig_root
+
     def test_token_required_for_state_and_post(self):
         code, data = self._req("GET", "/api/state")
         self.assertEqual(code, 403)

@@ -1,4 +1,5 @@
 """Local HTTP server, request handler, and bridge token/process helpers."""
+import hashlib
 import json
 import os
 import secrets
@@ -17,6 +18,10 @@ _CB = None
 def bind(cb):
     global _CB
     _CB = cb
+
+
+def _workspace_id():
+    return hashlib.sha256(str(_CB.ROOT.resolve()).encode("utf-8")).hexdigest()[:16]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -60,7 +65,9 @@ class Handler(BaseHTTPRequestHandler):
         q = urllib.parse.parse_qs(u.query)
         if u.path in ("/", "/index.html"):
             html = _CB.APP.read_text(encoding="utf-8")
-            inject = "<script>window.BRIDGE=%s;</script>\n</head>" % json.dumps({"token": self.token, "port": self.port})
+            inject = "<script>window.BRIDGE=%s;</script>\n</head>" % json.dumps(
+                {"token": self.token, "port": self.port, "workspaceId": _workspace_id()}
+            )
             return self._send(200, html.replace("</head>", inject, 1), "text/html; charset=utf-8")
         if u.path == "/api/ping":
             return self._send(200, {"app": "3d-chara-make-studio", "stamp": _CB.STAMP, "pid": os.getpid()})
