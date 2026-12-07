@@ -151,24 +151,89 @@ class TestHTTPBridge(_IsolatedDataMixin, unittest.TestCase):
             raw_json = m.group(1)
             return raw_json, json.loads(raw_json)
 
-        orig_root = chara_bridge.ROOT
-        try:
-            with tempfile.TemporaryDirectory() as td1, tempfile.TemporaryDirectory() as td2:
-                chara_bridge.ROOT = Path(td1)
-                raw1, obj1 = fetch_bridge_obj()
-                wid1 = obj1.get("workspaceId", "")
-                self.assertRegex(wid1, r"^[0-9a-f]{16}$")
-                self.assertNotIn(str(Path(td1).resolve()), raw1)
-                self.assertNotIn(Path(td1).name, raw1)
+        auth = {"X-Bridge-Token": self.token}
+        with tempfile.TemporaryDirectory() as td1, tempfile.TemporaryDirectory() as td2:
+            chara_bridge.write_json(chara_bridge.SETTINGS, {"workspace_dir": str(td1)})
+            raw1, obj1 = fetch_bridge_obj()
+            wid1 = obj1.get("workspaceId", "")
+            self.assertRegex(wid1, r"^[0-9a-f]{16}$")
+            self.assertNotIn(str(Path(td1).resolve()), raw1)
+            self.assertNotIn(Path(td1).name, raw1)
+            code, st1 = self._req("GET", "/api/state", headers=auth)
+            self.assertEqual(code, 200)
+            self.assertEqual(st1.get("workspaceId"), wid1)
+            code, pr1 = self._req("GET", "/api/project", headers=auth)
+            self.assertEqual(code, 200)
+            self.assertEqual(pr1.get("workspaceId"), wid1)
 
-                chara_bridge.ROOT = Path(td2)
-                raw2, obj2 = fetch_bridge_obj()
-                wid2 = obj2.get("workspaceId", "")
-                self.assertRegex(wid2, r"^[0-9a-f]{16}$")
-                self.assertNotEqual(wid1, wid2)
-                self.assertNotIn(str(Path(td2).resolve()), raw2)
-        finally:
-            chara_bridge.ROOT = orig_root
+            chara_bridge.write_json(chara_bridge.SETTINGS, {"workspace_dir": str(td2)})
+            raw2, obj2 = fetch_bridge_obj()
+            wid2 = obj2.get("workspaceId", "")
+            self.assertRegex(wid2, r"^[0-9a-f]{16}$")
+            self.assertNotEqual(wid1, wid2)
+            self.assertNotIn(str(Path(td2).resolve()), raw2)
+            code, pr2 = self._req("GET", "/api/project", headers=auth)
+            self.assertEqual(code, 200)
+            self.assertEqual(pr2.get("workspaceId"), wid2)
+
+    def test_workspace_bound_state_isolation_reset_and_exclusion(self):
+        auth = {"X-Bridge-Token": self.token}
+        with tempfile.TemporaryDirectory() as tda, tempfile.TemporaryDirectory() as tdb:
+            ws_a = Path(tda)
+            ws_b = Path(tdb)
+            # Switch to workspace A, save project + request + model asset
+            chara_bridge.write_json(chara_bridge.SETTINGS, {"workspace_dir": str(ws_a)})
+            hero = ws_a / "02_model_final" / "hero.glb"
+            hero.parent.mkdir(parents=True, exist_ok=True)
+            hero.write_bytes(b"glTF\x02\x00\x00\x00" + b"A" * 32)
+            code, _ = self._req("POST", "/api/project", body={"state": {"charaName": "CharA", "activeStep": 6}}, headers=auth)
+            self.assertEqual(code, 200)
+            code, req_a = self._req("POST", "/api/request", body={"step": 6, "title": "A req"}, headers=auth)
+            self.assertEqual(code, 200)
+            self.assertTrue((ws_a / ".chara_studio" / "project.json").is_file())
+            self.assertTrue((ws_a / ".chara_studio" / "requests" / req_a["id"] / "request.json").is_file())
+
+            # Put a fake .glb and .png inside .chara_studio -> must be excluded from workspace scan
+            internal_glb = ws_a / ".chara_studio" / "internal_only.glb"
+            internal_glb.write_bytes(b"glTF\x02\x00\x00\x00" + b"Z" * 32)
+            internal_png = ws_a / ".chara_studio" / "01_design" / "secret.png"
+            internal_png.parent.mkdir(parents=True, exist_ok=True)
+            internal_png.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 32)
+            code, mods = self._req("GET", "/api/models", headers=auth)
+            self.assertEqual(code, 200)
+            self.assertEqual([m["name"] for m in mods["models"]], ["hero.glb"])
+            code, sref = self._req("POST", "/api/sync_refs", body={}, headers=auth)
+            self.assertEqual(code, 200)
+            self.assertEqual(sref["added"], [])
+
+            # Switch to brand-new workspace B -> completely clean (exists=False, requests=[])
+            code, st_a = self._req("GET", "/api/state", headers=auth)
+            chara_bridge.write_json(chara_bridge.SETTINGS, {"workspace_dir": str(ws_b)})
+            code, pr_b = self._req("GET", "/api/project", headers=auth)
+            self.assertEqual(code, 200)
+            self.assertFalse(pr_b["exists"])
+            self.assertIsNone(pr_b["state"])
+            self.assertNotEqual(pr_b["workspaceId"], st_a["workspaceId"])
+            code, st_b = self._req("GET", "/api/state", headers=auth)
+            self.assertEqual(code, 200)
+            self.assertEqual(st_b["requests"], [])
+
+            # Switch back to A -> A state intact, then POST /api/project/reset clears only .chara_studio
+            chara_bridge.write_json(chara_bridge.SETTINGS, {"workspace_dir": str(ws_a)})
+            code, pr_a = self._req("GET", "/api/project", headers=auth)
+            self.assertTrue(pr_a["exists"])
+            self.assertEqual(pr_a["state"]["charaName"], "CharA")
+
+            code, rst = self._req("POST", "/api/project/reset", body={}, headers=auth)
+            self.assertEqual(code, 200)
+            self.assertTrue(rst["ok"])
+            code, pr_a2 = self._req("GET", "/api/project", headers=auth)
+            self.assertFalse(pr_a2["exists"])
+            code, st_a2 = self._req("GET", "/api/state", headers=auth)
+            self.assertEqual(st_a2["requests"], [])
+            # Model file & settings.json remain completely untouched
+            self.assertTrue(hero.is_file())
+            self.assertTrue(chara_bridge.SETTINGS.is_file())
 
     def test_token_required_for_state_and_post(self):
         code, data = self._req("GET", "/api/state")
@@ -999,6 +1064,62 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             text = py.read_text(encoding="utf-8")
             self.assertIsNone(pattern.search(text), f"Private absolute path found in {py.name}")
         self.assertGreaterEqual(checked, 5)
+
+    def test_legacy_v13_non_destructive_migration_and_external_ws_isolation(self):
+        # Simulate default DATA/workspace mode by restoring PROJECT/REQS/REFS/SEEN to _DEFAULT_*
+        orig_root = chara_bridge.ROOT
+        orig_proj, orig_reqs, orig_refs, orig_seen = (
+            chara_bridge.PROJECT,
+            chara_bridge.REQS,
+            chara_bridge.REFS,
+            chara_bridge.SEEN,
+        )
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                tdp = Path(td)
+                # Adjacent 3DCharaMakeSkills-Lida makes workspace_root() return DATA / "workspace"
+                (tdp / "3DCharaMakeSkills-Lida").mkdir(parents=True, exist_ok=True)
+                chara_bridge.ROOT = tdp / "3DCharaMakeStudio"
+                chara_bridge.ROOT.mkdir(parents=True, exist_ok=True)
+                chara_bridge.PROJECT = chara_bridge._DEFAULT_PROJECT
+                chara_bridge.REQS = chara_bridge._DEFAULT_REQS
+                chara_bridge.REFS = chara_bridge._DEFAULT_REFS
+                chara_bridge.SEEN = chara_bridge._DEFAULT_SEEN
+
+                # Seed legacy v1.3 files directly under DATA
+                legacy_proj = chara_bridge.DATA / "project.json"
+                chara_bridge.write_json(legacy_proj, {"charaName": "LegacyHero", "activeStep": 5})
+                legacy_req = chara_bridge.DATA / "requests" / "20261207-010203-abcd" / "request.json"
+                chara_bridge.write_json(legacy_req, {"id": "20261207-010203-abcd", "step": 5, "status": "done", "title": "old"})
+
+                # First load migrates non-destructively into DATA/workspace/.chara_studio/
+                loaded = chara_bridge.load_project()
+                self.assertTrue(loaded["exists"])
+                self.assertEqual(loaded["state"]["charaName"], "LegacyHero")
+                migrated_dir = chara_bridge.DATA / "workspace" / ".chara_studio"
+                self.assertTrue((migrated_dir / "project.json").is_file())
+                self.assertTrue((migrated_dir / ".migrated_v14").is_file())
+                self.assertEqual(len(chara_bridge.all_reqs()), 1)
+                # Original legacy files remain intact as backup
+                self.assertTrue(legacy_proj.is_file())
+
+                # Resetting does NOT re-migrate legacy files
+                chara_bridge.reset_project()
+                self.assertFalse(chara_bridge.load_project()["exists"])
+                self.assertTrue(legacy_proj.is_file())
+
+                # Switching to a brand-new external workspace_dir NEVER copies legacy DATA/project.json
+                ext_ws = tdp / "new_chara_folder"
+                ext_ws.mkdir(parents=True, exist_ok=True)
+                chara_bridge.write_json(chara_bridge.SETTINGS, {"workspace_dir": str(ext_ws)})
+                self.assertFalse(chara_bridge.load_project()["exists"])
+                self.assertEqual(chara_bridge.all_reqs(), [])
+        finally:
+            chara_bridge.ROOT = orig_root
+            chara_bridge.PROJECT = orig_proj
+            chara_bridge.REQS = orig_reqs
+            chara_bridge.REFS = orig_refs
+            chara_bridge.SEEN = orig_seen
 
     def test_step8_substeps_and_facial_staged_policy(self):
         self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[8], 11)

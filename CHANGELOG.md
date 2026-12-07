@@ -10,6 +10,14 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.4.0] - 2026-12-08
+
+- キャラごとの進捗・チェックリスト・依頼履歴・参照画像を、作業フォルダ内の `<作業フォルダ>/.chara_studio/` に紐づけて保存するように変更した（ソフト共通設定 `settings.json`・`secrets.json` 等のみ `data/` に保持）。別キャラの新しい作業フォルダへ切り替えると自動で Step 1（0%）から開始できる。
+- 旧バージョン（v1.0〜v1.3）の既定 `data/workspace` 利用者向けに、初回起動時の非破壊自動マイグレーション（元ファイル保持＋`.migrated_v14` マーカー）を追加した。
+- モデルや共通設定を消さずに現在の作業フォルダの進捗・依頼履歴だけを Step 1（0%）へ戻せる「🔄 進捗リセット」ボタンおよび `POST /api/project/reset` を追加した。
+- 再開合言葉のコピー時（依頼カード・サイドバー）に該当の依頼 ID を自動で付与するようにした。
+- Bound per-character progress, requests, and references to `<workspace>/.chara_studio/` with non-destructive migration from v1.0–v1.3, added the Reset progress button (`POST /api/project/reset`), and included the active request ID when copying the resume phrase.
+
 ## [1.3.0] - 2026-12-07
 
 - Step 4-2 の `lida_model_tools.py eye-audit` とチェック項目（計 9 項目）を強化し、旧目メッシュの切り残し／前面遮蔽・睫毛の法線裏返り・`Mix Shader` による L4 ハイライトの GLB 黒化を自動検出できるようにした。

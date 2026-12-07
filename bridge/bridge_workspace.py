@@ -40,7 +40,7 @@ WORKSPACE_FOLDERS = (
 )
 
 _EXCLUDED_SEGMENTS = frozenset(
-    ("99_work", ".git", "node_modules", "__pycache__", ".venv", "venv")
+    ("99_work", ".chara_studio", ".git", "node_modules", "__pycache__", ".venv", "venv")
 )
 _EXCLUDED_WORD_RE = re.compile(
     r"(?:^|[_\-\s])(rejected|old|tmp|temp|backup|bak|draft|unused|archive)(?:$|[_\-\s.])"
@@ -236,12 +236,13 @@ def sync_workspace_refs(body=None):
     scanned = len(candidates)
     selected = candidates[:12]
 
-    _CB.REFS.mkdir(parents=True, exist_ok=True)
+    refs_root = _CB.refs_dir()
+    refs_root.mkdir(parents=True, exist_ok=True)
     known_hashes = set()
     for h in body.get("dismissed_hashes") or []:
         if isinstance(h, str) and h.strip():
             known_hashes.add(h.strip().lower())
-    for rf in _CB.REFS.iterdir():
+    for rf in refs_root.iterdir():
         if rf.is_file() and rf.suffix.lower() in _CB.IMG_EXT:
             try:
                 known_hashes.add(_file_sha1(rf))
@@ -275,7 +276,7 @@ def sync_workspace_refs(body=None):
         if dest_name in existing_names:
             known_hashes.add(sha1)
             continue
-        dest = _CB.REFS / dest_name
+        dest = refs_root / dest_name
         if not dest.is_file():
             shutil.copyfile(src, dest)
         known_hashes.add(sha1)
@@ -332,7 +333,7 @@ def list_workspace_models(_body=None):
         rid = r.get("id", "")
         if not _CB.ID_RE.match(rid):
             continue
-        res_base = (_CB.REQS / rid / "results").resolve()
+        res_base = (_CB.requests_dir() / rid / "results").resolve()
         for it in r.get("results") or []:
             if it.get("kind") != "model" or not it.get("name"):
                 continue

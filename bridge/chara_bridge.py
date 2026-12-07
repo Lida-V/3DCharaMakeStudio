@@ -57,6 +57,11 @@ IH_CONN = Path(tempfile.gettempdir()) / "3d_chara_make_studio" / "infheart_conn.
 IH_START = Path(__file__).with_name("infheart_start.py")
 _IH_LOCK = threading.Lock()
 
+_DEFAULT_REQS = REQS
+_DEFAULT_REFS = REFS
+_DEFAULT_SEEN = SEEN
+_DEFAULT_PROJECT = PROJECT
+
 
 def _default_ih_state():
     return {
@@ -202,6 +207,95 @@ def detect_kanzashi():
     return {"found": False, "path": None, "version": None, "addon_zip": None, "scripts": None, "bundled": False}
 
 
+# ---------------------------------------------------------------- 作業フォルダ紐づけ状態 (.chara_studio) & 旧版移行
+def _maybe_migrate_legacy_data(ws, sd):
+    """v1.0〜v1.3 の旧 DATA 直下データを、既定 DATA/workspace 利用時のみ初回1回非破壊コピー移行する。"""
+    marker = sd / ".migrated_v14"
+    if marker.exists():
+        return
+    try:
+        is_default_ws = ws.resolve() == (DATA / "workspace").resolve()
+    except OSError:
+        is_default_ws = False
+    if not is_default_ws:
+        return
+    has_new = any((sd / name).exists() for name in ("project.json", "requests", "library", "seen.json"))
+    if has_new:
+        try:
+            sd.mkdir(parents=True, exist_ok=True)
+            marker.write_text("existing\n", encoding="utf-8")
+        except OSError:
+            pass
+        return
+    legacy_items = [
+        (DATA / "project.json", sd / "project.json", False),
+        (DATA / "requests", sd / "requests", True),
+        (DATA / "library", sd / "library", True),
+        (DATA / "agent_seen.json", sd / "seen.json", False),
+        (DATA / "seen.json", sd / "seen.json", False),
+    ]
+    migrated = []
+    for src, dst, is_dir in legacy_items:
+        if not src.exists() or dst.exists():
+            continue
+        try:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if is_dir:
+                shutil.copytree(src, dst)
+            else:
+                shutil.copy2(src, dst)
+            migrated.append(src.name)
+        except Exception:  # noqa: BLE001
+            pass
+    if migrated:
+        try:
+            sd.mkdir(parents=True, exist_ok=True)
+            marker.write_text("migrated: " + ", ".join(migrated) + "\n", encoding="utf-8")
+        except OSError:
+            pass
+
+
+def _studio_state_dir():
+    ws = workspace_root()
+    sd = ws / ".chara_studio"
+    _maybe_migrate_legacy_data(ws, sd)
+    return sd
+
+
+def _use_patched_path(cur, default):
+    return cur != default and not _settings().get("workspace_dir")
+
+
+def project_file():
+    if _use_patched_path(PROJECT, _DEFAULT_PROJECT):
+        return PROJECT
+    return _studio_state_dir() / "project.json"
+
+
+def requests_dir():
+    if _use_patched_path(REQS, _DEFAULT_REQS):
+        return REQS
+    return _studio_state_dir() / "requests"
+
+
+def library_dir():
+    if _use_patched_path(REFS, _DEFAULT_REFS):
+        return REFS.parent
+    return _studio_state_dir() / "library"
+
+
+def refs_dir():
+    if _use_patched_path(REFS, _DEFAULT_REFS):
+        return REFS
+    return library_dir() / "refs"
+
+
+def seen_file():
+    if _use_patched_path(SEEN, _DEFAULT_SEEN):
+        return SEEN
+    return _studio_state_dir() / "seen.json"
+
+
 # ---------------------------------------------------------------- 依頼の保存
 def write_json(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -213,7 +307,7 @@ def write_json(path, obj):
 def req_dir(rid):
     if not ID_RE.match(rid or ""):
         raise ValueError("依頼の ID が正しくありません: %r" % rid)
-    return REQS / rid
+    return requests_dir() / rid
 
 
 def load_req(rid):
@@ -230,8 +324,9 @@ def save_req(req):
 
 def all_reqs():
     out = []
-    if REQS.is_dir():
-        for d in REQS.iterdir():
+    rdir = requests_dir()
+    if rdir.is_dir():
+        for d in rdir.iterdir():
             p = d / "request.json"
             if ID_RE.match(d.name) and p.is_file():
                 try:
@@ -360,9 +455,10 @@ def upload_ref(body):
     if not m:
         raise ValueError("png / jpg / webp の画像だけ登録できます")
     name = safe_name(body.get("name", ""), {"png": ".png", "jpeg": ".jpg", "webp": ".webp"}[m.group(1)])
-    REFS.mkdir(parents=True, exist_ok=True)
-    (REFS / name).write_bytes(base64.b64decode(data.split(",", 1)[1]))
-    return {"name": name, "path": str(REFS / name)}
+    rdir = refs_dir()
+    rdir.mkdir(parents=True, exist_ok=True)
+    (rdir / name).write_bytes(base64.b64decode(data.split(",", 1)[1]))
+    return {"name": name, "path": str(rdir / name)}
 
 
 def keep_result(body):
@@ -371,10 +467,11 @@ def keep_result(body):
     if src.parent != base or not src.is_file() or src.suffix.lower() not in IMG_EXT:
         raise ValueError("その結果はありません")
     name = "%s_%s" % (body.get("id"), src.name)
-    REFS.mkdir(parents=True, exist_ok=True)
-    if not (REFS / name).is_file():
-        shutil.copyfile(src, REFS / name)
-    return {"name": name, "path": str(REFS / name)}
+    rdir = refs_dir()
+    rdir.mkdir(parents=True, exist_ok=True)
+    if not (rdir / name).is_file():
+        shutil.copyfile(src, rdir / name)
+    return {"name": name, "path": str(rdir / name)}
 
 
 def scan_path(body):
@@ -462,10 +559,11 @@ def _strip_secret_keys(obj):
 
 
 def load_project():
-    if not PROJECT.is_file():
+    pf = project_file()
+    if not pf.is_file():
         return {"exists": False, "state": None}
     try:
-        st = json.loads(PROJECT.read_text(encoding="utf-8"))
+        st = json.loads(pf.read_text(encoding="utf-8"))
         if not isinstance(st, dict):
             return {"exists": False, "state": None}
         return {"exists": True, "state": st}
@@ -480,8 +578,37 @@ def save_project(body):
     clean = _strip_secret_keys(state)
     now = time.time()
     clean["updated_at"] = now
-    write_json(PROJECT, clean)
+    write_json(project_file(), clean)
     return {"ok": True, "saved_at": now}
+
+
+def reset_project(_body=None):
+    """現在の作業フォルダの .chara_studio/ 内進捗・依頼・参照のみ安全に初期化する（モデルや settings.json は無変更）。"""
+    pf = project_file()
+    rdir = requests_dir()
+    ldir = library_dir()
+    sf = seen_file()
+    # リセット後に旧 DATA/ から再マイグレーションされないようマーカーを確保
+    if not _use_patched_path(PROJECT, _DEFAULT_PROJECT):
+        sd = workspace_root() / ".chara_studio"
+        try:
+            sd.mkdir(parents=True, exist_ok=True)
+            (sd / ".migrated_v14").write_text("reset\n", encoding="utf-8")
+        except OSError:
+            pass
+    for f in (pf, sf):
+        try:
+            if f.is_file():
+                f.unlink()
+        except OSError:
+            pass
+    for d in (rdir, ldir):
+        try:
+            if d.is_dir():
+                shutil.rmtree(d)
+        except OSError:
+            pass
+    return {"ok": True, "workspaceId": _http._workspace_id(), "reset_at": time.time()}
 
 
 # ---------------------------------------------------------------- 接続ヘルス・TripoMCP 設定検出
@@ -529,7 +656,7 @@ def detect_tripo_mcp_config():
 
 def _agent_seen_sec():
     try:
-        return round(time.time() - json.loads(SEEN.read_text(encoding="utf-8"))["t"])
+        return round(time.time() - json.loads(seen_file().read_text(encoding="utf-8"))["t"])
     except Exception:  # noqa: BLE001
         return None
 
@@ -659,6 +786,7 @@ POST_API = {
     "/api/pick_folder": pick_folder,
     "/api/secrets": save_secret,
     "/api/project": save_project,
+    "/api/project/reset": reset_project,
     "/api/check_connection": request_connection_check,
     "/api/infheart": infheart_status,
     "/api/infheart_start": infheart_start,
@@ -668,16 +796,17 @@ POST_API = {
 
 
 def project_updated_at():
-    if not PROJECT.is_file():
+    pf = project_file()
+    if not pf.is_file():
         return None
     try:
-        st = json.loads(PROJECT.read_text(encoding="utf-8"))
+        st = json.loads(pf.read_text(encoding="utf-8"))
         if isinstance(st, dict) and isinstance(st.get("updated_at"), (int, float)):
             return float(st["updated_at"])
     except Exception:  # noqa: BLE001
         pass
     try:
-        return PROJECT.stat().st_mtime
+        return pf.stat().st_mtime
     except OSError:
         return None
 
@@ -727,7 +856,7 @@ def _apply_project_progress(step=None, checked_indices=None, check_all=False, di
         st["diag"] = diag
     now = time.time()
     st["updated_at"] = now
-    write_json(PROJECT, _strip_secret_keys(st))
+    write_json(project_file(), _strip_secret_keys(st))
     return {"ok": True, "updated_at": now, "checks": st.get("checks", {}), "diag": st.get("diag", {})}
 
 
@@ -762,7 +891,7 @@ def load_credits():
 # ---------------------------------------------------------------- MCP（stdio）
 def touch_seen():
     try:
-        write_json(SEEN, {"t": time.time()})
+        write_json(seen_file(), {"t": time.time()})
     except Exception:  # noqa: BLE001
         pass
 

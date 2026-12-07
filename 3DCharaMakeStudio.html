@@ -1602,6 +1602,7 @@ footer a:hover{text-decoration:underline}
     <div class="group">
       <button id="saveBtn">💾 保存</button>
       <button id="loadBtn">📂 開く</button>
+      <button id="resetProgressBtn" type="button" class="ghost" title="この作業フォルダの進捗・チェックリスト・依頼履歴を Step 1（0%）へ戻す">🔄 進捗リセット</button>
       <button id="langBtn" type="button" class="ghost" data-noi18n>🌐 English</button>
       <input id="loadFile" type="file" accept=".json" hidden>
     </div>
@@ -2414,6 +2415,8 @@ const I18N_TXT = {
   "軽量優先": "Lightweight first",
   "💾 保存": "💾 Save",
   "📂 開く": "📂 Open",
+  "🔄 進捗リセット": "🔄 Reset progress",
+  "この作業フォルダの進捗・チェックリスト・依頼履歴を Step 1（0%）へ戻す": "Reset this workspace's progress, checklist, and request history to Step 1 (0%)",
   "ローカル自動保存状態": "Local autosave status",
   "☁ 自動保存": "☁ Autosave",
   "スキル確認中": "Checking skills",
@@ -2877,6 +2880,9 @@ const I18N_TXT = {
   "プロジェクトJSONを保存しました": "Saved the project JSON",
   "プロジェクトを読み込みました": "Loaded the project",
   "読込失敗": "Load failed",
+  "この作業フォルダの進捗を Step 1（0%）へリセットしました": "Reset this workspace's progress to Step 1 (0%)",
+  "進捗リセット失敗": "Reset failed",
+  "作業フォルダ切替を検知し、進捗を再読込しました": "Workspace switch detected; reloaded project progress",
   "確認待ち通知音を ON にしました": "Turned the confirmation sound ON",
   "確認待ち通知音を OFF にしました": "Turned the confirmation sound OFF",
   "start-bridge.cmd から開くと標準 6 フォルダを自動作成できます": "Open the app with start-bridge.cmd to create the 6 standard folders",
@@ -3577,7 +3583,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.3.0";
+const APP_VERSION = "1.4.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -3741,9 +3747,23 @@ const REF_ROLES = ["目標・了承形", "問題箇所", "候補", "設計説明
 const REF_PARTS = ["全身", "頭部・髪なし", "頭部・髪あり", "髪単体", "目・睫毛", "口・口内", "表情シート", "手", "衣装", "小物"];
 const WAKE_PHRASE = LANG === "en" ? "Listen for 3D Chara Make Studio requests" : "3Dキャラメイクスタジオを待ち受けて";
 const RESUME_PHRASE = LANG === "en" ? "Resume listening for 3D Chara Make Studio requests and continue the waiting ones" : "3Dキャラメイクスタジオの待ち受けを再開して、待機中の依頼を進めてください";
+function buildResumePhrase(reqId) {
+  let id = (reqId != null && String(reqId).trim()) ? String(reqId).trim() : "";
+  if (!id && Array.isArray(lastReqs) && lastReqs.length) {
+    const active = lastReqs.find(r => r && r.id && (
+      r.status === "pending" || r.status === "waiting_user" || r.status === "working" || r.status === "queued"
+    ));
+    const target = active || lastReqs.find(r => r && r.id);
+    if (target && target.id) id = String(target.id).trim();
+  }
+  if (!id) return RESUME_PHRASE;
+  return LANG === "en"
+    ? `${RESUME_PHRASE} (Request ID: ${id})`
+    : `${RESUME_PHRASE}（依頼ID: ${id}）`;
+}
 
 const BASE_STORE_KEY = "lida_chara_make_studio_v1";
-const BRIDGE = window.BRIDGE || null;
+let BRIDGE = window.BRIDGE ? Object.assign({}, window.BRIDGE) : null;
 function computeStoreKey() {
   if (BRIDGE && BRIDGE.workspaceId) return `${BASE_STORE_KEY}::${BRIDGE.workspaceId}`;
   if (!BRIDGE && typeof location !== "undefined" && location.protocol === "file:" && location.pathname) {
@@ -3757,7 +3777,17 @@ function computeStoreKey() {
   }
   return BASE_STORE_KEY;
 }
-const STORE_KEY = computeStoreKey();
+let STORE_KEY = computeStoreKey();
+function applyWorkspaceId(nextId) {
+  if (!BRIDGE || !nextId || typeof nextId !== "string") return false;
+  if ((BRIDGE.workspaceId || "") === nextId) return false;
+  BRIDGE.workspaceId = nextId;
+  if (window.BRIDGE && typeof window.BRIDGE === "object") {
+    try { window.BRIDGE.workspaceId = nextId; } catch (e) {}
+  }
+  STORE_KEY = computeStoreKey();
+  return true;
+}
 
 let agentConnected = false;
 let secretsStatus = {};
@@ -3772,6 +3802,7 @@ let lastServerSavedAt = 0;
 let lastSeenProjectUpdatedAt = 0;
 let latestCredits = { balance: null, mcp_balance: null, rates: {} };
 let lastConnData = null;
+let lastReqs = [];
 let loadedModelTris = null;
 let prevReqStatus = new Map();
 let pendingFirstSeen = new Map();
@@ -4127,6 +4158,7 @@ async function loadServerProject() {
   if (!BRIDGE) return;
   try {
     const res = await api("/api/project");
+    if (res && res.workspaceId) applyWorkspaceId(res.workspaceId);
     if (res && res.exists && res.state && typeof res.state === "object") {
       state = mergeState(res.state);
       if (state.designParams == null || (!state.designParamsCleared && !state.designParams)) {
@@ -4152,6 +4184,9 @@ async function loadServerProject() {
     } else {
       state = defaultState();
       applyAutoSettings(false);
+      loadedModelTris = null;
+      lastLoadedModelUrl = "";
+      updateViewerBudgetBadge();
       renderAll();
       setSaveBadge("ok", "☁ 新規プロジェクト");
       if ((state.activeStep || 1) >= 4) syncWorkspaceRefs(true);
@@ -5327,7 +5362,7 @@ function renderConnectionState(conn) {
     </div>`;
 
   const btn = host.querySelector("#sideCopyWake");
-  if (btn) btn.onclick = async () => { await copyText(RESUME_PHRASE); toast("再開合言葉をコピーしました"); };
+  if (btn) btn.onclick = async () => { await copyText(buildResumePhrase()); toast("再開合言葉をコピーしました"); };
   const startBtn = host.querySelector("#startIhBtn");
   if (startBtn) startBtn.onclick = () => startInfHeart();
 }
@@ -5463,7 +5498,7 @@ function renderRequests(reqs) {
       ${msgs ? `<div class="rMsgs">${msgs}</div>` : ""}
       ${resHtml}`;
     card.querySelectorAll(".copyResumeBtn").forEach(b => {
-      b.onclick = async () => { await copyText(RESUME_PHRASE); toast("再開合言葉をコピーしました"); };
+      b.onclick = async () => { await copyText(buildResumePhrase(r.id)); toast("再開合言葉をコピーしました"); };
     });
     card.querySelectorAll(".resumeBtn").forEach(b => {
       b.onclick = async () => {
@@ -5568,6 +5603,21 @@ async function syncProgressFromServer(serverUpdatedAt) {
   if (!BRIDGE) return;
   try {
     const pr = await api("/api/project");
+    if (pr && pr.workspaceId && applyWorkspaceId(pr.workspaceId)) {
+      clearTimeout(serverSaveTimer);
+      serverSavePending = false;
+      lastSeenProjectUpdatedAt = 0;
+      loadedModelTris = null;
+      lastLoadedModelUrl = "";
+      lastReqs = [];
+      prevReqStatus.clear();
+      pendingFirstSeen.clear();
+      notifiedConfirms.clear();
+      runningSteps.clear();
+      confirmSteps.clear();
+      await loadServerProject();
+      return;
+    }
     if (!pr || !pr.exists || !pr.state || typeof pr.state !== "object") return;
     let changed = false;
     if (pr.state.checks && typeof pr.state.checks === "object") {
@@ -5601,6 +5651,21 @@ async function pollState() {
   if (!BRIDGE) return;
   try {
     const st = await api("/api/state");
+    if (st && st.workspaceId && applyWorkspaceId(st.workspaceId)) {
+      clearTimeout(serverSaveTimer);
+      serverSavePending = false;
+      lastSeenProjectUpdatedAt = 0;
+      loadedModelTris = null;
+      lastLoadedModelUrl = "";
+      lastReqs = [];
+      prevReqStatus.clear();
+      pendingFirstSeen.clear();
+      notifiedConfirms.clear();
+      runningSteps.clear();
+      confirmSteps.clear();
+      await loadServerProject();
+      toast("作業フォルダ切替を検知し、進捗を再読込しました");
+    }
     renderAppVersion(st.version || "");
     if (st.credits && typeof st.credits === "object") {
       latestCredits = {
@@ -5645,6 +5710,7 @@ async function pollState() {
       if (state.activeStep === 1 || state.activeStep === 3) updateTripoUI();
     }
     const reqs = st.requests || [];
+    lastReqs = reqs;
     const nextRunning = new Set();
     const nextConfirm = new Set();
     let shouldChime = false;
@@ -5839,6 +5905,46 @@ function bindHeaderEvents() {
     toast("プロジェクトJSONを保存しました");
   };
   document.getElementById("loadBtn").onclick = () => document.getElementById("loadFile").click();
+  const resetProgressBtn = document.getElementById("resetProgressBtn");
+  if (resetProgressBtn) {
+    resetProgressBtn.onclick = async () => {
+      const msg = LANG === "en"
+        ? "Reset this workspace's progress, checklist, and request history back to Step 1 (0%)?\n* Your 3D models, image files, and Blender / API key settings will NOT be deleted."
+        : "この作業フォルダの進捗・チェックリスト・依頼履歴を Step 1（0%）へ戻しますか？\n※ 3Dモデルや画像ファイル、Blender・APIキー設定は消えません。";
+      if (!window.confirm(msg)) return;
+      clearTimeout(serverSaveTimer);
+      serverSavePending = false;
+      if (BRIDGE) {
+        try {
+          const res = await api("/api/project/reset", {});
+          if (res && res.workspaceId) applyWorkspaceId(res.workspaceId);
+        } catch (e) {
+          toast("進捗リセット失敗: " + e.message);
+          return;
+        }
+      }
+      try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      state = defaultState();
+      applyAutoSettings(false);
+      lastSeenProjectUpdatedAt = 0;
+      loadedModelTris = null;
+      lastLoadedModelUrl = "";
+      lastReqs = [];
+      prevReqStatus.clear();
+      pendingFirstSeen.clear();
+      notifiedConfirms.clear();
+      runningSteps.clear();
+      confirmSteps.clear();
+      updateViewerBudgetBadge();
+      renderAll();
+      setSaveBadge("ok", BRIDGE ? "☁ 新規プロジェクト" : "☁ ローカル保存");
+      if (BRIDGE) {
+        pollState();
+        refreshWorkspaceModels(false);
+      }
+      toast("この作業フォルダの進捗を Step 1（0%）へリセットしました");
+    };
+  }
   document.getElementById("loadFile").onchange = async e => {
     const f = e.target.files[0];
     if (!f) return;

@@ -54,7 +54,7 @@
 3. 依頼を受け取ったら、`report_progress` でこまめに状況を返します。依頼の `lang` が `en`（英語表示のアプリ）のときは、`agent_policies.language_rule` に従い、進捗・確認の質問・結果の名前・最終報告を英語で書きます（依頼の工程ルールは日本語のまま届きます）。
 4. **【重要】待ち受けを切らさない**: `complete_request` / `fail_request` / 取り消し確認・会話の区切りごとに、**必ず `python "<アプリのフォルダ>/bridge/chara_bridge.py" wait` をバックグラウンドで再起動して待ち受けを切らさない**こと（利用者が停止を指示するまで）。待ち受けプロセスが止まるとアプリ側の接続ステータスに「`○ 待ち受け停止`」と表示され、次の依頼が「待機中（`pending`）」のまま止まってしまいます。
 
-> **補足（自動永続化）**: アプリの作業状態（キャラ名・工程・チェックリスト・8項目診断・参照素材等）は、ブリッジ経由で `GET/POST /api/project` によりサーバー側へ自動保存されるため、ブラウザをリロードしても状態が保持されます。
+> **補足（作業フォルダ紐づけの自動永続化・移行・リセット）**: キャラ固有の進捗・チェックリスト・8項目診断・依頼履歴・参照画像（`project.json`, `requests/`, `library/`, `seen.json`）は、ブリッジ経由（`GET/POST /api/project`）で**キャラごとの作業フォルダ内 `<作業フォルダ>/.chara_studio/`** へ自動保存されます（ソフト共通設定の `settings.json`, `secrets.json`, `credits.json`, `health.json` 等のみアプリ本体の `data/` に残ります）。別キャラの新しい作業フォルダへ切り替えると自動で真っさらな Step 1（0%）から開始でき、旧バージョン（`v1.0〜v1.3`）の既定ワークスペースからは初回起動時に非破壊コピーで自動移行されます。また、アプリの「🔄 進捗リセット」ボタン（`POST /api/project/reset`）でモデルや共通設定を消さずに `.chara_studio/` のみを Step 1 へ初期化できます。
 
 ### MCP ツール一覧（`3d-chara-make-studio`）
 
@@ -69,7 +69,7 @@
 | `report_progress` | アプリへ 1 行の進捗メッセージを表示（`waiting_user: true` で確認待ちへ切替、`false` で作業中へ復帰） | `id` (必須), `message` (必須), `waiting_user` (bool) |
 | `request_user_confirmation` | 依頼を「確認待ち（`waiting_user`）」にし、確認内容を表示してアプリのゴールド発光・通知音で利用者へ知らせる | `id` (必須), `message` (必須) |
 | `add_result` | 検品画像・動画・モデルファイル（`.glb` / `.vrm` は 3D プレビュー表示対応）を依頼へ添付 | `id` (必須), `path` (必須), `label` |
-| `update_project_progress` | アプリのチェックリストおよび 8 項目診断ボード（`data/project.json`）を自動更新 | `step` (1..10), `checked_indices` (list[int]), `check_all` (bool), `diag_updates` (dict) |
+| `update_project_progress` | アプリのチェックリストおよび 8 項目診断ボード（`<作業フォルダ>/.chara_studio/project.json`）を自動更新 | `step` (1..10), `checked_indices` (list[int]), `check_all` (bool), `diag_updates` (dict) |
 | `report_credits` | Tripo クレジット残高・消費を報告（`backend` で InfHeartOS / TripoMCP を別集計） | `id`, `balance`, `used`, `backend` (`infheart`/`mcp`), `kind`, `count`, `model` |
 | `complete_request` | 完了サマリーを添えて依頼を完了にし、必要に応じチェックリスト・8項目診断も同時更新 | `id` (必須), `summary`, `checked_indices`, `check_all`, `diag_updates` |
 | `fail_request` | 実施できない理由を添えて失敗終了する | `id` (必須), `reason` |

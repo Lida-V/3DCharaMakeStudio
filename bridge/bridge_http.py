@@ -21,7 +21,7 @@ def bind(cb):
 
 
 def _workspace_id():
-    return hashlib.sha256(str(_CB.ROOT.resolve()).encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha256(str(_CB.workspace_root().resolve()).encode("utf-8")).hexdigest()[:16]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -81,6 +81,7 @@ class Handler(BaseHTTPRequestHandler):
                 200,
                 {
                     "version": _CB.VERSION,
+                    "workspaceId": _workspace_id(),
                     "agent_seen_sec": conn["agent_seen_sec"],
                     "connection": conn,
                     "credits": _CB.load_credits(),
@@ -94,7 +95,9 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/project":
             if not self._token_ok():
                 return self._send(403, {"error": "token"})
-            return self._send(200, _CB.load_project())
+            proj = dict(_CB.load_project())
+            proj["workspaceId"] = _workspace_id()
+            return self._send(200, proj)
         if u.path == "/api/models":
             if not self._token_ok(q):
                 return self._send(403, {"error": "token"})
@@ -136,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self._token_ok(q):
                 return self._send(403, {"error": "token"})
             try:
-                base = _CB.REFS.resolve() if u.path == "/api/ref" else (_CB.req_dir(q.get("id", [""])[0]) / "results").resolve()
+                base = _CB.refs_dir().resolve() if u.path == "/api/ref" else (_CB.req_dir(q.get("id", [""])[0]) / "results").resolve()
                 p = (base / Path(q.get("name", [""])[0]).name).resolve()
                 if p.parent != base or not p.is_file() or p.suffix.lower() not in _CB.SHOW_EXT:
                     raise ValueError

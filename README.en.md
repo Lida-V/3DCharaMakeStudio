@@ -121,6 +121,7 @@ The 28 motions and the sword shape are bundled in [motions/](motions/README.md) 
 - **📁 Folder setup**: creates the six standard folders `01_design` / `02_model_final` / `03_blender` / `04_renders` / `05_tripo` (retexture and rig round trips) / `99_work` without touching existing files.
 - **🧹 Cleanup**: protects files that are still referenced, then shows cleanup candidates and the space they would free. Nothing is deleted until you approve.
 - **Automatic reference registration**: design sheets, turnarounds, and head and accessory images in `01_design/` and similar folders are registered without duplicates; just drop in any extra images you want to add.
+- **Per-workspace progress & reset**: character progress, checklists, request history, and reference libraries (`project.json`, `requests/`, `library/`) are automatically saved inside each character's workspace at **`<workspace>/.chara_studio/`**, while shared app settings (`settings.json`, `secrets.json`, etc.) stay in the app's `data/` folder. Switching to a new character's workspace starts cleanly at Step 1 (0%), and existing default workspaces from older versions (`v1.0–v1.3`) are migrated non-destructively on first launch. Use the **"🔄 Reset progress"** button (`POST /api/project/reset`) to reset only that workspace's progress back to Step 1 without deleting 3D models, images, or shared settings.
 
 ## Connection to 3DCharaMakeSkills-Lida
 
@@ -143,7 +144,7 @@ Without settings, the workspace is the app's `data/workspace/` (if `01_design`, 
 
 ## Privacy and safety
 
-- The bridge listens on `127.0.0.1:8766` (this PC only). Project autosaves, connection status, request history, inspection images, and settings are stored in `data/` (not tracked by git). At startup, MCP settings are checked only for the presence of a server named `tripo`; tokens and secrets are not read.
+- The bridge listens on `127.0.0.1:8766` (this PC only). Shared app settings, connection status, and credit records are stored in the app's `data/` folder, while per-character progress, request history, and reference images are stored in `<workspace>/.chara_studio/` (all excluded from git). At startup, MCP settings are checked only for the presence of a server named `tripo`; tokens and secrets are not read.
 - External API keys (for GPT-Image 2.6 and others) are never stored in the browser's `localStorage`, in request text, or in `request.json`; they are kept only in the local `data/secrets.json` (not tracked by git). The screen and `/api/state` show only the last four characters.
 - Folder registration only counts files with supported extensions. Requests include the folder path so the agent can read it.
 - Opening the HTML directly (`file://`) and through the bridge (`http://127.0.0.1:8766/`) use separate browser autosave storage. When switching between them, carry the JSON over with "💾 保存" (save) and "📂 開く" (open) in the header.
