@@ -70,7 +70,9 @@ class Handler(BaseHTTPRequestHandler):
             )
             return self._send(200, html.replace("</head>", inject, 1), "text/html; charset=utf-8")
         if u.path == "/api/ping":
-            return self._send(200, {"app": "3d-chara-make-studio", "stamp": _CB.STAMP, "pid": os.getpid()})
+            return self._send(
+                200, {"app": "3d-chara-make-studio", "version": _CB.VERSION, "stamp": _CB.STAMP, "pid": os.getpid()}
+            )
         if u.path == "/api/state":
             if not self._token_ok():
                 return self._send(403, {"error": "token"})
@@ -78,6 +80,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(
                 200,
                 {
+                    "version": _CB.VERSION,
                     "agent_seen_sec": conn["agent_seen_sec"],
                     "connection": conn,
                     "credits": _CB.load_credits(),

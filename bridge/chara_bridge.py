@@ -87,6 +87,17 @@ DATA_URL = re.compile(r"^data:image/(png|jpeg|webp);base64,")
 ID_RE = re.compile(r"^[0-9]{8}-[0-9]{6}-[0-9a-f]{4}$")
 STAMP = str(int(Path(__file__).stat().st_mtime))
 
+
+def read_version():
+    """App version from the VERSION file at the repository root ("0.0.0" if missing)."""
+    try:
+        return (ROOT / "VERSION").read_text(encoding="utf-8").strip() or "0.0.0"
+    except OSError:
+        return "0.0.0"
+
+
+VERSION = read_version()
+
 PICK_CODE = (
     "import sys, tkinter as tk\n"
     "from tkinter import filedialog\n"
@@ -257,6 +268,30 @@ def _opt_float(val):
         return None
 
 
+QUALITY_PROFILE_IDS = ("light", "standard", "high")
+QUALITY_BUDGET_KEYS = ("tris", "trisMax", "materials", "materialsMax", "bones", "texture", "texMemMB")
+
+
+def _clean_quality_profile(qp):
+    """Keep only known keys of the quality profile the app sends; None if it is unusable."""
+    if not isinstance(qp, dict) or qp.get("id") not in QUALITY_PROFILE_IDS:
+        return None
+    budget = qp.get("budget") if isinstance(qp.get("budget"), dict) else {}
+    clean_budget = {}
+    for k in QUALITY_BUDGET_KEYS:
+        v = budget.get(k)
+        if isinstance(v, bool):
+            continue
+        if isinstance(v, (int, float)) and v >= 0:
+            clean_budget[k] = int(v)
+    return {
+        "id": qp["id"],
+        "name": str(qp.get("name", ""))[:40],
+        "budget": clean_budget,
+        "step_rule": str(qp.get("step_rule", ""))[:600],
+    }
+
+
 def create_request(body):
     rid = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2)
     d = req_dir(rid)
@@ -282,6 +317,9 @@ def create_request(body):
     req["credit_limit_infheart"] = _opt_float(body.get("credit_limit_infheart"))
     req["credit_limit_mcp"] = _opt_float(body.get("credit_limit_mcp"))
     req["estimated_mcp_credits"] = _opt_float(body.get("estimated_mcp_credits"))
+    qp = _clean_quality_profile(body.get("quality_profile"))
+    if qp:
+        req["quality_profile"] = qp
 
     plan = body.get("plan")
     if isinstance(plan, dict):
@@ -1064,7 +1102,7 @@ def run_mcp(port):
                 res = {
                     "protocolVersion": params.get("protocolVersion") or "2025-06-18",
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "3d-chara-make-studio", "version": "0.1.0"},
+                    "serverInfo": {"name": "3d-chara-make-studio", "version": VERSION},
                     "instructions": INSTRUCTIONS,
                 }
             elif method == "ping":

@@ -157,6 +157,10 @@ The Tripo sign-up and API credit links in the app are **referral (affiliate) lin
 - [Tripo API credits](https://developers.tripo3d.ai/?invite=U2UHUNVKWZ)
 - [Tripo InfHeartOS official setup page](https://infheart.tripo3d.ai/en/index.html) (the official Blender add-on page)
 
+## Versions and changelog
+
+The current version is in [VERSION](VERSION) and is shown next to the app title. Changes per version are in [CHANGELOG.md](CHANGELOG.md). If the version in the title shows ⚠ after you update the repository, the bridge from the previous version is still running: close its window and run `start-bridge.cmd` again.
+
 ## License
 
 The terms of use for this app are in [LICENSE](LICENSE) (Lida3DCharaMakeStudio License 1.0; the Japanese text is authoritative, see the [informational English translation](LICENSE.en.md)). They are basically the same as the "Lida Attribution License 1.0" of [3DCharaMakeSkills-Lida](https://github.com/Lida-V/3DCharaMakeSkills-Lida), except that **integrating the app into other apps or products requires prior consultation**.

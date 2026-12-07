@@ -156,6 +156,10 @@ MCP に対応していないエージェントでも、`python bridge/chara_brid
 - [Tripo API クレジット](https://developers.tripo3d.ai/?invite=U2UHUNVKWZ)
 - [Tripo InfHeartOS 公式導入ページ](https://infheart.tripo3d.ai/en/index.html)（Blender アドオン公式ページ）
 
+## 版と変更履歴
+
+今の版は [VERSION](VERSION) にあり、アプリの見出しの横にも出ます。変わった所は [CHANGELOG.md](CHANGELOG.md) に版ごとに書いています。リポジトリを更新したのに見出しの版に ⚠ が出るときは、前の版のブリッジが動いたままです。ブリッジの窓を閉じて `start-bridge.cmd` を起動し直してください。
+
 ## ライセンス
 
 本アプリの利用条件は [LICENSE](LICENSE)（Lida3DCharaMakeStudio License 1.0、[英語の参考訳](LICENSE.en.md)）です。基本は [3DCharaMakeSkills-Lida](https://github.com/Lida-V/3DCharaMakeSkills-Lida) と同じ「Lida Attribution License 1.0」で、**アプリ等への組み込みには事前の相談が必要**です。

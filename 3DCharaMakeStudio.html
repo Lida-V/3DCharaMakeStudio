@@ -748,6 +748,23 @@ aside{
   box-shadow:inset 0 1px 0 #ffffff, 0 2px 8px rgba(48, 78, 148, 0.06);
 }
 .autoChip b{color:var(--sc)}
+.verTag{
+  display:inline-block;vertical-align:middle;margin-left:4px;padding:1px 7px;border-radius:99px;
+  font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--sub);
+  background:rgba(255,255,255,0.7);border:1px solid rgba(120,140,190,0.28);
+}
+.verTag.stale{color:#b4561a;border-color:rgba(180,86,26,0.45);cursor:help}
+.qualityBox{
+  margin-top:8px;padding:7px 11px;border-radius:10px;font-size:12px;line-height:1.55;
+  background:rgba(255,255,255,0.72);
+  border:1px solid color-mix(in srgb, var(--sc) 26%, rgba(255,255,255,0.92));
+  color:var(--ink);
+}
+.qualityBox:empty{display:none}
+.qualityBox .qName{font-weight:800;color:var(--sc)}
+.qualityBox .qBasis{color:var(--sub);font-size:11px}
+.qualityBox .qStep{margin-top:3px}
+.qualityBox .qWarn{margin-top:3px;color:#b4561a;font-weight:700}
 
 /* Step 1 Compact Design Model Selector Row */
 .designBar{
@@ -1554,7 +1571,7 @@ footer a:hover{text-decoration:underline}
         </svg>
       </div>
       <div>
-        <h1>Lida3DCharaMakeStudio</h1>
+        <h1>Lida3DCharaMakeStudio <span id="appVer" class="verTag" data-noi18n></span></h1>
         <small>3DCharaMakeSkills-Lida × Tripo InfHeartOS</small>
       </div>
     </div>
@@ -1639,6 +1656,8 @@ footer a:hover{text-decoration:underline}
           <span id="autoSummary" class="autoChip">✦ 自動設定中…</span>
           <span id="tripoRuleBadge" class="badge bad" hidden></span>
         </div>
+
+        <div id="qualityBox" class="qualityBox" data-noi18n></div>
 
         <div id="designModelRow" class="designBar" hidden>
           <label>生成モデル
@@ -3542,6 +3561,144 @@ const MOTION_PRESETS = {
   "軽い動き・立ち絵": { expr: "標準表情（基本母音・瞬き・感情）", short: "軽い動き・立ち絵" },
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
+// App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
+const APP_VERSION = "1.1.0";
+
+/** Show the version in the header; flag it when the running bridge is another version. */
+function renderAppVersion(bridgeVersion) {
+  const el = document.getElementById("appVer");
+  if (!el) return;
+  const stale = !!bridgeVersion && bridgeVersion !== APP_VERSION;
+  el.textContent = `v${APP_VERSION}` + (stale ? " ⚠" : "");
+  el.classList.toggle("stale", stale);
+  el.title = stale
+    ? (LANG === "en"
+      ? `The bridge is running version ${bridgeVersion}. Close it and start start-bridge.cmd again to use ${APP_VERSION}.`
+      : `動いているブリッジは v${bridgeVersion} です。閉じてから start-bridge.cmd を起動し直すと v${APP_VERSION} になります。`)
+    : "";
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => renderAppVersion(""));
+} else {
+  renderAppVersion("");
+}
+
+// Quality profiles: budgets the agent must meet and extra work per step.
+// Triangle / material / bone / texture-memory figures follow VRChat's avatar performance ranks
+// (light = Quest Medium, hard limit Quest Poor; standard = PC Good). Checked with lida_vrm_check.py.
+const QUALITY_PROFILES = {
+  "軽量優先（モバイル・Quest向け）": {
+    id: "light",
+    budget: { tris: 15000, trisMax: 20000, materials: 2, materialsMax: 4, bones: 150, texture: 1024, texMemMB: 25 },
+    ja: {
+      name: "軽量優先",
+      basis: "VRChat の Quest 向けランク Medium（上限は Poor）",
+      steps: {
+        "4-3": "再テクスチャは 2K で受け取り、書き出しで 1K へ縮める前提で、模様が細かすぎないか確認する",
+        5: "骨は揺れ物を含めて 150 本以内。揺れ物は髪とスカートの主な鎖だけにする",
+        7: "服や髪に隠れて見えない体の面は消して、面の数を減らす",
+        8: "表情キーは基本の母音・瞬き・基本感情に絞る（ARKit 52 は面とデータが増える）",
+        9: "材質は 2 つ以内にまとめ（画像を 1 枚のアトラスへ）、画像は 1K にする",
+        10: "顔・手の形を残して面を減らし、上限に収める。書き出した VRM を lida_vrm_check.py（--max-texture 1024）で数え、三角形・材質・骨・画像の大きさを報告する"
+      }
+    },
+    en: {
+      name: "Lightweight first",
+      basis: "VRChat Quest rank Medium (hard limit Poor)",
+      steps: {
+        "4-3": "Retexture at 2K and check the patterns still read when shrunk to 1K at export",
+        5: "At most 150 bones including sway bones; keep sway chains to the main hair and skirt",
+        7: "Delete body faces hidden under clothes and hair to cut the face count",
+        8: "Keep expression keys to the basic vowels, blinks and basic emotions (ARKit 52 adds faces and data)",
+        9: "Merge into at most 2 materials (one atlas image) and use 1K images",
+        10: "Reduce faces while keeping the face and hands, to fit the budget. Count the exported VRM with lida_vrm_check.py (--max-texture 1024) and report triangles, materials, bones and image sizes"
+      }
+    }
+  },
+  "実用標準（全身＋表情＋破綻なし）": {
+    id: "standard",
+    budget: { tris: 70000, trisMax: 70000, materials: 8, materialsMax: 16, bones: 150, texture: 2048, texMemMB: 75 },
+    ja: {
+      name: "実用標準",
+      basis: "VRChat の PC 向けランク Good",
+      steps: {
+        9: "画像は 2K、材質は 8 つ以内を目安にする",
+        10: "書き出した VRM を lida_vrm_check.py（--max-texture 2048）で数え、三角形・材質・骨・画像の大きさを報告する"
+      }
+    },
+    en: {
+      name: "Practical standard",
+      basis: "VRChat PC rank Good",
+      steps: {
+        9: "Use 2K images and aim for at most 8 materials",
+        10: "Count the exported VRM with lida_vrm_check.py (--max-texture 2048) and report triangles, materials, bones and image sizes"
+      }
+    }
+  },
+  "高品質（アップ耐性・手指・眼球重視）": {
+    id: "high",
+    budget: { tris: 70000, trisMax: null, materials: 16, materialsMax: null, bones: 256, texture: 4096, texMemMB: 150 },
+    ja: {
+      name: "高品質",
+      basis: "アップでの見た目を優先（VRChat の PC で使うなら三角形 70,000 が上限）",
+      steps: {
+        "4-2": "目・まつ毛・口元を 1:1 の寄りで、正面・斜め・横から確認する",
+        "4-3": "顔・目・髪は 4K で再テクスチャする",
+        6: "手を甲・手のひら・横の寄りで、開き → 握りまで確認する（爪を作る場合は爪も寄りで確認する）",
+        8: "表情は顔の寄りで、正面・斜め・横と途中の値（25・50・75%）も確認する",
+        9: "顔・目・髪は 4K を保ち、アップで画像の粗さや継ぎ目が見えないか確認する",
+        10: "書き出した VRM を lida_vrm_check.py（--max-texture 4096）で数えて報告する。三角形が 70,000 を超えたら、VRChat の PC では Very Poor になると伝える"
+      }
+    },
+    en: {
+      name: "High quality",
+      basis: "Close-up looks first (70,000 triangles is the limit if used on VRChat PC)",
+      steps: {
+        "4-2": "Check eyes, lashes and mouth in 1:1 close-ups from the front, at an angle and from the side",
+        "4-3": "Retexture the face, eyes and hair at 4K",
+        6: "Check the hands in close-ups (back, palm, side) from open to a fist (if nails are modeled, check them close up too)",
+        8: "Check expressions in face close-ups from the front, at an angle and from the side, including in-between values (25, 50, 75%)",
+        9: "Keep the face, eyes and hair at 4K and check close-ups for blurry images or visible seams",
+        10: "Count the exported VRM with lida_vrm_check.py (--max-texture 4096) and report it. If triangles exceed 70,000, say it becomes Very Poor on VRChat PC"
+      }
+    }
+  }
+};
+
+function getQualityProfile(quality) {
+  return QUALITY_PROFILES[quality] || QUALITY_PROFILES["実用標準（全身＋表情＋破綻なし）"];
+}
+
+/** Budget line for the screen or the request, in the given language. */
+function qualityBudgetText(p, lang) {
+  const b = p.budget;
+  const n = v => Number(v).toLocaleString("en-US");
+  const tex = b.texture >= 4096 ? "4K" : b.texture >= 2048 ? "2K" : "1K";
+  const guide = b.trisMax === null;  // high quality: figures are guides, not caps
+  if (lang === "en") {
+    return [
+      guide ? `triangles about ${n(b.tris)} (report if over)` : `triangles ${n(b.tris)} or fewer${b.trisMax && b.trisMax !== b.tris ? ` (max ${n(b.trisMax)})` : ""}`,
+      `materials ${guide ? "about " : ""}${b.materials}${b.materialsMax ? ` (max ${b.materialsMax})` : ""}`,
+      `bones ${b.bones}`,
+      `images up to ${tex}`,
+      `texture memory about ${b.texMemMB} MB`
+    ].join(" · ");
+  }
+  return [
+    guide ? `三角形 目安 ${n(b.tris)}（超えたら報告）` : `三角形 ${n(b.tris)} 以下${b.trisMax && b.trisMax !== b.tris ? `（最大 ${n(b.trisMax)}）` : ""}`,
+    `材質 ${guide ? "目安 " : ""}${b.materials}${b.materialsMax ? `（最大 ${b.materialsMax}）` : ""}`,
+    `骨 ${b.bones}`,
+    `画像 ${tex} まで`,
+    `テクスチャ容量 約 ${b.texMemMB}MB`
+  ].join("・");
+}
+
+/** Extra work for the current step (or sub-step), in the given language; "" when none. */
+function qualityStepNote(p, stepId, subId, lang) {
+  const steps = (lang === "en" ? p.en : p.ja).steps;
+  return (subId && steps[subId]) || steps[stepId] || "";
+}
+
 const LEGACY_EXPRESSION = {
   "標準表情（基本母音・瞬き）": "標準表情（基本母音・瞬き・感情）",
   "フル表情（表情ボーン併用）": "フェイシャルリグ＋フル表情（映像・UE/Unity向け）"
@@ -4623,6 +4780,33 @@ function renderOptionToggles(stepId, subId) {
   });
 }
 
+/** Warning when the quality goal fights another setting ("" when none). */
+function qualityConflict(p, lang) {
+  if (p.id === "light" && step8RequiresExtension()) {
+    return lang === "en"
+      ? "Lightweight first with ARKit 52 or a facial rig adds many keys and bones; it may not fit the budget. Lower the expression level or pick another quality goal."
+      : "軽量優先で ARKit 52種・フェイシャルリグを使うと、キーと骨が増えて予算に収まらないことがあります。表情レベルを下げるか、品質目標を変えてください。";
+  }
+  return "";
+}
+
+function renderQualityBox(stepId, subId) {
+  const box = document.getElementById("qualityBox");
+  if (!box) return;
+  const p = getQualityProfile(state.quality);
+  const lang = LANG === "en" ? "en" : "ja";
+  const t = lang === "en" ? p.en : p.ja;
+  const note = qualityStepNote(p, stepId, subId, lang);
+  const warn = qualityConflict(p, lang);
+  const head = lang === "en" ? "Quality goal" : "品質目標";
+  const stepHead = lang === "en" ? "This step" : "この工程";
+  box.innerHTML =
+    `<div><span class="qName">◈ ${esc(head)}: ${esc(t.name)}</span> — ${esc(qualityBudgetText(p, lang))}</div>` +
+    `<div class="qBasis">${esc(t.basis)}</div>` +
+    (note ? `<div class="qStep">▸ ${esc(stepHead)}: ${esc(note)}</div>` : "") +
+    (warn ? `<div class="qWarn">⚠ ${esc(warn)}</div>` : "");
+}
+
 function renderActiveStep() {
   const s = STEPS.find(x => x.id === state.activeStep) || STEPS[0];
   const isS4 = s.id === 4;
@@ -4711,6 +4895,7 @@ function renderActiveStep() {
   }
 
   renderOptionToggles(s.id, isS4 ? sub.id : null);
+  renderQualityBox(s.id, sub ? sub.id : null);
 
   const meta = document.getElementById("stMeta");
   const curRefs = sub ? sub.refs : s.refs;
@@ -4839,6 +5024,29 @@ function renderLibrary() {
   });
 }
 
+/** 【品質プロファイル】 block for the request text (always Japanese, like the other rules). */
+function qualityRequestLines(stepId, subId) {
+  const p = getQualityProfile(state.quality);
+  const note = qualityStepNote(p, stepId, subId, "ja");
+  const warn = qualityConflict(p, "ja");
+  return [
+    `【品質プロファイル: ${p.ja.name}】 予算: ${qualityBudgetText(p, "ja")}（基準: ${p.ja.basis}）`,
+    note ? `この工程の品質ルール: ${note}` : "",
+    warn ? `品質の注意: ${warn}` : ""
+  ].filter(Boolean);
+}
+
+/** Machine-readable profile sent with the request (bridge stores it and adds quality_rule). */
+function qualityProfilePayload(stepId, subId) {
+  const p = getQualityProfile(state.quality);
+  return {
+    id: p.id,
+    name: p.ja.name,
+    budget: { ...p.budget },
+    step_rule: qualityStepNote(p, stepId, subId, "ja")
+  };
+}
+
 function buildRequestText() {
   const s = STEPS.find(x => x.id === state.activeStep) || STEPS[0];
   const isS4 = s.id === 4;
@@ -4897,6 +5105,7 @@ function buildRequestText() {
     `キャラ名: ${state.charaName || "（未入力）"}`,
     `動きプリセット: ${state.motion} / 表情レベル: ${state.expression} / 品質目標: ${state.quality}`,
     `出力先（Step 10 最終出力）: ${(state.outputs || ["VRM 1.0"]).join(", ")}`,
+    ...qualityRequestLines(s.id, sub ? sub.id : null),
     `現在の工程: ${sub ? sub.title : s.title}`,
     ...designLines,
     `参照すべきスキル章: ${curRefs.join(", ")}`,
@@ -5328,6 +5537,7 @@ async function pollState() {
   if (!BRIDGE) return;
   try {
     const st = await api("/api/state");
+    renderAppVersion(st.version || "");
     if (st.credits && typeof st.credits === "object") {
       latestCredits = {
         balance: st.credits.balance !== undefined ? st.credits.balance : null,
@@ -5821,6 +6031,7 @@ function bindRequestEvents() {
         estimated_mcp_credits: estMcp,
         tripo: Object.assign({}, state.tripo, { backend: state.backend3d || "TripoMCP（既定）" }),
         design_config: dcfg,
+        quality_profile: qualityProfilePayload(s.id, sub ? sub.id : null),
         plan: {
           charaName: state.charaName,
           motion: state.motion,

@@ -1,0 +1,29 @@
+# 変更履歴 / Changelog
+
+版の番号は `MAJOR.MINOR.PATCH` です。今の版は [VERSION](VERSION) にあり、アプリの見出しの横にも出ます。
+Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](VERSION) and is shown next to the app title.
+
+- MAJOR：依頼の形やデータの置き場が変わり、前の版のデータや手順がそのままでは使えないとき / breaking changes to requests or data
+- MINOR：機能を足したとき / new features
+- PATCH：直しだけのとき / fixes only
+
+版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
+To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
+
+## [1.1.0] - 2026-12-07
+
+- 品質目標（軽量優先・実用標準・高品質）で、予算と工程ごとの作業が変わるようにした。工程の欄に予算とその工程の品質ルールを出し、依頼に【品質プロファイル】と `quality_profile` を付け、ブリッジがエージェントへ `quality_rule` を渡す。予算は VRChat のアバターの性能ランク（軽量＝Quest の Medium、標準＝PC の Good）を基準にし、Step 10 では `lida_vrm_check.py` で数えて報告させる。
+- 軽量優先と ARKit 52種・フェイシャルリグを一緒に選ぶと注意を出す。
+- 版の番号を付けた（`VERSION`、見出しの版表示、`/api/ping`・`/api/state` の `version`、MCP の serverInfo）。動いているブリッジの版が画面と違うときは、版の表示に ⚠ を出す。
+- Quality goals (lightweight / standard / high) now change the budgets and per-step work, shown in the step card, written into requests, and passed to the agent as `quality_rule`.
+- Added version numbers, shown in the header; a ⚠ appears when the running bridge is another version.
+
+## [1.0.0] - 2026-12-07
+
+最初の公開版。/ First public release.
+
+- 10 工程の制作の流れ（Step 4・8 の小工程）、品質の確認の決まり、モーションのビューワー、ローカルの MCP ブリッジ。
+- Skills・参照モデル（ファイター・エリース）・Kanzashi・モーション 28 本を同梱し、このリポジトリだけで動く。
+- 英語の画面（`?lang=en` か 🌐 ボタン）。
+- Step 4-2 の Lida Retopo & Bake（任意、既定は OFF）。
+- 作業フォルダごとに画面の保存を分けた（`workspaceId`）。

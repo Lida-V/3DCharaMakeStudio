@@ -148,6 +148,33 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
             + "。見込みクレジットが上限や残高を超える場合は生成前に止めて request_user_confirmation でユーザーへ確認すること。"
         )
 
+    qp = req.get("quality_profile")
+    if isinstance(qp, dict) and qp.get("id"):
+        b = qp.get("budget") or {}
+        parts = []
+        if b.get("tris") and qp.get("id") == "high":
+            parts.append(f"三角形 目安 {b['tris']:,}")
+        elif b.get("tris"):
+            parts.append(f"三角形 {b['tris']:,} 以下" +(f"（最大 {b['trisMax']:,}）" if b.get("trisMax") and b["trisMax"] != b["tris"] else ""))
+        if b.get("materials"):
+            parts.append(f"材質 {b['materials']}" + (f"（最大 {b['materialsMax']}）" if b.get("materialsMax") else ""))
+        if b.get("bones"):
+            parts.append(f"骨 {b['bones']}")
+        if b.get("texture"):
+            parts.append(f"画像の最大辺 {b['texture']}px")
+        if b.get("texMemMB"):
+            parts.append(f"テクスチャ容量 約 {b['texMemMB']}MB")
+        rule = f"品質プロファイル「{qp.get('name') or qp['id']}」: " + "・".join(parts) + "。"
+        if qp.get("id") == "high":
+            rule += "高品質は見た目を優先し、三角形が 70,000 を超える場合は VRChat の PC で Very Poor になることを報告すること。"
+        else:
+            rule += "予算を超えたら黙って進めず、超えた項目と量を報告し、減らす案を出すこと。"
+        if step == 10 and b.get("texture") and "lida_vrm_check" not in str(qp.get("step_rule") or ""):
+            rule += f" Step 10 では書き出した VRM を lida_vrm_check.py（--max-texture {b['texture']}）で数えて、三角形・材質・骨・画像の大きさを報告すること。"
+        if qp.get("step_rule"):
+            rule += " この工程: " + str(qp["step_rule"])
+        out["quality_rule"] = rule
+
     if req.get("lang") == "en":
         out["language_rule"] = (
             "The user reads the app in English. Write every progress message, confirmation question "

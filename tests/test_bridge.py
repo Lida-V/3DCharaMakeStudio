@@ -1182,3 +1182,69 @@ class TestEnglishUI(unittest.TestCase):
         ja = bridge_policies.build_agent_policies({"lang": "ja", "step": 2, "type": "blender_only"})
         self.assertIn("English", en.get("language_rule", ""))
         self.assertNotIn("language_rule", ja)
+
+
+class TestVersion(unittest.TestCase):
+    """VERSION, the app constant and the changelog stay in step."""
+
+    def test_version_matches_everywhere(self):
+        import re
+
+        ver = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        self.assertRegex(ver, r"^\d+\.\d+\.\d+$")
+        self.assertEqual(chara_bridge.VERSION, ver)
+        html = (ROOT / "3DCharaMakeStudio.html").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'const APP_VERSION = "([^"]*)";', html), [ver])
+        log = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        first = re.search(r"^## \[([^\]]+)\]", log, re.M)
+        self.assertEqual(first.group(1), ver)
+
+
+class TestQualityProfile(unittest.TestCase):
+    """The quality goal changes budgets, per-step rules and the agent's quality_rule."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.html = (ROOT / "3DCharaMakeStudio.html").read_text(encoding="utf-8")
+
+    def test_every_quality_option_has_a_profile(self):
+        import re
+
+        sel = self.html[self.html.index('id="qualitySel"'):]
+        sel = sel[:sel.index("</select>")]
+        values = re.findall(r'<option value="([^"]+)"', sel)
+        self.assertEqual(len(values), 3)
+        block = self.html[self.html.index("const QUALITY_PROFILES = {"):self.html.index("function getQualityProfile")]
+        for v in values:
+            self.assertIn('"%s": {' % v, block)
+        for pid in ("light", "standard", "high"):
+            self.assertIn('id: "%s"' % pid, block)
+
+    def test_request_carries_the_profile(self):
+        self.assertIn("quality_profile: qualityProfilePayload(", self.html)
+        self.assertIn("...qualityRequestLines(", self.html)
+        self.assertIn('id="qualityBox"', self.html)
+
+    def test_bridge_keeps_only_known_profile_keys(self):
+        clean = chara_bridge._clean_quality_profile({
+            "id": "light", "name": "軽量優先", "step_rule": "x",
+            "budget": {"tris": 15000, "trisMax": 20000, "evil": 1, "bones": True},
+        })
+        self.assertEqual(clean["budget"], {"tris": 15000, "trisMax": 20000})
+        self.assertIsNone(chara_bridge._clean_quality_profile({"id": "ultra"}))
+        self.assertIsNone(chara_bridge._clean_quality_profile("light"))
+
+    def test_quality_rule_changes_with_the_profile(self):
+        import bridge_policies
+
+        light = bridge_policies.build_agent_policies({"step": 10, "type": "blender_only", "quality_profile": {
+            "id": "light", "name": "軽量優先",
+            "budget": {"tris": 15000, "trisMax": 20000, "materials": 2, "bones": 150, "texture": 1024}}})
+        high = bridge_policies.build_agent_policies({"step": 10, "type": "blender_only", "quality_profile": {
+            "id": "high", "name": "高品質", "budget": {"tris": 70000, "texture": 4096}}})
+        none = bridge_policies.build_agent_policies({"step": 10, "type": "blender_only"})
+        self.assertIn("15,000", light["quality_rule"])
+        self.assertIn("--max-texture 1024", light["quality_rule"])
+        self.assertIn("Very Poor", high["quality_rule"])
+        self.assertIn("--max-texture 4096", high["quality_rule"])
+        self.assertNotIn("quality_rule", none)
