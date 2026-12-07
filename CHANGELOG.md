@@ -10,6 +10,13 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.3.0] - 2026-12-07
+
+- Step 4-2 の `lida_model_tools.py eye-audit` とチェック項目（計 9 項目）を強化し、旧目メッシュの切り残し／前面遮蔽・睫毛の法線裏返り・`Mix Shader` による L4 ハイライトの GLB 黒化を自動検出できるようにした。
+- Step 10 に完全保護付きパーツ・ポリゴン数最適化（`lida_model_tools.py poly-optimize`：顔・手・シェイプキー・`LW_StrandUV` 髪を完全保護したまま非保護パーツのみ非破壊減面＆未使用材質スロット整理）と専用チェック項目（計 6 項目）を追加した。
+- 出力先プラットフォームと品質目標の不一致警告、および 3D ビューワー上のポリゴン・材質予算超過警告表示を追加した。
+- Hardened Step 4-2 `eye-audit` (old eye leftovers/occlusion, inverted eyelash normals, `Mix Shader` GLB blackening), added Step 10 protected `poly-optimize` workflow, and added platform/budget mismatch and 3D viewer budget warnings.
+
 ## [1.2.0] - 2026-12-07
 
 - Step 4-1 に `lida_model_tools.py neck-audit`（孤立浮遊片・首帯開境界・襟ギザギザ自動検出）と裸首／着衣 2モード近接 4視点アップの 3層監査を追加し、同梱スキルを同期した。

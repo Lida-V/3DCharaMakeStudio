@@ -219,7 +219,7 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
 - **参照資料**: `part-generation.md`, `input-materials.md`, `multiangle-threeview.md`, `expression-sheets.md`, `hand-shape.md`
 
 ### Step 4: 粗 3D 組み立て（`4-1`）・形状補正/服モデリング/毛束（`4-2`）・ベース再テクスチャ（`4-3`）
-- **サブ工程連携（アプリ依頼 `plan.step4Sub`）**: Step 4 は互換性維持のため `step = 4` のまま 3 つのサブ工程に分かれています。受信時は `plan.step4Sub`（`"4-1"` / `"4-2"` / `"4-3"`）と `plan.step4_sub_check_indices` に従って該当範囲を実施し、`complete_request` で該当する `checked_indices`（全 8 項目 `[0..7]`：`4-1: [0, 1, 2]` / `4-2: [3, 4, 5, 6]` / `4-3: [7]`）を更新します。
+- **サブ工程連携（アプリ依頼 `plan.step4Sub`）**: Step 4 は互換性維持のため `step = 4` のまま 3 つのサブ工程に分かれています。受信時は `plan.step4Sub`（`"4-1"` / `"4-2"` / `"4-3"`）と `plan.step4_sub_check_indices` に従って該当範囲を実施し、`complete_request` で該当する `checked_indices`（全 9 項目 `[0..8]`：`4-1: [0, 1, 2]` / `4-2: [3, 4, 5, 6, 7]` / `4-3: [8]`）を更新します。
 - **参照画像の自動登録（アプリ連動）**: アプリ側で Step 4 以降を開いた際（または「🔄 自動登録」ボタン・Step 1〜3 完了時）、`POST /api/sync_refs` により `01_design/` 配下等のキャラクターデザインシート・三面図・頭部/小物画像が重複なしで `library.references` へ自動登録されます（`99_work` や没・旧ファイルは除外）。さらに、上部タブ「**🧊 3Dビュー（現在時点）**」では `GET /api/models` を通じてワークスペース内の現在時点の `.glb` / `.vrm` モデル一覧を確認できるため、Step 3〜4 以降は成果物ファイルを標準フォルダ（`05_tripo/` や `02_model_final/`）にも保存して `add_result` と併用します。
 - **4-1 組み立て・粗3D検品（`checkIndices: [0, 1, 2]` / `lida_model_audit.py`・`lida_model_tools.py neck-audit`）**:
   - 既定の **TripoMCP**（または Tripo InfHeartOS）で、①全身（Tポーズ）の 3D 生成、②髪ありの頭の 3D 生成＆頭皮補完による頭差し替え・首接続（`head-neck-join.md`）、③小物単体の 3D 生成（Tripo パーツ分解は `plan.tripoPartSplit` が ON のときのみ任意使用。追加パーツ「衣装付きの体・髪なしの頭・素体」も必要時のみ任意）を行い、**必要なメッシュ整理（頭・髪・服・小物）と分割境界の溶接/重ね代（`mesh-repair-completion.md`）**・正面・横・斜めでの頭身検品を行う（4 層立体眼球の必須モデリング・睫毛の分離/対称立体リボン再構築・顎補正は **4-2**、表情キー連動の最終調整は **Step 8** で実施）。細部の塗り直し・汚れ消しは `texture-touchup.md` を参照する。
@@ -229,18 +229,18 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
     2. **裸首／着衣 2 モード近接 4 視点アップ監査**: チョーカー・リボン・襟・髪が重なって見逃されやすいため、**遮蔽物を一時非表示にした裸首状態**と**着衣・装飾オン状態**の 2 モードで近接 4 視点アップ（左右真横 90°・斜め後ろ 45°・やや上 30° 覗き込み）を並べて監査し、首筋の空洞・切りカス 0 を目視確認する。
     3. **4-1 完了ゲート**: 上記の首結合・浮遊片・開境界・ギザギザ修正は 4-2 へ先送りせず、必ず **4-1 内で完了**させてから次へ進む。
   - **首の傾き・うなじ S 字ライン＆正面/背面の首肩ライン監査（`head-neck-join.md` / `neck-tilt-nape` / `neck-shoulder-line`）**: 横からは首をまっすぐ立てず原画に合わせて少し前傾とし、後ろの線を **後頭部の丸み → うなじのくぼみ → 背中の上の丸みの S 字** に整える（首だけを筒のまま動かさず、**肌・首・髪・服の全層へ 1 つの滑らかな変形場**をかけ、うなじの隙間と服との新規貫通が出ないか再検品）。正面・斜め 45°・背面では、**①`首幅 ÷ 顔幅` と `肩幅 ÷ 頭幅`、②肩傾斜角（ハンガー型の直角肩を回避）、③首→僧帽筋→肩先の滑らかな曲線・鎖骨まわりの段差解消、④服（襟・パフ袖）を隠した「素体のみ」と「服あり」の 2 層比較、⑤左右対称性** を監査する。
-- **4-2 形状補正・眼球/服モデリング・毛束分け（`checkIndices: [3, 4, 5, 6]` / 通常クレジット消費なし）**:
+- **4-2 形状補正・眼球/服モデリング・毛束分け（`checkIndices: [3, 4, 5, 6, 7]` / 通常クレジット消費なし）**:
   - **顎の長さ・輪郭検品＆非破壊形状補正（必須診断ボード `chin` / エリース方式 `adjustment-methods.md`）**: 正面で口中心線〜頬交点幅 W と顎高 H の比（H/W）を `lida_face_ratio.py` で測り、横顔で口と顎先の前後差を確認する。補正が必要な場合は、戻せる複製上で **①近接・UV シーム分割頂点のクラスタ統一変位（約 0.1 mm）でシーム割れ防止、②五次スムースステップ（C²）＋左右ベル型減衰で顎周囲だけ動かし口・頬・首へ滑らかに 0 へ戻す、③局所 Taubin 平滑化＋左右対称平均、④本体・`Basis`・全表情キーへ同一変位を同期**し、補正後の再計測と首回転・襟/装飾との交差 0 まで確認する。
   - **4 層立体眼球の必須モデリング＋睫毛の分離・対称立体リボン再構築（必須診断ボード `eye` / `eye-modeling.md` / `lida_model_tools.py eye-audit`）**:
     - **4-2 の必須工程として、4-3 の再テクスチャへ進む前に必ず 4 層立体眼球（強膜・虹彩・瞳孔・角膜ハイライト＋眼窩内壁）をモデリングし、同時に睫毛の顔からの分離・左右完全対称 3D リボン（クワッド主体）再構築まで完了させる（Step 8 へ先送りしない）**。
     - 目が大きい場合も、開口より広い白目球面／殻・まぶた縁からの眼窩内壁（目頭目尻側は白目色、上下はまぶた色）・必要時の鼻側仕切りですき間から頭蓋内や背景の穴が見えない構造にし、裏面非表示で斜め・横・下・視線移動・驚き表情に穴抜けが無いことを確認する。
-    - **開口くり抜き時の睫毛ロック＆顔側クリーンアップ**: 目の開口処理時に睫毛が溶け・癒着しないよう保護し、分離後の顔側クリーンアップ（目尻浮遊ポリゴンの頭蓋内格納・瞼開口リムの輪郭線マスク減衰・旧睫毛焼き付き跡の局所インペイント）と、睫毛側の専用材質（Solidify 輪郭線オフ・影投影オフ・影受けオフ・柔らかなグラデーションテクスチャ）を 4-2 で整える。
-    - **`lida_model_tools.py eye-audit` 必須自動監査**: ①**眼球の過陥没・法線反転 0**（元表面から過度に奥へ引っ込めない／外向き法線）、②**独立睫毛の溶け・縮退面 0**、③**L4 ハイライト黒化防止**（`Alpha` 接続・`BLENDED` 透過［`OPAQUE` 禁止］・`Emission`／Unlit 自己発光・L3 上まぶた影層より手前配置・L2 角膜／ガラス `Metallic=0`）を `lida_model_tools.py eye-audit` および正面・斜め 45°・横 90° 近接アップで確認する。
+    - **開口くり抜き時の旧目完全除去・睫毛ロック＆顔側クリーンアップ**: 目の開口処理時に**元の目の床面（白目床）・虹彩縁・旧太睫毛を切り残し 0 で完全除去**し、顔メッシュによる眼球前面遮蔽 0 と開口縁のクリーンさを確保する。あわせて睫毛の溶け・癒着を防ぎ、分離後の顔側クリーンアップ（目尻浮遊ポリゴンの頭蓋内格納・瞼開口リムの輪郭線マスク減衰・旧睫毛焼き付き跡の局所インペイント）と、睫毛側の専用材質（Solidify 輪郭線オフ・影投影オフ・影受けオフ・柔らかなグラデーションテクスチャ）および**新睫毛の外向き法線（裏返り 0・片面描画確認）**を 4-2 で整える。
+    - **`lida_model_tools.py eye-audit` ＋ GLB 実表示の必須監査**: ①**眼球の過陥没・法線反転 0・旧目メッシュによる前面遮蔽 0**（元表面から過度に奥へ引っ込めない／外向き法線）、②**独立睫毛の溶け・縮退面 0・法線裏返り 0**（片面描画確認）、③**L4 ハイライトの `Principled BSDF` 透過発光必須（glTF/GLB 黒化防止）**（`Base Color=白`・`Alpha` 接続・`BLENDED` 透過［`OPAQUE` 禁止］・`Emission` 発光・L3 上まぶた影層より手前配置・L2 角膜／ガラス `Metallic=0`。**`Mix Shader(Transparent+Emission)` 等の glTF 非対応シェーダーは GLB 出力時に黒化するため禁止**）を **`lida_model_tools.py eye-audit`** と **GLB 実表示**（正面・斜め 45°・横 90° 近接アップ）の両方で確認する。
   - **静止時（Tポーズ）の髪・服の貫通補正（`lida_penetration_check.py`）**: リグ（Step 5）・再テクスチャ（4-3）前の T ポーズ静止状態で髪と衣装・素体の貫通を `lida_penetration_check.py` で一覧化・補正する（骨を入れて動かした後の貫通補正と飾り合わせは Step 7 へ引き継ぐ）。
   - **指定箇所の服モデリング＆肌沿わせ（任意 `plan.clothFitModeling` / `part-generation.md` エリース方式 / 図解 `cloth-skin-modeling`）**: アプリ依頼で `clothFitModeling` が選ばれている場合のみ実施する。部位に応じて **①素体肌メッシュの平面切断＋法線 +1 mm 切り出し**（ホルター・密着インナー等）、**②中心軸と 360° 光線計測による帯・筒メッシュ生成＋隠れた下層面切除**（ハイカラー・チョーカー等）、**③必要量保護平滑付き BVH 外向き押し出し（`lida_cloth_fit.py push-out`）＆格子光線による飾り曲面沿わせ（`lida_cloth_fit.py conform`）＆すき間検査（`inspect`）** を使い分け、シェイプキー・ウェイト同期とすき間表・多角度確認を行う。
   - **生成髪の毛束分け・曲げ調整・毛束 UV（任意 `plan.kanzashiHair` / 同梱アドオン Kanzashi / `hair-workflow.md`）**: Kanzashi は毛束境界でメッシュを切るため、**リグ（Step 5）・シェイプキー（Step 8）・4-3 再テクスチャの前**に行う（任意。本アプリ同梱の `addons/kanzashi/`（アドオン ZIP は `blender --command extension install-file -r user_default -e <ZIP>` で導入、パネルなしは `scripts/kanzashi_run.py`、保護確認は `scripts/kanzashi_guard.py`。依頼の `kanzashi` 欄に場所）を使用。ワイヤー曲げによる肩・顔・襟との干渉回避も含め写しで作業し、塗り直しは曲げる前・確定ややり直しは事前確認、毛束 UV `LW_StrandUV` 作成後は分割・結合・UV 再作成を禁止）。
   - **100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・任意 `plan.retopoBake`／既定 OFF / 外部リポジトリ `https://github.com/Lida-V/lida-retopo-bake-Skills`）**: 三角面を 100% クワッド化＋目／口／関節ループ生成＋砂粒 UV 整理＆Cycles ベイクを行う任意機能。**既定 OFF 時は原則リトポ不要のため外部リポジトリを読み込まない**。荒いメッシュやゲーム／UE 向けに綺麗な UV が欲しい等でユーザーが **`retopoBake` を ON にした場合のみ**、外部リポジトリ `https://github.com/Lida-V/lida-retopo-bake-Skills`（ローカル配置時は `data/settings.json` の `"retopo_bake_dir"` → 環境変数 `CHARA_STUDIO_RETOPO_BAKE_DIR` → 隣接ディレクトリ `../lida-retopo-bake-Skills` を自動検出。コード本体は非同梱）を必要に応じ読み込んで実行する。必ず**原本非破壊＋Before / After 3 段階監査ゲート**を通し、シルエット・影・UV・動作のいずれかが悪化したら即却下して元へ戻す。
-- **4-3 リグ前のベース再テクスチャ（`checkIndices: [7]` / `tripo-retexture.md` / `lida_retexture_kit.py`）**:
+- **4-3 リグ前のベース再テクスチャ（`checkIndices: [8]` / `tripo-retexture.md` / `lida_retexture_kit.py`）**:
   - **重複防止ルール**: 4-3 は再テクスチャ専用工程である。4 層立体眼球の構築や顎・服のモデリングは **4-2 で完了している前提**とし、4-3 では形状モデリングや眼球再構築を重複実行せずテクスチャ貼り替えのみを行う（眼球や形状が未構築のまま 4-3 へ入った場合は、重複実行せず先に 4-2 相当の構築・補正を完了してから再テクスチャする）。
   - 4-1 組み立て・4-2 形状補正と Kanzashi 毛束分けが固まった段階で、**リグ前に「髪・顔（頭）・目・上半身・下半身」のベース再テクスチャ**を先に行う（`plan.step4RetexSplitParts` が ON、または解像度確保・滲み防止・靴の細部表現が必要なときは `plan.step4RetexNote` に従い **腕・服・足（脚）・靴を分けて個別に貼る**。Kanzashi 毛束 UV 付き髪は Smart UV 不使用）。TripoMCP で行う再テクスチャ（`tripo_import_model` / `tripo_texture_model`）には **Tripo InfHeartOS の起動は不要**なため、InfHeartOS 未起動を理由に確認待ちで止めない。骨格・貫通・表情で変化した部分だけ、後の Step 9 で必要に応じて再貼り替えする。
   - **パック済みテクスチャ先祖返り防止＆極小 UV 滲み監査（`texture-touchup.md`）**: Blender 内でテクスチャを差し替え・補修した際は、`Image.copy()` 等の旧パック済みバッファによる先祖返りを防ぐため、**別ファイルへ新規保存 → 再読込 → 再パック後の実画素／bytes 照合**を行う。あわせて境界や細部の**極小 UV 三角形による色滲み・白フリンジ・ピクセル飛び**が無いか拡大確認する。
@@ -322,10 +322,14 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
 
 ### Step 10: 合流・出力・最終検品を行う
 - **やること**: 採用差分と依存部品（骨・爪・服・飾り）を一組で合流し、`lida_spring_build.py`（Root 骨中心化・鎖の先端含む）で揺れ物を整えたうえ、別名保存→再読込し、Step 10 で選択された**出力先**（`VRM 1.0` / `Unity (FBX)` / `Unreal Engine (FBX)` / `Blender (.blend) のみ`、複数選択可）に合わせて書き出し・揺れ物検証・確認資料のハッシュ紐づけまで終えて引き渡す。
-- **実ブラウザ WebGL ビューワー実機確認**: 書き出した `.glb` / `.vrm` をアプリ上部タブ「**🧊 3Dビュー（現在時点）**」等の実ブラウザ WebGL ビューワーで読み込み、**視線追従（`👁 視線をカメラへ`）・表情切替・透過描画（まつ毛・髪・水晶体・半透明衣装）**に破綻が無いことを確認する。
+- **完全保護付きパーツ・ポリゴン数最適化（`lida_model_tools.py poly-optimize`）**:
+  - 品質目標・プラットフォーム予算（例：VRChat PC `70,000` 面／8 材質、Quest `15,000〜20,000` 面／4 材質、VRM 標準 `70,000` 面／8 材質等）を `lida_vrm_check.py` で計測する。
+  - 予算を超過している場合は、**`lida_model_tools.py poly-optimize`**（`--platform vrchat-pc` / `vrchat-quest` / `vrm-standard` / `custom`）で **顔・手・シェイプキー・Kanzashi 髪（`LW_StrandUV`）を完全保護**したまま、体・服・飾り等の非保護パーツのみ UV／シーム保持で非破壊減面＆未使用材質スロット整理を行い、Before / After 比較と `lida_vrm_check.py` 再計測で確認する。
+  - 保護対象だけで上限を超えるなどプラットフォーム規定に合わない場合は、保護対象を壊してまで減面せず `platform_warnings`（具体的な超過数・プラットフォーム名）で明確に警告し、利用者へ相談する。
+- **実ブラウザ WebGL ビューワー実機確認**: 書き出した `.glb` / `.vrm` をアプリ上部タブ「**🧊 3Dビュー（現在時点）**」等の実ブラウザ WebGL ビューワーで読み込み、**視線追従（`👁 視線をカメラへ`）・表情切替・透過描画（まつ毛・髪・水晶体・半透明衣装）**およびポリゴン予算超過警告の有無を確認する。
 - **注意点**: 機械検査（CLI=0）だけで完了にしない。同じ保存版の正面・横・斜め・必要動作の確認資料（および `.glb` / `.vrm` プレビュー）を `add_result` で添え、未確認範囲（`unverified`）と残件を明記する。
-- **参照資料**: `visual-handoff.md`, `automated-checks.md`, `secondary-motion.md`, `mechanical-visual-review.md`
-- **補助ツール**: `lida_spring_build.py`, `lida_vrm_check.py`, `lida_rigid_group_check.py`, `lida_spring_check.py`, `lida_evidence_manifest.py`, `lida_reference_check.py`
+- **参照資料**: `visual-handoff.md`, `automated-checks.md`, `secondary-motion.md`, `mechanical-visual-review.md`, `model-tools.md`
+- **補助ツール**: `lida_model_tools.py`（`poly-optimize`）, `lida_spring_build.py`, `lida_vrm_check.py`, `lida_rigid_group_check.py`, `lida_spring_check.py`, `lida_evidence_manifest.py`, `lida_reference_check.py`
 
 ---
 

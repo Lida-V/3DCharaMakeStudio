@@ -747,23 +747,23 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         self.assertFalse(w2.get("tripo_check_needed"))
 
     def test_step4_substep_and_full_check_counts(self):
-        # 4-3 sub-step request with check_all=True marks only indices 6, 7 out of 8
+        # 4-3 sub-step request with check_all=True marks only index 8 out of 9
         req_sub = chara_bridge.create_request(
             {
                 "step": 4,
                 "type": "step",
                 "title": "Step 4-3",
-                "plan": {"step4_sub_check_indices": [6, 7]},
+                "plan": {"step4_sub_check_indices": [8]},
             }
         )
         comp_sub = chara_bridge.t_complete({"id": req_sub["id"], "summary": "4-3 done", "check_all": True})
         self.assertTrue(comp_sub["ok"])
         proj_sub = json.loads(chara_bridge.PROJECT.read_text(encoding="utf-8"))
         checks4_sub = proj_sub["checks"]["4"]
-        self.assertEqual(len(checks4_sub), 8)
-        self.assertEqual(checks4_sub, [False, False, False, False, False, False, True, True])
+        self.assertEqual(len(checks4_sub), 9)
+        self.assertEqual(checks4_sub, [False, False, False, False, False, False, False, False, True])
 
-        # Full Step 4 request (no step4_sub_check_indices) with check_all=True marks all 8
+        # Full Step 4 request (no step4_sub_check_indices) with check_all=True marks all 9
         req_full = chara_bridge.create_request(
             {
                 "step": 4,
@@ -775,7 +775,7 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         comp_full = chara_bridge.t_complete({"id": req_full["id"], "summary": "Step 4 done", "check_all": True})
         self.assertTrue(comp_full["ok"])
         proj_full = json.loads(chara_bridge.PROJECT.read_text(encoding="utf-8"))
-        self.assertEqual(proj_full["checks"]["4"], [True] * 8)
+        self.assertEqual(proj_full["checks"]["4"], [True] * 9)
 
 
 class TestInfHeartConnection(_IsolatedDataMixin, unittest.TestCase):
@@ -947,7 +947,15 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertIn("eye-audit", gates)
         self.assertIn("睫毛", gates)
         self.assertIn("L4ハイライト黒化防止", gates)
-        self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[4], 8)
+        self.assertIn("Principled BSDF", gates)
+        self.assertIn("Mix Shader", gates)
+        self.assertIn("裏返り0", gates)
+        self.assertIn("旧目メッシュ", gates)
+        self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[4], 9)
+        self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[10], 6)
+        self.assertIn("poly-optimize", gates)
+        self.assertIn("完全保護", gates)
+        self.assertIn("LW_StrandUV", gates)
 
         expected_keys = ("mesh", "chin", "penetration", "material", "bone", "hand", "eye", "expression")
         self.assertEqual(chara_bridge.DIAG_KEYS, expected_keys)

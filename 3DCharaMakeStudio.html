@@ -1439,6 +1439,10 @@ footer a:hover{text-decoration:underline}
 .hudChips span{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:2px;letter-spacing:.03em;
   background:rgba(95,227,255,0.14);border:1px solid rgba(95,227,255,0.32);color:#cfeeff;font-variant-numeric:tabular-nums}
 .hudChips span:empty{display:none}
+.hudChips span.hudWarnChip{
+  background:rgba(255, 168, 38, 0.24);border-color:rgba(255, 200, 96, 0.78);color:#ffe7b3;
+  box-shadow:0 0 10px rgba(255, 168, 38, 0.35);
+}
 .hudTR{right:14px;top:14px;flex-direction:column;gap:6px;align-items:flex-end}
 #view3dSection .hudBtn{font-size:11.5px;font-weight:800;padding:5px 11px;border-radius:3px;
   background:rgba(8,12,26,0.62);border:1px solid rgba(120,190,255,0.38);
@@ -1949,7 +1953,7 @@ footer a:hover{text-decoration:underline}
           <div class="hud hudTL" id="hudName" hidden>
             <span class="hudTag">CHARACTER</span>
             <span class="hudTitle" id="hudModelName"></span>
-            <span class="hudChips"><span id="hudVerts"></span><span id="hudTris"></span><span id="hudRig"></span></span>
+            <span class="hudChips"><span id="hudVerts"></span><span id="hudTris"></span><span id="hudRig"></span><span id="hudBudgetWarn" class="hudWarnChip" hidden></span></span>
           </div>
           <div class="hud hudTR" id="hudTools">
             <button type="button" class="hudBtn" id="hudLookHead" title="首と頭をカメラへ向ける">🧭 首をカメラへ</button>
@@ -2250,6 +2254,7 @@ const STEP_EN = {
       "Checked from the front, side and at an angle that the head-to-body ratio, chin length (H/W, profile depth) and face outline are close to the art, and fixed the shape where needed",
       "Modeled required 4-layer 3D eyeballs (sclera, iris, pupil, corneal highlight + orbit wall) with zero over-recession/inverted normals and zero blackened L4 highlights (Alpha linked, BLENDED, Emission/Unlit, in front of L3 shadow, L2 Metallic=0), verified via lida_model_tools.py eye-audit and front/45°/90° close-ups",
       "Locked eyelashes during socket cutting and completed independent symmetric 3D lash ribbon rebuild in 4-2 (zero melting or face sticking; Step 8-1 focuses on lid follow-through and 1:1 macro bleed/white-fringe checks)",
+      "Completely removed original eye floor, iris-rim scraps and old thick lashes with zero leftovers, and verified outward eyelash normals (0 inverted in backface culling) and Principled BSDF transparent emissive L4 highlights (no Mix Shader blackening in GLB) via lida_model_tools.py eye-audit and GLB preview",
       "Fixed penetration in the still T-pose, and (only when chosen) modeled the specified clothing to fit the skin and split the hair with Kanzashi",
       "Retextured hair, face, eyes, upper and lower body (arms, clothes, legs, shoes split when needed), and confirmed packed textures do not revert and tiny UV triangles have zero bleeding"
     ]
@@ -2341,9 +2346,10 @@ const STEP_EN = {
     desc: "Choose the formats you want (VRM, Unity, UE, Blender), export, and do the final check with images from each angle and motion.",
     cta: "🚀 Request final export and check",
     placeholder: "e.g. Do the final export for the chosen targets and let me check with front, side and diagonal views and a motion video.",
-    rule: "<b>Important:</b> Machine checks (CLI=0) alone do not make it finished: hand over front, side and diagonal views and a motion video of the same saved file, together with what was not verified (unverified). Also load the <code>.glb</code>/<code>.vrm</code> in the in-browser WebGL 3D viewer (<code>🧊 3D view</code>) and confirm eye tracking (<code>👁 Eyes to camera</code>), expressions and transparency do not break.",
+    rule: "<b>Important:</b> Machine checks (CLI=0) alone do not make it finished: hand over front, side and diagonal views and a motion video of the same saved file, together with what was not verified (unverified). Also load the <code>.glb</code>/<code>.vrm</code> in the in-browser WebGL 3D viewer (<code>🧊 3D view</code>) and confirm eye tracking (<code>👁 Eyes to camera</code>), expressions and transparency do not break.<br><b>Protected part &amp; polygon optimization (<code>lida_model_tools.py poly-optimize</code> / <code>model-tools.md</code>):</b> Measure triangles and materials with <code>lida_vrm_check.py</code>. When over budget (e.g. VRChat PC 70,000 / Quest 15,000-20,000), run <code>lida_model_tools.py poly-optimize</code>: keep <b>face, hands, all shape-key meshes and Kanzashi <code>LW_StrandUV</code> hair 100% protected</b>, optimize only unprotected body/outfit/accessory meshes non-destructively (preserving UVs and seams) plus unused material slot cleanup, and confirm with Before/After views and <code>lida_vrm_check.py</code>.",
     checks: [
       "Exported correctly in the chosen formats (VRM, FBX, etc.) and checked the look and gaze did not break",
+      "Measured triangles and materials against the quality budget (e.g. VRChat PC 70,000 / Quest 20,000) with lida_vrm_check.py, and when over budget ran lida_model_tools.py poly-optimize non-destructively with face, hands and shape keys fully protected plus Before/After checks",
       "In the in-browser WebGL 3D viewer, checked that .glb/.vrm eye tracking (👁 Eyes to camera), expressions and transparency do not break",
       "Checked how hair and skirt sway, and that rigid accessories do not bend oddly",
       "Checked the final result with front, side and diagonal images and a motion video",
@@ -2364,7 +2370,7 @@ const STEP_EN = {
     desc: "Non-destructively fix the chin length (H/W ratio, profile depth), complete required 4-layer 3D eyeball modeling plus independent symmetric 3D lash ribbon rebuild with lida_model_tools.py eye-audit (eye-modeling.md), fix hair and clothing penetration in the still T-pose (lida_penetration_check.py), and optionally model specified clothing to fit the skin (lida_cloth_fit.py) and split and bend hair strands with Kanzashi (normally no credits used).",
     cta: "🚀 Request 4-2 shape, eyes and clothing",
     placeholder: "e.g. Fix the chin H/W non-destructively, build 4-layer eyeballs and 3D lash ribbons with eye-audit, fix penetration in the still T-pose, and do the optional clothing fit and Kanzashi strand work",
-    rule: "<b>Chin length check and non-destructive shape fix (<code>adjustment-methods.md</code> Elyse method / <code>lida_face_ratio.py</code>):</b> From the front, measure the ratio of the chin height H to the width W between the mouth center line and the cheek intersections with <code>lida_face_ratio.py</code>; from the side, check the depth difference between the mouth and the chin tip. If a fix is needed, on an undoable copy <b>① cluster nearby split vertices such as UV seams (about 0.1 mm) and move them together (no seam cracks), ② move only the chin area with a quintic smoothstep (C²) and a bell-shaped left-right falloff that returns smoothly to 0 toward the mouth, cheeks and neck, ③ prevent steps and lost roundness with local Taubin smoothing and a symmetric average, ④ apply the same offset to the mesh, Basis and every expression key</b>, and recheck until neck rotation shows zero intersections with collars and decorations.<br><b>Required 4-layer 3D eyeball modeling, 3D lash ribbon rebuild &amp; <code>eye-audit</code> (<code>eye-modeling.md</code> / <code>model-tools.md</code>):</b> <b>4-layer 3D eyeball modeling (sclera, iris, pupil, corneal highlight + orbit wall) AND separating lashes from the face / rebuilding independent symmetric 3D lash ribbons are completed together here in 4-2 before the 4-3 retexture</b> (<b>Step 8-1</b> focuses on blink/smile lid follow-through and 1:1 macro bleed/white-fringe tuning). ① Keep <b>zero eyeball over-recession and zero inverted normals</b> (do not push too deep behind the original surface; shallow dish or true sphere with outward normals). ② <b>Lock eyelashes when cutting eye openings</b> and rebuild clean independent 3D lash ribbons (zero melting or face sticking). ③ Prevent <b>blackened L4 highlights</b> (<code>Alpha</code> connected, <code>BLENDED</code> transparency, <code>Emission</code>/Unlit, placed in front of the L3 shadow layer, and L2 cornea/glass <code>Metallic=0</code>). Always verify with <code>lida_model_tools.py eye-audit</code> plus front, 45° diagonal and 90° side close-ups.<br><b>Penetration fix in the still T-pose (<code>lida_penetration_check.py</code>):</b> Before rigging and retexturing, list and fix hair penetrating the outfit and body in the still T-pose with <code>lida_penetration_check.py</code> (penetration after adding bones and moving, and fitting accessories, continue in Step 7).<br><b>Modeling specified clothing to fit the skin (optional, <code>part-generation.md</code> Elyse method / diagram <code>cloth-skin-modeling</code>):</b> Only when the checkbox above is on. Use as fits: ① <b>a planar cut from the skin mesh, offset +1 mm outward along the normals</b>, ② <b>band and tube meshes from the center axis CX(z) and 360° ray measurements, with hidden lower faces removed</b>, ③ <b>a BVH outward push with smoothing that protects the needed amount (<code>lida_cloth_fit.py push-out</code>), surface fitting with a ray grid (<code>lida_cloth_fit.py conform</code>) and a gap check (<code>inspect</code>)</b>.<br><b>Splitting and bending hair strands (optional, Kanzashi / <code>hair-workflow.md</code>):</b> Only when the Kanzashi checkbox is on. Because it cuts the mesh at strand borders, do it <b>before rigging (Step 5), expression keys (Step 8) and retexturing (4-3)</b>, including bending wires to clear the shoulders, face and collar (work on a copy, confirm before committing or redoing, protect <code>LW_StrandUV</code>)."
+    rule: "<b>Chin length check and non-destructive shape fix (<code>adjustment-methods.md</code> Elyse method / <code>lida_face_ratio.py</code>):</b> From the front, measure the ratio of the chin height H to the width W between the mouth center line and the cheek intersections with <code>lida_face_ratio.py</code>; from the side, check the depth difference between the mouth and the chin tip. If a fix is needed, on an undoable copy <b>① cluster nearby split vertices such as UV seams (about 0.1 mm) and move them together (no seam cracks), ② move only the chin area with a quintic smoothstep (C²) and a bell-shaped left-right falloff that returns smoothly to 0 toward the mouth, cheeks and neck, ③ prevent steps and lost roundness with local Taubin smoothing and a symmetric average, ④ apply the same offset to the mesh, Basis and every expression key</b>, and recheck until neck rotation shows zero intersections with collars and decorations.<br><b>Required 4-layer 3D eyeball modeling, 3D lash ribbon rebuild &amp; <code>eye-audit</code> (<code>eye-modeling.md</code> / <code>model-tools.md</code>):</b> <b>4-layer 3D eyeball modeling (sclera, iris, pupil, corneal highlight + orbit wall) AND separating lashes from the face / rebuilding independent symmetric 3D lash ribbons are completed together here in 4-2 before the 4-3 retexture</b> (<b>Step 8-1</b> focuses on blink/smile lid follow-through and 1:1 macro bleed/white-fringe tuning). ① Keep <b>zero eyeball over-recession, zero front occlusion from leftover original eye meshes (eye floor, iris rim, old thick lashes) and zero inverted normals</b> (remove all original eye scraps completely; shallow dish or true sphere with outward normals). ② <b>Lock eyelashes when cutting eye openings</b> and rebuild clean independent 3D lash ribbons with <b>outward front-facing normals (0 inverted in single-sided backface culling, zero melting or face sticking)</b>. ③ Prevent <b>blackened L4 highlights in GLB</b>: always use <b><code>Principled BSDF</code></b> (never <code>Mix Shader(Transparent+Emission)</code>, which exports black in glTF/GLB) with <code>Base Color=white</code>, <code>Alpha</code> connected, <code>BLENDED</code> transparency, <code>Emission</code>, placed in front of the L3 shadow layer, and L2 cornea/glass <code>Metallic=0</code>. Always verify with <code>lida_model_tools.py eye-audit</code> plus GLB preview and front, 45° diagonal and 90° side close-ups.<br><b>Penetration fix in the still T-pose (<code>lida_penetration_check.py</code>):</b> Before rigging and retexturing, list and fix hair penetrating the outfit and body in the still T-pose with <code>lida_penetration_check.py</code> (penetration after adding bones and moving, and fitting accessories, continue in Step 7).<br><b>Modeling specified clothing to fit the skin (optional, <code>part-generation.md</code> Elyse method / diagram <code>cloth-skin-modeling</code>):</b> Only when the checkbox above is on. Use as fits: ① <b>a planar cut from the skin mesh, offset +1 mm outward along the normals</b>, ② <b>band and tube meshes from the center axis CX(z) and 360° ray measurements, with hidden lower faces removed</b>, ③ <b>a BVH outward push with smoothing that protects the needed amount (<code>lida_cloth_fit.py push-out</code>), surface fitting with a ray grid (<code>lida_cloth_fit.py conform</code>) and a gap check (<code>inspect</code>)</b>.<br><b>Splitting and bending hair strands (optional, Kanzashi / <code>hair-workflow.md</code>):</b> Only when the Kanzashi checkbox is on. Because it cuts the mesh at strand borders, do it <b>before rigging (Step 5), expression keys (Step 8) and retexturing (4-3)</b>, including bending wires to clear the shoulders, face and collar (work on a copy, confirm before committing or redoing, protect <code>LW_StrandUV</code>)."
   },
   "4-3": {
     short: "Base retexture (pre-rig)",
@@ -3321,6 +3327,7 @@ const STEPS = [
       "正面・横・斜めから見て頭身・顎の長さ（H/W比・横顔前後差）・顔輪郭が原画に近いか確認し、必要時は形状補正した",
       "4層立体眼球（白目・虹彩・瞳孔・角膜ハイライト＋眼窩内壁）の過陥没・法線反転0と L4ハイライト黒化防止（Alpha接続・BLENDED・Emission/Unlit・L3影より手前・L2 Metallic=0）を lida_model_tools.py eye-audit＋正面/斜め45°/横90°近接アップで確認した",
       "開口くり抜き時に睫毛をロックし、4-2で顔から独立した対称立体リボン睫毛へ再構築した（溶け・顔癒着0／Step 8-1はまぶた追従と1:1マクロ滲み・白縁0調整に専念）",
+      "元の目の床面・虹彩縁・旧太睫毛を切り残し0で完全除去し、新睫毛の法線裏返り0（片面描画確認）とL4ハイライトのPrincipled BSDF透過発光（Mix ShaderによるGLB黒化禁止）を lida_model_tools.py eye-audit ＋ GLB 実表示で確認した",
       "静止時（Tポーズ）の貫通補正と、（任意選択時のみ）指定箇所の服モデリング＆肌沿わせ・Kanzashi 毛束分けを行った",
       "髪・顔・目・上半身・下半身（必要時は腕・服・足・靴分割可）のベース再テクスチャと、パック済みテクスチャ先祖返り防止・極小UV三角形の滲み0を確認した"
     ]
@@ -3432,13 +3439,14 @@ const STEPS = [
     desc: "使いたい形式（VRM・Unity・UE・Blender）を選んで書き出し、各角度の画像と動きで最終チェックします。",
     cta: "🚀 最終出力・検品を依頼する",
     placeholder: "例：選んだ出力先向けに最終書き出しをして、正面・横・斜めと動かした動画で確認させてください。",
-    rule: "<b>重要:</b> 機械検査（CLI=0）だけで完成にせず、同じ保存版の正面・横・斜め・動作動画と未確認範囲（unverified）を添えて完了とします。あわせて実ブラウザ WebGL 3D ビューワー（<code>🧊 3Dビュー</code>）で <code>.glb</code>/<code>.vrm</code> を読み込み、視線追従（<code>👁 視線をカメラへ</code>）・表情・透過が破綻しないことを確認します。",
-    refs: ["visual-handoff.md", "automated-checks.md", "secondary-motion.md", "mechanical-visual-review.md"],
-    tools: ["lida_vrm_check.py", "lida_rigid_group_check.py", "lida_spring_build.py", "lida_spring_check.py", "lida_evidence_manifest.py", "lida_reference_check.py"],
+    rule: "<b>重要:</b> 機械検査（CLI=0）だけで完成にせず、同じ保存版の正面・横・斜め・動作動画と未確認範囲（unverified）を添えて完了とします。あわせて実ブラウザ WebGL 3D ビューワー（<code>🧊 3Dビュー</code>）で <code>.glb</code>/<code>.vrm</code> を読み込み、視線追従（<code>👁 視線をカメラへ</code>）・表情・透過が破綻しないことを確認します。<br><b>完全保護付きパーツ・ポリゴン数最適化（<code>lida_model_tools.py poly-optimize</code> / <code>model-tools.md</code>）:</b> <code>lida_vrm_check.py</code> で三角形・材質数を計測し、予算超過時（VRChat PC 70,000 / Quest 15,000〜20,000 等）は <code>lida_model_tools.py poly-optimize</code> で<b>顔・手・全シェイプキー付きメッシュ・Kanzashi <code>LW_StrandUV</code> 髪を絶対保護</b>したまま、体・服・飾り等の非保護メッシュのみ UV/シーム保持で段階最適化＆未使用材質スロット整理を行い、Before/After 比較と <code>lida_vrm_check.py</code> で確認します。",
+    refs: ["visual-handoff.md", "model-tools.md", "automated-checks.md", "secondary-motion.md", "mechanical-visual-review.md"],
+    tools: ["lida_vrm_check.py", "lida_model_tools.py poly-optimize", "lida_rigid_group_check.py", "lida_spring_build.py", "lida_spring_check.py", "lida_evidence_manifest.py", "lida_reference_check.py"],
     defaultMode: "blender_only",
     defaultPart: "全身（衣装付きの体＋頭＋飾り）",
     checks: [
       "選んだ形式（VRM・FBX等）で正しく書き出せて、見た目や視線が崩れていないか確認した",
+      "品質目標（VRChat PC 70,000 / Quest 20,000 等）のポリゴン・材質予算を lida_vrm_check.py で計測し、超過時は lida_model_tools.py poly-optimize で顔・手・シェイプキーを完全保護したまま非破壊最適化＋Before/After確認を行った",
       "実ブラウザWebGL 3Dビューワーで .glb/.vrm の視線追従（👁 視線をカメラへ）・表情・透過が崩れないか確認した",
       "髪やスカートの揺れ方と、硬い飾りが変に曲がらないかを確認した",
       "正面・横・斜めの画像と動かした動画で最終的な仕上がりをチェックした",
@@ -3471,10 +3479,10 @@ const STEP4_SUBS = [
     cta: "🚀 4-2 形状・眼球・服モデリングを依頼する",
     placeholder: "例：顎の H/W 比の非破壊補正、4層立体眼球と独立立体リボン睫毛の構築＆eye-audit監査、静止時（Tポーズ）の貫通補正、任意ONの服肌沿わせや Kanzashi 毛束調整を進めてください",
     defaultMode: "blender_only",
-    rule: "<b>顎の長さ検品＆非破壊形状補正（<code>adjustment-methods.md</code> エリース方式 / <code>lida_face_ratio.py</code>）:</b> 正面は口中心線〜頬交点幅 W と顎高 H の比（H/W）を <code>lida_face_ratio.py</code> で測り、横顔は口と顎先の前後差を確認します。補正が必要な場合は、戻せる複製上で<b>①UVシーム等の近接分割頂点をクラスタ化（約0.1mm）して同じ変位を適用（シーム割れ防止）、②五次スムースステップ（C²）＋左右ベル型減衰で顎周囲だけ動かし口・頬・首へ滑らかに0へ戻す、③局所 Taubin 平滑化＋対称平均で段差・丸み崩れを防止、④本体・Basis・全表情キーへ同一変位を同期</b>し、首回転と襟/装飾との交差 0 まで再検品します。<br><b>4 層立体眼球のモデリング＋睫毛の分離・対称立体リボン再構築＆ <code>eye-audit</code>（必須・<code>eye-modeling.md</code> / <code>model-tools.md</code>）:</b> <b>4層立体眼球（白目・虹彩・瞳孔・角膜ハイライト＋眼窩内壁）と、睫毛の顔からの分離・独立対称立体リボン再構築は 4-2 の必須工程として一緒に完了</b>させます（<b>Step 8-1</b> は閉眼・笑顔時のまぶた追従と 1:1 マクロ滲み・白縁 0 調整に専念）。① <b>眼球の過陥没・法線反転 0</b>（元表面から過度に奥へ引っ込めず、浅いくぼみまたは真球・外向き法線を保持）。② <b>開口くり抜き時の睫毛ロック＆独立立体リボン再構築</b>（溶け・顔癒着 0）。③ <b>L4 ハイライト黒化防止</b>（<code>Alpha</code> 接続・<code>BLENDED</code> 透過・<code>Emission</code>/Unlit 発光・L3 影層より手前配置・L2 ガラス <code>Metallic=0</code>）。必ず <code>lida_model_tools.py eye-audit</code> ＋正面・斜め45°・横90°近接アップで監査してから 4-3 再テクスチャへ進みます。<br><b>静止時（Tポーズ）の髪・服の貫通補正（<code>lida_penetration_check.py</code>）:</b> リグ前・再テクスチャ前の T ポーズ静止状態で髪と衣装・素体の貫通を <code>lida_penetration_check.py</code> で一覧化・補正します（骨を入れて動かした後の貫通補正と飾り合わせは Step 7 へ引き継ぎます）。<br><b>指定箇所の服モデリング＆肌沿わせ（任意・<code>part-generation.md</code> エリース方式 / 図解 <code>cloth-skin-modeling</code>）:</b> 上のチェックが ON の場合のみ実施。①<b>肌メッシュからの平面切断＋法線外向き +1mm 切り出し</b>、②<b>中心軸 CX(z) と 360° 光線計測による帯・筒メッシュ生成＋隠れた下層面切除</b>、③<b>必要量保護平滑化付き BVH 外向き押し出し（<code>lida_cloth_fit.py push-out</code>）＋格子光線の曲面沿わせ（<code>lida_cloth_fit.py conform</code>）＋すき間検査（<code>inspect</code>）</b>を使い分けます。<br><b>髪の毛束分け・曲げ調整（任意・Kanzashi / <code>hair-workflow.md</code>）:</b> Kanzashi チェックが ON の場合のみ実施。毛束境界でメッシュを切るため、<b>リグ（Step 5）・表情キー（Step 8）・再テクスチャ（4-3）の前</b>に行い、ワイヤー曲げによる肩・顔・襟との干渉回避まで済ませます（写しで作業し、確定ややり直しは事前確認、<code>LW_StrandUV</code> 保護）。",
+    rule: "<b>顎の長さ検品＆非破壊形状補正（<code>adjustment-methods.md</code> エリース方式 / <code>lida_face_ratio.py</code>）:</b> 正面は口中心線〜頬交点幅 W と顎高 H の比（H/W）を <code>lida_face_ratio.py</code> で測り、横顔は口と顎先の前後差を確認します。補正が必要な場合は、戻せる複製上で<b>①UVシーム等の近接分割頂点をクラスタ化（約0.1mm）して同じ変位を適用（シーム割れ防止）、②五次スムースステップ（C²）＋左右ベル型減衰で顎周囲だけ動かし口・頬・首へ滑らかに0へ戻す、③局所 Taubin 平滑化＋対称平均で段差・丸み崩れを防止、④本体・Basis・全表情キーへ同一変位を同期</b>し、首回転と襟/装飾との交差 0 まで再検品します。<br><b>4 層立体眼球のモデリング＋睫毛の分離・対称立体リボン再構築＆ <code>eye-audit</code>（必須・<code>eye-modeling.md</code> / <code>model-tools.md</code>）:</b> <b>4層立体眼球（白目・虹彩・瞳孔・角膜ハイライト＋眼窩内壁）と、睫毛の顔からの分離・独立対称立体リボン再構築は 4-2 の必須工程として一緒に完了</b>させます（<b>Step 8-1</b> は閉眼・笑顔時のまぶた追従と 1:1 マクロ滲み・白縁 0 調整に専念）。① <b>元の目メッシュ（白目床・虹彩縁・旧太睫毛）を切り残し0で完全除去し、顔メッシュによる眼球前面遮蔽0・過陥没0・法線反転0</b>を保持。② <b>開口くり抜き時の睫毛ロック＆独立立体リボン再構築</b>を行い、<b>新睫毛の外向き法線（裏返り0・片面描画確認）</b>と溶け・顔癒着0を徹底。③ <b>L4 ハイライトの GLB 黒化防止</b>のため、<code>Mix Shader(Transparent+Emission)</code> は GLB で黒化するため禁止とし、必ず <b><code>Principled BSDF</code></b>（<code>Base Color=白</code>・<code>Alpha</code>接続・<code>BLENDED</code>透過・<code>Emission</code>発光・L3影層より手前配置・L2ガラス<code>Metallic=0</code>）を使用。必ず <code>lida_model_tools.py eye-audit</code> ＋ GLB 実表示・正面/斜め45°/横90°近接アップで監査してから 4-3 再テクスチャへ進みます。<br><b>静止時（Tポーズ）の髪・服の貫通補正（<code>lida_penetration_check.py</code>）:</b> リグ前・再テクスチャ前の T ポーズ静止状態で髪と衣装・素体の貫通を <code>lida_penetration_check.py</code> で一覧化・補正します（骨を入れて動かした後の貫通補正と飾り合わせは Step 7 へ引き継ぎます）。<br><b>指定箇所の服モデリング＆肌沿わせ（任意・<code>part-generation.md</code> エリース方式 / 図解 <code>cloth-skin-modeling</code>）:</b> 上のチェックが ON の場合のみ実施。①<b>肌メッシュからの平面切断＋法線外向き +1mm 切り出し</b>、②<b>中心軸 CX(z) と 360° 光線計測による帯・筒メッシュ生成＋隠れた下層面切除</b>、③<b>必要量保護平滑化付き BVH 外向き押し出し（<code>lida_cloth_fit.py push-out</code>）＋格子光線の曲面沿わせ（<code>lida_cloth_fit.py conform</code>）＋すき間検査（<code>inspect</code>）</b>を使い分けます。<br><b>髪の毛束分け・曲げ調整（任意・Kanzashi / <code>hair-workflow.md</code>）:</b> Kanzashi チェックが ON の場合のみ実施。毛束境界でメッシュを切るため、<b>リグ（Step 5）・表情キー（Step 8）・再テクスチャ（4-3）の前</b>に行い、ワイヤー曲げによる肩・顔・襟との干渉回避まで済ませます（写しで作業し、確定ややり直しは事前確認、<code>LW_StrandUV</code> 保護）。",
     refs: ["adjustment-methods.md", "eye-modeling.md", "model-tools.md", "part-generation.md", "hair-workflow.md", "ai-instructions.md"],
     tools: ["lida_face_ratio.py", "lida_model_tools.py eye-audit", "lida_cloth_fit.py", "lida_penetration_check.py", "lida_model_audit.py"],
-    checkIndices: [3, 4, 5, 6]
+    checkIndices: [3, 4, 5, 6, 7]
   },
   {
     id: "4-3",
@@ -3488,7 +3496,7 @@ const STEP4_SUBS = [
     rule: "<b>重複防止ルール（再テクスチャ専用工程）:</b> 4-3 は再テクスチャ専用です。4 層立体眼球の構築や顎・服のモデリングは <b>4-2 で完了している前提</b>とし、4-3 では形状モデリングや眼球再構築を重複実行せず、テクスチャ貼り替えのみを行います（眼球や形状が未構築のまま 4-3 へ入った場合は、重複実行せず先に 4-2 側で完了させてください）。<br><b>リグ前のベース再テクスチャ（<code>tripo-retexture.md</code> / <code>lida_retexture_kit.py</code>）:</b> 4-1 組み立て・4-2 形状補正と Kanzashi が固まったこの段階で、<b>髪・顔（頭）・目・上半身・下半身</b>のベース再テクスチャを先に行います。<br><b>パック済みテクスチャ先祖返り防止＆極小UV三角形監査（<code>texture-touchup.md</code>）:</b> Blender パック済み画像の差し替え時は旧バッファ残存による先祖返りを防ぐため、必ず<b>新規保存→再読込→再パック後の実画素照合</b>を行い、極小UV三角形の滲み・白フリンジ0を確認します。<br><b>部位分割（任意オプション ON 時）:</b> 解像度確保や色滲み防止・靴の細部表現が必要なら <b>腕・服・足（脚）・靴を分けて個別に貼る</b>ことも可能です。Kanzashi で毛束 UV（<code>LW_StrandUV</code>）を作った髪は Smart UV をやり直さず維持します。骨格や表情で形が変わった部分だけ後の Step 9 で必要な部位を再貼り替えします。",
     refs: ["tripo-retexture.md", "texture-touchup.md", "hair-workflow.md"],
     tools: ["lida_retexture_kit.py"],
-    checkIndices: [7]
+    checkIndices: [8]
   }
 ];
 
@@ -3569,7 +3577,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.3.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -3606,7 +3614,7 @@ const QUALITY_PROFILES = {
         7: "服や髪に隠れて見えない体の面は消して、面の数を減らす",
         8: "表情キーは基本の母音・瞬き・基本感情に絞る（ARKit 52 は面とデータが増える）",
         9: "材質は 2 つ以内にまとめ（画像を 1 枚のアトラスへ）、画像は 1K にする",
-        10: "顔・手の形を残して面を減らし、上限に収める。書き出した VRM を lida_vrm_check.py（--max-texture 1024）で数え、三角形・材質・骨・画像の大きさを報告する"
+        10: "予算（Quest 15,000〜20,000）超過時は lida_model_tools.py poly-optimize で顔・手・シェイプキー・Kanzashi 髪を完全保護したまま非保護パーツ（体・服・飾り等）から非破壊でポリゴン／未使用材質スロットを最適化し、Before/After 比較と lida_vrm_check.py（--max-texture 1024）で予算達成を確認する"
       }
     },
     en: {
@@ -3618,7 +3626,7 @@ const QUALITY_PROFILES = {
         7: "Delete body faces hidden under clothes and hair to cut the face count",
         8: "Keep expression keys to the basic vowels, blinks and basic emotions (ARKit 52 adds faces and data)",
         9: "Merge into at most 2 materials (one atlas image) and use 1K images",
-        10: "Reduce faces while keeping the face and hands, to fit the budget. Count the exported VRM with lida_vrm_check.py (--max-texture 1024) and report triangles, materials, bones and image sizes"
+        10: "When over the Quest budget (15,000-20,000 tris), run lida_model_tools.py poly-optimize non-destructively to optimize polygons and unused material slots on unprotected parts (body/outfit/accessories) while keeping face, hands, shape keys and Kanzashi hair 100% protected, then confirm budget compliance with Before/After views and lida_vrm_check.py (--max-texture 1024)"
       }
     }
   },
@@ -3630,7 +3638,7 @@ const QUALITY_PROFILES = {
       basis: "VRChat の PC 向けランク Good",
       steps: {
         9: "画像は 2K、材質は 8 つ以内を目安にする",
-        10: "書き出した VRM を lida_vrm_check.py（--max-texture 2048）で数え、三角形・材質・骨・画像の大きさを報告する"
+        10: "予算（VRChat PC 70,000 以下）超過時は lida_model_tools.py poly-optimize で顔・手・シェイプキー・Kanzashi 髪を完全保護したまま非保護パーツ（体・服・飾り等）から非破壊でポリゴン／未使用材質スロットを最適化し、Before/After 比較と lida_vrm_check.py（--max-texture 2048）で予算達成を確認する"
       }
     },
     en: {
@@ -3638,7 +3646,7 @@ const QUALITY_PROFILES = {
       basis: "VRChat PC rank Good",
       steps: {
         9: "Use 2K images and aim for at most 8 materials",
-        10: "Count the exported VRM with lida_vrm_check.py (--max-texture 2048) and report triangles, materials, bones and image sizes"
+        10: "When over the VRChat PC budget (70,000 tris or less), run lida_model_tools.py poly-optimize non-destructively to optimize polygons and unused material slots on unprotected parts (body/outfit/accessories) while keeping face, hands, shape keys and Kanzashi hair 100% protected, then confirm budget compliance with Before/After views and lida_vrm_check.py (--max-texture 2048)"
       }
     }
   },
@@ -3654,7 +3662,7 @@ const QUALITY_PROFILES = {
         6: "手を甲・手のひら・横の寄りで、開き → 握りまで確認する（爪を作る場合は爪も寄りで確認する）",
         8: "表情は顔の寄りで、正面・斜め・横と途中の値（25・50・75%）も確認する",
         9: "顔・目・髪は 4K を保ち、アップで画像の粗さや継ぎ目が見えないか確認する",
-        10: "書き出した VRM を lida_vrm_check.py（--max-texture 4096）で数えて報告する。三角形が 70,000 を超えたら、VRChat の PC では Very Poor になると伝える"
+        10: "書き出した VRM を lida_vrm_check.py（--max-texture 4096）で数えて報告する。三角形が 70,000 を超えたら VRChat の PC では Very Poor になると伝え、希望時は lida_model_tools.py poly-optimize で顔・手・シェイプキー・Kanzashi 髪を完全保護したまま非保護パーツのみ任意最適化＋Before/After 比較できることを案内する"
       }
     },
     en: {
@@ -3666,7 +3674,7 @@ const QUALITY_PROFILES = {
         6: "Check the hands in close-ups (back, palm, side) from open to a fist (if nails are modeled, check them close up too)",
         8: "Check expressions in face close-ups from the front, at an angle and from the side, including in-between values (25, 50, 75%)",
         9: "Keep the face, eyes and hair at 4K and check close-ups for blurry images or visible seams",
-        10: "Count the exported VRM with lida_vrm_check.py (--max-texture 4096) and report it. If triangles exceed 70,000, say it becomes Very Poor on VRChat PC"
+        10: "Count the exported VRM with lida_vrm_check.py (--max-texture 4096) and report it. If triangles exceed 70,000, say it becomes Very Poor on VRChat PC and offer optional non-destructive optimization via lida_model_tools.py poly-optimize (keeping face, hands, shape keys and Kanzashi hair 100% protected) with Before/After checks"
       }
     }
   }
@@ -3764,6 +3772,7 @@ let lastServerSavedAt = 0;
 let lastSeenProjectUpdatedAt = 0;
 let latestCredits = { balance: null, mcp_balance: null, rates: {} };
 let lastConnData = null;
+let loadedModelTris = null;
 let prevReqStatus = new Map();
 let pendingFirstSeen = new Map();
 let mainTab = "workflow";
@@ -4441,6 +4450,7 @@ function renderOutputBox() {
       state.outputs = checked.length ? checked : ["VRM 1.0"];
       saveLocal();
       renderOutputBox();
+      renderQualityBox(state.activeStep, null);
       updateTripoUI();
     };
   });
@@ -4791,31 +4801,74 @@ function renderOptionToggles(stepId, subId) {
   });
 }
 
+/** Warnings when the quality goal conflicts with platform/expression/loaded model (array). */
+function qualityWarnings(p, lang) {
+  const warns = [];
+  const outs = Array.isArray(state.outputs) ? state.outputs : [];
+  const hasVrm = outs.some(o => String(o).includes("VRM"));
+  const hasUe = outs.some(o => String(o).includes("Unreal"));
+  if (p.id === "light" && step8RequiresExtension()) {
+    warns.push(lang === "en"
+      ? "Lightweight first with ARKit 52 or a facial rig adds many keys and bones; it may not fit the budget. Lower the expression level or pick another quality goal."
+      : "軽量優先で ARKit 52種・フェイシャルリグを使うと、キーと骨が増えて予算に収まらないことがあります。表情レベルを下げるか、品質目標を変えてください。");
+  }
+  if (p.id === "high" && hasVrm) {
+    warns.push(lang === "en"
+      ? "High quality (4K / >70,000 tris) with VRM output may become Very Poor on VRChat PC. Use Step 10 poly-optimize (face, hands & shape keys protected) when needed."
+      : "高品質（4K・70,000面超可）で VRM 出力を行うと VRChat PC 等で Very Poor になる場合があります。必要時は Step 10 の poly-optimize（顔・手・シェイプキー完全保護）で最適化してください。");
+  }
+  if (p.id === "light" && hasUe) {
+    warns.push(lang === "en"
+      ? "Lightweight first (Quest 15,000-20,000 tris / 1K) is selected with Unreal Engine export. Consider Practical standard or High quality if high-detail UE visuals are intended."
+      : "軽量優先（Quest 15,000〜20,000面・1K）と Unreal Engine 向け出力の組み合わせです。UE 向け高品質表示が目的なら「実用標準」または「高品質」を検討してください。");
+  }
+  const limitTris = (p.budget && (p.budget.trisMax || p.budget.tris)) || 0;
+  if (loadedModelTris != null && limitTris > 0 && loadedModelTris > limitTris) {
+    warns.push(lang === "en"
+      ? `Over platform limit (${loadedModelTris.toLocaleString()} tris > limit ${limitTris.toLocaleString()} tris — optimize with Step 10 poly-optimize)`
+      : `プラットフォーム上限超過（${loadedModelTris.toLocaleString()}面 > 上限${limitTris.toLocaleString()}面 — Step 10 の poly-optimize で最適化推奨）`);
+  }
+  return warns;
+}
+
 /** Warning when the quality goal fights another setting ("" when none). */
 function qualityConflict(p, lang) {
-  if (p.id === "light" && step8RequiresExtension()) {
-    return lang === "en"
-      ? "Lightweight first with ARKit 52 or a facial rig adds many keys and bones; it may not fit the budget. Lower the expression level or pick another quality goal."
-      : "軽量優先で ARKit 52種・フェイシャルリグを使うと、キーと骨が増えて予算に収まらないことがあります。表情レベルを下げるか、品質目標を変えてください。";
+  return qualityWarnings(p, lang).join(" / ");
+}
+
+function updateViewerBudgetBadge() {
+  const el = document.getElementById("hudBudgetWarn");
+  if (!el) return;
+  const p = getQualityProfile(state.quality);
+  const limitTris = (p.budget && (p.budget.trisMax || p.budget.tris)) || 0;
+  if (loadedModelTris != null && limitTris > 0 && loadedModelTris > limitTris) {
+    const lang = LANG === "en" ? "en" : "ja";
+    el.textContent = lang === "en"
+      ? `⚠ Over platform limit (${loadedModelTris.toLocaleString()} tris > limit ${limitTris.toLocaleString()} tris — optimize with Step 10 poly-optimize)`
+      : `⚠ プラットフォーム上限超過（${loadedModelTris.toLocaleString()}面 > 上限${limitTris.toLocaleString()}面 — Step 10 の poly-optimize で最適化推奨）`;
+    el.hidden = false;
+  } else {
+    el.textContent = "";
+    el.hidden = true;
   }
-  return "";
 }
 
 function renderQualityBox(stepId, subId) {
+  updateViewerBudgetBadge();
   const box = document.getElementById("qualityBox");
   if (!box) return;
   const p = getQualityProfile(state.quality);
   const lang = LANG === "en" ? "en" : "ja";
   const t = lang === "en" ? p.en : p.ja;
   const note = qualityStepNote(p, stepId, subId, lang);
-  const warn = qualityConflict(p, lang);
+  const warns = qualityWarnings(p, lang);
   const head = lang === "en" ? "Quality goal" : "品質目標";
   const stepHead = lang === "en" ? "This step" : "この工程";
   box.innerHTML =
     `<div><span class="qName">◈ ${esc(head)}: ${esc(t.name)}</span> — ${esc(qualityBudgetText(p, lang))}</div>` +
     `<div class="qBasis">${esc(t.basis)}</div>` +
     (note ? `<div class="qStep">▸ ${esc(stepHead)}: ${esc(note)}</div>` : "") +
-    (warn ? `<div class="qWarn">⚠ ${esc(warn)}</div>` : "");
+    warns.map(w => `<div class="qWarn">⚠ ${esc(w)}</div>`).join("");
 }
 
 function renderActiveStep() {
@@ -8646,6 +8699,7 @@ function createViewer3D() {
     setCamPreset("front");
 
     emptyEl.style.display = "none";
+    loadedModelTris = totalTris;
     statsEl.textContent = `${label} ｜ 頂点 ${totalVerts.toLocaleString()} / 面 ${totalTris.toLocaleString()}${isVrm0 ? " (VRM0)" : ""}`;
     statsEl.classList.add("show");
     {
@@ -8657,6 +8711,8 @@ function createViewer3D() {
       const hn = document.getElementById("hudName");
       if (hn) hn.hidden = false;
     }
+    updateViewerBudgetBadge();
+    renderQualityBox(state.activeStep, state.activeStep === 4 ? getActiveStep4Sub().id : null);
     if (!silent) toast(`3Dモデルを読み込みました: ${label}`);
     dirty = true;
   }
