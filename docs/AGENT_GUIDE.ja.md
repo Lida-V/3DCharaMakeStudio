@@ -41,7 +41,7 @@
 
 利用者は「アプリのボタンを押すだけで、いま開いているエージェントのセッション内で依頼が進む」ことを想定しています。ブリッジが新しいエージェントを自動起動することはありません。
 
-1. 利用者から「3Dキャラメイクスタジオを待ち受けて」と依頼されたら、未処理の依頼を片づけたうえで、セッションの裏で待ち受けを起動します。
+1. 利用者から「3Dキャラメイクスタジオを待ち受けて」（英語表示のアプリでは "Listen for 3D Chara Make Studio requests"）と依頼されたら、未処理の依頼を片づけたうえで、セッションの裏で待ち受けを起動します。
 
    ```sh
    python "<アプリのフォルダ>/bridge/chara_bridge.py" wait
@@ -50,7 +50,7 @@
    - 依頼が届くまで待機し、届いたら一覧を出力して終了します。バックグラウンド終了通知があるエージェントはそれで起床します。
    - 通知が無いエージェントは、`wait --timeout 50` または MCP の `wait_for_request` を作業の区切りごとに呼びます。
 2. 起動直後・待ち受け開始直後（および `wait_for_request` / `chara_bridge.py wait` の応答に `tripo_check_needed: true` が含まれたとき）は、TripoMCP（3D 用）および Tripo InfHeartOS（画像用：`chara_bridge.py infheart get_infheartos_capabilities`）の**クレジットを消費しない軽量な読み取りツール**で接続と残高を確認し、`report_connection_status`（`tripo_state`: `ready` / `error`, `tripo_note`, `agent_name`, `credits`）でアプリへ自動報告します。
-3. 依頼を受け取ったら、`report_progress` でこまめに状況を返します。
+3. 依頼を受け取ったら、`report_progress` でこまめに状況を返します。依頼の `lang` が `en`（英語表示のアプリ）のときは、`agent_policies.language_rule` に従い、進捗・確認の質問・結果の名前・最終報告を英語で書きます（依頼の工程ルールは日本語のまま届きます）。
 4. **【重要】待ち受けを切らさない**: `complete_request` / `fail_request` / 取り消し確認・会話の区切りごとに、**必ず `python "<アプリのフォルダ>/bridge/chara_bridge.py" wait` をバックグラウンドで再起動して待ち受けを切らさない**こと（利用者が停止を指示するまで）。待ち受けプロセスが止まるとアプリ側の接続ステータスに「`○ 待ち受け停止`」と表示され、次の依頼が「待機中（`pending`）」のまま止まってしまいます。
 
 > **補足（自動永続化）**: アプリの作業状態（キャラ名・工程・チェックリスト・8項目診断・参照素材等）は、ブリッジ経由で `GET/POST /api/project` によりサーバー側へ自動保存されるため、ブラウザをリロードしても状態が保持されます。

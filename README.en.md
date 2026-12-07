@@ -7,7 +7,7 @@
 An app that guides 3D character production through **10 steps**, from settling the character design to the final inspection.
 Based on the production procedures of [3DCharaMakeSkills-Lida](https://github.com/Lida-V/3DCharaMakeSkills-Lida), it sends each step to an AI agent (Claude Code, Codex, and others) and drives work in **Tripo InfHeartOS (images), TripoMCP (3D), and Blender**.
 
-> The app's screens and the agent guide are in Japanese.
+> The app's screens are in English and Japanese: switch with the 🌐 button at the top (or open the app with `?lang=en`). English is chosen automatically when the browser is not set to Japanese. The agent guide and the step rules sent to the agent stay in Japanese; requests from the English screens ask the agent to answer in English.
 
 ## How-to video (about 1 minute, Japanese narration)
 
@@ -32,7 +32,7 @@ Starting the app, the 10 steps and sending requests to an agent, hair fixes with
 
 1. Double-click `3DCharaMakeStudio.html` to open it in a browser.
 2. Enter the character name, motion level, and quality at the top, then go through Steps 1–10.
-3. Press "📋 依頼文をコピー" (copy request text) and paste it into your agent.
+3. Press "📋 Copy" (copy the request text) and paste it into your agent.
 
 ### Option 2: connect an agent with the local bridge (recommended)
 
@@ -56,7 +56,7 @@ Starting the app, the 10 steps and sending requests to an agent, hair fixes with
    }
    ```
 
-3. Tell your agent once: "**3Dキャラメイクスタジオを待ち受けて**" (wait for requests from 3D Chara Make Studio). After that, press the "🚀 この工程をエージェントへ依頼する" button in the app to proceed.
+3. Tell your agent once: "**Listen for 3D Chara Make Studio requests**" (or in Japanese, "3Dキャラメイクスタジオを待ち受けて"). After that, press the "🚀 Send this step to the agent" button in the app to proceed.
 
 Agents without MCP can use the same features with `python bridge/chara_bridge.py wait` and `python bridge/chara_bridge.py tool <tool name> <JSON | @file>`. For details, see the [agent guide](docs/AGENT_GUIDE.ja.md) (Japanese).
 

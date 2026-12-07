@@ -155,6 +155,7 @@ header{
 .hdrStatus{display:flex;gap:5px;align-items:center;margin-left:auto;flex:none}
 header input[type=text]{width:116px;padding:4px 7px;font-size:12px}
 header select{padding:4px 6px;font-size:12px;max-width:136px}
+html[lang="en"] header select{max-width:168px}
 header button{padding:4px 8px;font-size:12px;white-space:nowrap}
 .ctaPill{
   display:inline-flex;align-items:center;gap:4px;
@@ -1580,6 +1581,7 @@ footer a:hover{text-decoration:underline}
     <div class="group">
       <button id="saveBtn">💾 保存</button>
       <button id="loadBtn">📂 開く</button>
+      <button id="langBtn" type="button" class="ghost" data-noi18n>🌐 English</button>
       <input id="loadFile" type="file" accept=".json" hidden>
     </div>
 
@@ -2165,6 +2167,1055 @@ footer a:hover{text-decoration:underline}
 
 <div id="toast"></div>
 
+<script id="i18n">
+"use strict";
+const STEP_EN = {
+  1: {
+    short: "Character design",
+    title: "Step 1: Decide the character design",
+    desc: "Note the mood, hairstyle, outfit and colors and have design ideas made, or drop in an illustration you already have, and pick the one to use.",
+    cta: "🚀 Request design ideas",
+    placeholder: "e.g. A girl from a Japanese-style fantasy. Long silver hair with a red ribbon, a white and indigo China-wafuku outfit, bright eyes.",
+    rule: "<b>Settling the design:</b> This step makes <b>concept illustrations</b> that fix the character's mood and direction (default: <b>Tripo InfHeartOS</b> / Midjourney with <code>--ar 16:9 --niji 8</code>, which you can edit or clear; a GPT-Image 2.6 API key or an external MCP can also be chosen). When you like one, use \"+ Save to references\" or drop your own picture, then move on to Step 2.",
+    checks: [
+      "Decided the image of the hairstyle, outfit, colors and mood",
+      "Made concept illustrations (or added your own picture) and chose the one to use",
+      "Decided what must not change (hair color, silhouette, important accessories, etc.)"
+    ]
+  },
+  2: {
+    short: "Plan & quality goals",
+    title: "Step 2: Set the production plan and quality goals",
+    desc: "Sort out how much the character will move and where it must look best, and decide how the whole job will proceed.",
+    cta: "🚀 Request a production plan",
+    placeholder: "e.g. Keep the original colors and the bangs' silhouette. Put the cuteness of the face and ease of movement first.",
+    rule: "<b>Important:</b> The 8 diagnostic items (mesh, chin, penetration, material, bones, hands, eyes, expressions) are tracked as \"unchecked / needed / not needed (reason) / on hold (reason) / done\", so the plan does not wait for a separate instruction for every fix.",
+    checks: [
+      "Decided how much it will move (streaming, dance, light motion, still image)",
+      "Decided where it must look best (face, hands, outfit, hair, etc.)",
+      "Said which parts of the original art must not change",
+      "Checked the overall plan and the points to watch (penetration, expressions, hands, etc.)"
+    ]
+  },
+  3: {
+    short: "Turnaround → base 3D",
+    title: "Step 3: Make the turnaround and the base 3D model",
+    desc: "From the chosen concept illustration, make a character design sheet and a full-body turnaround, then build the base 3D from the full body, a head with hair (swapped in, scalp filled) and single accessories. Tripo part splitting and extra parts or a bare body are added only when turned on.",
+    cta: "🚀 Request turnaround → 3D in one go",
+    placeholder: "e.g. Generate the accessories together with the outfit / also add Tripo part splitting and a bare body for outfit swaps",
+    rule: "<b>Default one-go pipeline:</b> Unless told otherwise, images are made with <b>GPT-Image 2.6 (API key)</b>, split into separate views, and sent as <b>Smartmesh P2.0 (T-pose) → Smart UV → 2K texture</b> (about 130 cr per part: Smartmesh 100 + UV 20 + 2K 10).<br><b>Generation flow and image checks (<code>part-generation.md</code>):</b> First make and check a <b>character design sheet</b> from the chosen concept, then work in three lines: ① <b>full body (T-pose turnaround)</b>, ② <b>head with hair (short neck, no outfit) swapped in with the scalp filled</b>, ③ <b>single accessories generated from their own images</b>. (<b>Tripo part splitting is off by default</b> to avoid needless cut faces and hollows when bending; turn it on above, or add a hairless head, a clothed body, a bare body or an accessory sheet only when needed. When used, welding before rigging, overlap margins and a bend-hollow check are required. Backgrounds are a plain light color, never transparent.) Do not add accessories that are not on the design sheet; images that fail the checks are regenerated automatically (up to 2 times), and passing images go to 3D in parallel.<br><b>Parts policy:</b> Aim for high quality: unless told otherwise, generate every part the design needs (you can ask in the memo to generate them together or leave some out; only when the limit or balance runs short, ask the user instead of dropping parts).<br><b>Important:</b> Never feed a whole overview sheet as one head input; always split it into separate views before 3D generation.",
+    checks: [
+      "Made and confirmed a character design sheet from the chosen concept that shows the back, outfit layers and the accessory list",
+      "Gathered the needed source images (full-body turnaround, head with hair, single accessories) and cut them per view",
+      "Built the base 3D with arms spread from the full body, the swapped-in head with hair and single accessories (Tripo part splitting and extra parts only when chosen)",
+      "Prepared the reference images needed for finishing, such as expressions and accessories"
+    ]
+  },
+  4: {
+    short: "Check 3D, chin/hair, retexture",
+    title: "Step 4: Base 3D, chin, eyes, hair strands and the pre-rig retexture",
+    desc: "Compare the 3D model from the front, side and at an angle; check and fix the head-to-body ratio, chin length (H/W ratio, profile depth), the neck join, eyes and lashes. Optionally split the hair with Kanzashi, and at this point, before rigging, retexture hair, face, eyes, upper body and lower body (arms, clothes, legs and shoes can be split when needed).",
+    cta: "🚀 Request 3D check and base retexture",
+    placeholder: "e.g. Check the chin length (H/W) and the depth of the eyes, fix the shape if needed, then before rigging retexture hair, face, eyes, upper and lower body (split arms, clothes, legs and shoes if needed)",
+    rule: "<b>Step 4 sub-steps (4-1 / 4-2 / 4-3):</b> The detailed rules are in the selected sub-tab. Work in order: 4-1 assembly and head/neck join → 4-2 chin fix, 4-layer eyeballs, T-pose penetration, optional clothing/hair strands → 4-3 base retexture before rigging.",
+    checks: [
+      "The base 3D model and the high-detail textures look clean",
+      "Checked the swapped head and neck join (slight forward lean, round back of the head → nape hollow → round upper back S-curve, all layers matching) and part overlaps for gaps or steps",
+      "Checked from the front, side and at an angle that the head-to-body ratio, chin length (H/W, profile depth) and face outline are close to the art, and fixed the shape where needed",
+      "If the eyes were flat plates, built 4-layer 3D eyeballs and checked that they look solid",
+      "Checked lashes for sticking and dark smudges (separating and rebuilding them as 3D ribbons is done in Step 8)",
+      "Fixed penetration in the still T-pose, and (only when chosen) modeled the specified clothing to fit the skin and split the hair with Kanzashi",
+      "Retextured hair, face, eyes, upper and lower body (arms, clothes, legs, shoes split when needed), and confirmed packed textures do not revert and tiny UV triangles have zero bleeding"
+    ]
+  },
+  5: {
+    short: "Auto-rig, bones, weights",
+    title: "Step 5: Add bones so it can move, and tidy the joints",
+    desc: "Give the character bones to move with, and make sure arms, legs and shoulders do not collapse or pull oddly when they bend.",
+    cta: "🚀 Request auto-rig and bone fixes",
+    placeholder: "e.g. Add bones so it can move, and check that elbows, knees and shoulders do not collapse unnaturally when bent.",
+    rule: "<b>Important:</b> Before sending, confirm the file is under 150 MB with <b>lida_file_check.py</b>. Receive the auto-rig with <code>lida_rig_return.py</code> and check pose stretching with <code>lida_pose_stretch.py</code>. Elbow and knee helper bones (Copy Rotation 0.5) are not uniform front and back: keep the back of the knee (the inner fold) asymmetric and small so it does not pocket in.<br><b>5-joint bend-hollow check (required, <code>mesh-repair-completion.md</code> / diagram <code>part-seam-weld-audit</code>):</b> Never pass on the T-pose alone. Confirm <b>zero hollows or tears</b> at split borders, collars, sleeves and boot openings in these bend poses: <b>① waist bent forward (about 35° plus a twist), ② shoulders raised with both elbows at 90°, ③ both knees at 90°, ④ ankles flexed (about 30°), ⑤ head tilted (about 25°)</b>.<br><b>Bone axes, grounding and continuous-motion check (<code>mesh-weight.md</code> / <code>tripo-autorig.md</code> / <code>lida_model_tools.py rig-audit</code>):</b> Before making motions, run <code>lida_model_tools.py rig-audit --human-bones ... --symmetry-axis X|Y --objects ...</code> to check the roll tilt of the center chain (hips → chest → neck → head) against the midplane (about <code>10°</code> or less), the mirrored roll symmetry of left/right arm and leg pairs (about <code>10°</code> or less), and that both shoe soles sit on <code>Z=0</code> with <code>ToeBase</code> level and no floor penetration (about <code>15°</code> or less). Fix any offset with zero rest-vertex change rather than hiding it in the motion. <b>Do not pass the rig on still poses alone</b>: on a <code>Z=0</code> floor grid, run continuous motions (walk, squat and stand, torso twist with arm swing, idle) and check <b>foot lock with zero sliding, arms not left in the T-pose while walking or turning, pelvis/chest weight shift and breathing, clavicle (Shoulder) follow-through, varied timing instead of a stiff even pace, and follow-through at the extremities</b>.<br><b>Retopology is normally not needed (<code>mesh-weight.md</code> 3-stage gate):</b> Keep the good source topology from Tripo by default (check only for breakage with <code>lida_model_audit.py</code>) and locally fix only the joint bands that actually break when bent. If a before/after shows a worse silhouette, shading, UV or motion, reject it and restore the original mesh.",
+    checks: [
+      "Confirmed the model for rigging is within the size limit",
+      "Added bones for movement and checked the original look and parts did not break",
+      "Ran lida_model_tools.py rig-audit for center roll twist, left/right roll symmetry (10° or less), soles on Z=0 and ToeBase level with no floor penetration",
+      "Confirmed zero hollows or tears at part borders in the 5 bend poses (waist, shoulders/elbows, knees, ankles, neck)",
+      "Tidied elbows and knees so they do not dent or dig in when bent",
+      "On a Z=0 floor grid, confirmed zero foot sliding or floating and no leftover T-pose in continuous motion (walk, squat, torso twist with arm swing)",
+      "Checked the quality of the motion itself (Hips/Spine/Chest weight shift and breathing, Shoulder clavicle follow, varied timing, follow-through at the extremities)"
+    ]
+  },
+  6: {
+    short: "Hand rig & grip (optional: nails)",
+    title: "Step 6: Make the hands and fingers grip cleanly (optional nails)",
+    desc: "Tidy the joints, rolls and weights of the wrists and all five fingers so they close from an open hand to a fist without anything looking wrong. Only if needed, choose nail modeling or nail design with the checkboxes above.",
+    cta: "🚀 Request hand rig and grip fixes",
+    placeholder: "e.g. Make sure the fingers do not break or overlap when closing from an open hand to a fist (turn on the checkboxes above to add nails).",
+    rule: "<b>Important:</b> When editing the roll of the wrists, thumb and four fingers, point local <b>+Z toward the palm (--z-toward palm)</b> and confirm a positive +X rotation never bends backwards. Also check the <b>thumb floating</b> in a fist (<code>lida_hand_rig.py check</code>: the best-fit <code>thumb.gap_mm</code> and the fixed pose <code>fixed_thumb.gap_mm</code>) and <b>dents or collapse from the thumb base to the palm</b> (<code>collapsed_faces_max</code>, <code>compressed_edges_max</code>). Do not mix old finger bones or old nails into the changed hand, and check with images of open → halfway → fist → back.<br><b>Nail modeling and nail design (optional, <code>hand-shape.md</code>):</b> Neither is required. Only when <b>nail modeling</b> is chosen above, shape and place the nails and weight the nail bed purely to the last finger bone (no sinking in bent or pinching poses). Only when <b>nail design</b> is chosen, finish colors, gloss and decoration that match the request or outfit.",
+    checks: [
+      "Set natural joint positions and bend directions for the wrists and all five fingers",
+      "(Only when chosen) finished nail modeling that follows the fingertips, or nail design, without anything looking wrong",
+      "Checked the thumb, finger bases and sleeve area for odd steps or twists",
+      "Checked that fingers neither cross nor bend backwards when closing from open to a fist"
+    ]
+  },
+  7: {
+    short: "Accessories, outfit, penetration",
+    title: "Step 7: Fix accessories and clothing poking through or floating",
+    desc: "Fix crowns and accessories that float or dig in, and make sure hair and clothes do not poke through the body when it moves.",
+    cta: "🚀 Request accessory, outfit and penetration fixes",
+    placeholder: "e.g. Fix accessories that float or dig in, and keep hair and skirt from poking through the body.",
+    rule: "<b>Important:</b> A person decides how accessories sit instead of forcing an automatic fit; measure the gap, then adjust by the distance from the ring's axis. List hair and cloth penetration with <code>lida_penetration_check.py</code> before looking, and compare before and after with images taken under the same conditions. When repairing partly peeling or bleeding textures, always follow <code>texture-touchup.md</code>: ray check, inside triangles only (no rectangular masks), blend from surrounding colors (no flat fills), and compare the base color alone before and after.<br><b>Protecting Kanzashi hair (<code>hair-workflow.md</code>):</b> Hair that was split into strands with strand UVs (<code>LW_StrandUV</code>) by Kanzashi in Step 4 (before rigging and retexturing) must not be split, joined or re-UV'd by other tools; check its protected state with <code>kanzashi_guard.py</code> before and after the penetration check and the sway tuning.",
+    checks: [
+      "Checked that crowns, ribbons, bracelets and other accessories neither float nor dig in",
+      "Fixed hair, skirt and outfit poking through the body or other clothes",
+      "Checked that nothing pokes through when moving (raising arms, walking, sitting)"
+    ]
+  },
+  8: {
+    short: "Expressions, mouth, lashes",
+    title: "Step 8: Finish expressions, mouth movement and lashes",
+    desc: "Choose how detailed the expressions are, then finish a natural open mouth, blinks, winks and how the lashes sit.",
+    cta: "🚀 Request expression, mouth and lash finishing",
+    placeholder: "e.g. Make the smile, wink and a-i-u-e-o mouth shapes move cutely and naturally, including how the lashes overlap.",
+    rule: "<b>Look at the whole face first:</b> Line up the neutral face and \"u\" and \"o\" at 50% and 100% at the same zoom and lighting. Check the cheek width and the nose-to-chin length from the front, the hollows beside the mouth corners from both diagonals, and the lip-to-chin outline from the side, then zoom in on the mouth.<br><b>Expression level:</b> The default is <b>standard expressions (basic vowels, blinks, emotions)</b>. Choose <b>Perfect Sync (ARKit 52)</b> for high-precision VRM tracking, and <b>facial rig + full expressions</b> for video or UE/Unity.<br><b>Eyes, lashes, outer corners and 1:1 uncropped closed-eye bleed check (eye-modeling.md / expression-adjustment.md):</b> Even if a gap shows at the outer corner, <b>keep the eyeball a perfect, undistorted sphere instead of stretching it sideways</b>; smoothly move the outer-corner skin on the face side so the lower lid never shows the white poking through. Rebuild lashes from a smooth full-width curve after cleaning the face so that the smile (happy) and any strength from 0 to 100% show no slanted closing, gap or lashes stabbing the eye. Also, <b>in a 1:1 uncropped macro (both eyes fully in frame, end to end), always check that closed eyes (blink / blinkLeft / blinkRight / happy) show no baked 2D marks, bleeding or white lash fringes in the stretched upper-lid UVs</b>, and remove any by blending from the surrounding skin.<br><b>Mouth, teeth, 1:1 front roundness for all vowels, 90° side chin profile, closed-mouth 3D shadow and linking (mouth-shapes.md / 5-pillar check):</b> Use local subdivision that keeps the UVs and weights, a bell-shaped falloff at the mouth corners, gently tapering elliptical upper and lower teeth (the lower teeth tucked safely behind the chin hollow) and <code>AVERAGE</code> drivers (<code>SCRIPTED</code> is not allowed). <b>In a 1:1 uncropped front macro, check every vowel (<code>aa</code> / <code>ih</code> / <code>ou</code> / <code>ee</code> / <code>oh</code> / <code>surprised</code>) is round (no square, trapezoid or angular shapes)</b>. When opening, move the lower-lip tip to the chin as one smooth C² falloff (pulled back, chin following down 35-40%), and confirm <b>in a 90° side profile with high-contrast raking clay light that the open mouth has no chin step and the lower lip does not jut out (the upper lip leads)</b>. Remove painted mouth lines, brown bleeding on the lower lip and leftover blue in the mouth from the face; for the closed mouth, check from the front, at an angle, from the side and from below, close up and in high-contrast clay, that a 3D shadow groove at the lip seam plus a slight overlap of the upper lip makes the line. Always use <code>lida_shape_key_sweep.py</code> (including surface ripples <code>ripples</code>) for numeric checks.",
+    checks: [
+      "Decided the expression detail needed (standard, Perfect Sync, video, neutral face only)",
+      "Kept the eyeball undistorted (a true sphere), closed the outer-corner gap with face skin, and checked for lower-lid penetration and lash distortion in the smile",
+      "In a 1:1 uncropped macro, confirmed every vowel is round from the front and closed upper lids show zero bleeding and white lash fringes across both eyes",
+      "Removed painted mouth lines, brown on the outer lips and leftover blue in the mouth, and checked a natural line from the 3D shadow at the lip seam when closed",
+      "Placed tapering elliptical upper and lower teeth safely behind the chin hollow, and confirmed a modest glimpse of the upper teeth when open and zero penetration open or closed",
+      "Checked blinks, winks and mouth shapes at in-between values (0-100%) and non-scripted AVERAGE links (zero SCRIPTED) for breaks or leaks",
+      "Checked close-ups from the front, both 45° diagonals, a 90° side profile (no chin step when open, no jutting lower lip / upper lip leads) and from below in raking clay light for zero folds, bleeding and teeth penetration",
+      "Started 8-2 only after clearing all 8-1 basic expressions and locking a non-destructive snapshot, and the 8-1 basic keys are intact",
+      "Did not build all 52 shapes and all bones at once; worked in stages (① bone base → ② eyes and brows → ③ cheeks, nose, jaw → ④ mouth, lips, tongue) and passed the in-between and penetration checks for each batch",
+      "Every added ARKit 52 key and 4-layer facial-rig bone passed the 1:1 macro, 90° side chin-step check, raking clay light and lida_shape_key_sweep.py (including ripples)",
+      "Confirmed exclusive, normalized blending (no double stacking), every key returning to 0, fixed areas held, and a clean VRM/GLB reload"
+    ]
+  },
+  9: {
+    short: "Retexture, materials, finish",
+    title: "Step 9: Retexture where needed and finish color, surface and gloss",
+    desc: "If the base retexture was done in Step 4, retexture only the areas changed by the rig, penetration fixes or expressions, or the parts you want to refine (arms, clothes, legs and shoes can be split), then finish the final surfaces and how they look where the model will be used.",
+    cta: "🚀 Request partial retexture and material finish",
+    placeholder: "e.g. Retexture only the changed arms, clothes or shoes as needed, and finish the original colors, the gloss of metal and gems and the darkness inside the mouth.",
+    rule: "<b>Retexture where needed and final materials (<code>tripo-retexture.md</code> / <code>texture-touchup.md</code>):</b> If the base retexture of hair, face, eyes, upper and lower body was done in Step 4 (before rigging), <b>retexture only as needed</b>: parts whose mesh or UVs changed and parts to refine further (to keep resolution or prevent bleeding you can also <b>retexture arms, clothes, legs and shoes separately</b>). After transferring a hair retexture's UVs, transfer only the UVs and images without replacing the shape, check dependencies without leaving old UV layers, and <b>unify to a single UV layer</b>. When sending hair with per-strand UVs from <b>Kanzashi</b> to Tripo, <b>do not use Smart UV</b>; paint over the original UVs.<br><b>Prevent packed textures from reverting and check tiny UV triangles:</b> When replacing packed images in Blender, old buffers can bring back the previous image, so always <b>save as new → reload → repack and compare the actual pixels</b>, and confirm zero bleeding or white fringes on tiny UV triangles.",
+    checks: [
+      "Retextured and checked surfaces only for areas changed after Step 4 or parts to refine (split into arms, clothes, legs, shoes when needed)",
+      "Confirmed packed textures do not revert in Blender (save as new → reload → repack and compare pixels) and tiny UV triangles have zero bleeding or white fringes",
+      "Kept the original colors and mood, and checked for uneven or shifted colors",
+      "Checked that hair textures and patterns show cleanly without shifting",
+      "Tuned metal gloss, gem sparkle, the darkness inside the mouth and shadow bleeding",
+      "Checked how it looks where it will be used (VRChat, Unity, UE, Blender, etc.)"
+    ]
+  },
+  10: {
+    short: "Merge, export, final check",
+    title: "Step 10: Final export and finish check",
+    desc: "Choose the formats you want (VRM, Unity, UE, Blender), export, and do the final check with images from each angle and motion.",
+    cta: "🚀 Request final export and check",
+    placeholder: "e.g. Do the final export for the chosen targets and let me check with front, side and diagonal views and a motion video.",
+    rule: "<b>Important:</b> Machine checks (CLI=0) alone do not make it finished: hand over front, side and diagonal views and a motion video of the same saved file, together with what was not verified (unverified). Also load the <code>.glb</code>/<code>.vrm</code> in the in-browser WebGL 3D viewer (<code>🧊 3D view</code>) and confirm eye tracking (<code>👁 Eyes to camera</code>), expressions and transparency do not break.",
+    checks: [
+      "Exported correctly in the chosen formats (VRM, FBX, etc.) and checked the look and gaze did not break",
+      "In the in-browser WebGL 3D viewer, checked that .glb/.vrm eye tracking (👁 Eyes to camera), expressions and transparency do not break",
+      "Checked how hair and skirt sway, and that rigid accessories do not bend oddly",
+      "Checked the final result with front, side and diagonal images and a motion video",
+      "Wrapped up with nothing left unorganized or unchecked"
+    ]
+  },
+  "4-1": {
+    short: "Assembly & 3D check",
+    title: "Step 4-1: Assemble the base 3D, tidy parts and join the head and neck",
+    desc: "Assemble the full body, head with hair and accessories made in Step 3 in Blender, separate and tidy the parts (head, hair, clothes, arms, legs, shoes, accessories), swap the head, and finish the neck's forward lean and S-curve and the overall head-to-body ratio (4-layer eyeballs and the chin fix come next in 4-2).",
+    cta: "🚀 Request 4-1 assembly and 3D check",
+    placeholder: "e.g. Assemble the body, head and accessories, tidy the parts into head, hair, clothes, arms, legs, shoes and accessories, and check the neck's forward lean, S-curve and the overall head-to-body ratio",
+    rule: "<b>Standard pipeline for new 3D (<code>part-generation.md</code> / <code>head-neck-join.md</code>):</b> New 3D models are always made in the order <b>Smartmesh P2.0 (T-pose) → Smart UV (tripo_uv_unwrap) → 2K texture</b> (about 130 cr per part). Work in three lines: <b>full body, head with hair (swapped in with the scalp filled) and single accessories</b>. <b>Tripo part splitting is an optional setting, off by default</b>, to avoid needless cut faces and bend hollows (done only when turned on above). Only when the limit or balance runs short, ask the user instead of dropping parts.<br><b>Separating parts, welding split borders and overlap margins (<code>mesh-repair-completion.md</code> / diagram <code>part-seam-weld-audit</code>):</b> Open cut faces left by optional part splitting or by splitting and assembling for retexture (waist, shoulder → upper arm → forearm, leg → boot, neck base) show hollows when bent. Before rigging, weld or bridge borders that should be continuous while keeping UVs and unify the border weights, and give intentional layer borders such as collars, cuffs and boot openings an inward fold, enough overlap (1.5-2.5 cm) and bone weights that follow at the overlapping edge.<br><b>Neck tilt, nape S-curve and front/back neck-shoulder line (<code>head-neck-join.md</code> / <code>neck-tilt-nape</code> / <code>neck-shoulder-line</code>):</b> From the side, lean slightly forward and shape skin, neck, hair and clothes together in one smooth deformation into an <b>S-curve: round back of the head → nape hollow → round upper back</b>. From the front, 45° and the back, check <b>① neck width ÷ face width and shoulder width ÷ head width, ② shoulder slope (avoid square, hanger-like shoulders), ③ a smooth neck → trapezius → shoulder-tip curve and continuity around the collarbones, ④ the bare body with collars and puff sleeves hidden matches the clothed layer, ⑤ left-right symmetry</b>.<br><b>Division of work (no duplication):</b> Modeling flat eyes into 4-layer eyeballs and the chin fix are done in <b>4-2</b>; separating lashes and rebuilding them as symmetric ribbons is done in <b>Step 8</b>."
+  },
+  "4-2": {
+    short: "Shape, eyes, clothing, strands",
+    title: "Step 4-2: Chin fix, 4-layer eyeballs, clothing fit and hair strands",
+    desc: "Non-destructively fix the chin length (H/W ratio, profile depth), build 4-layer eyeballs from flat plate eyes (eye-modeling.md), fix hair and clothing penetration in the still T-pose (lida_penetration_check.py), and optionally model specified clothing to fit the skin (lida_cloth_fit.py) and split and bend hair strands with Kanzashi (normally no credits used).",
+    cta: "🚀 Request 4-2 shape, eyes and clothing",
+    placeholder: "e.g. Fix the chin H/W non-destructively, build 4-layer eyeballs, fix penetration in the still T-pose, and do the optional clothing fit and Kanzashi strand work",
+    rule: "<b>Chin length check and non-destructive shape fix (<code>adjustment-methods.md</code> Elyse method / <code>lida_face_ratio.py</code>):</b> From the front, measure the ratio of the chin height H to the width W between the mouth center line and the cheek intersections with <code>lida_face_ratio.py</code>; from the side, check the depth difference between the mouth and the chin tip. If a fix is needed, on an undoable copy <b>① cluster nearby split vertices such as UV seams (about 0.1 mm) and move them together (no seam cracks), ② move only the chin area with a quintic smoothstep (C²) and a bell-shaped left-right falloff that returns smoothly to 0 toward the mouth, cheeks and neck, ③ prevent steps and lost roundness with local Taubin smoothing and a symmetric average, ④ apply the same offset to the mesh, Basis and every expression key</b>, and recheck until neck rotation shows zero intersections with collars and decorations.<br><b>Building 4-layer eyeballs and checking lashes (<code>eye-modeling.md</code>):</b> If the base 3D eyes are flat plates, <b>always build 4-layer eyeballs (sclera, iris, pupil, corneal highlight) here in 4-2, before the 4-3 retexture</b>. Even for large eyes, use a white sphere or shell wider than the opening, an orbit wall from the lid rim (white at the inner and outer corners, lid color above and below) and, if needed, a divider on the nose side so no hole shows through gaps; check with back faces hidden at an angle, from the side, from below, while moving the gaze, and with a surprised face. Also check lashes for sticking and dark smudges (separating them and rebuilding symmetric 3D ribbons is done in Step 8).<br><b>Penetration fix in the still T-pose (<code>lida_penetration_check.py</code>):</b> Before rigging and retexturing, list and fix hair penetrating the outfit and body in the still T-pose with <code>lida_penetration_check.py</code> (penetration after adding bones and moving, and fitting accessories, continue in Step 7).<br><b>Modeling specified clothing to fit the skin (optional, <code>part-generation.md</code> Elyse method / diagram <code>cloth-skin-modeling</code>):</b> Only when the checkbox above is on. Use as fits: ① <b>a planar cut from the skin mesh, offset +1 mm outward along the normals</b>, ② <b>band and tube meshes from the center axis CX(z) and 360° ray measurements, with hidden lower faces removed</b>, ③ <b>a BVH outward push with smoothing that protects the needed amount (<code>lida_cloth_fit.py push-out</code>), surface fitting with a ray grid (<code>lida_cloth_fit.py conform</code>) and a gap check (<code>inspect</code>)</b>.<br><b>Splitting and bending hair strands (optional, Kanzashi / <code>hair-workflow.md</code>):</b> Only when the Kanzashi checkbox is on. Because it cuts the mesh at strand borders, do it <b>before rigging (Step 5), expression keys (Step 8) and retexturing (4-3)</b>, including bending wires to clear the shoulders, face and collar (work on a copy, confirm before committing or redoing, protect <code>LW_StrandUV</code>)."
+  },
+  "4-3": {
+    short: "Base retexture (pre-rig)",
+    title: "Step 4-3: Base retexture before rigging",
+    desc: "With the shape and hair strands settled, retexture hair, face, eyes, upper body and lower body (split into arms, clothes, legs and shoes when needed) before rigging (uses credits with TripoMCP and similar).",
+    cta: "🚀 Request 4-3 base retexture",
+    placeholder: "e.g. Before rigging, retexture hair, face, eyes, upper and lower body, splitting arms, clothes, legs and shoes where needed",
+    rule: "<b>No duplication (retexture-only step):</b> 4-3 is only for retexturing. Building 4-layer eyeballs and modeling the chin or clothes are <b>assumed done in 4-2</b>; 4-3 does not repeat shape modeling or eyeball rebuilding and only replaces textures (if eyes or shapes are not built yet, finish them in 4-2 first instead of repeating them here).<br><b>Base retexture before rigging (<code>tripo-retexture.md</code> / <code>lida_retexture_kit.py</code>):</b> With 4-1 assembly, the 4-2 shape fixes and Kanzashi settled, first do the base retexture of <b>hair, face (head), eyes, upper body and lower body</b>.<br><b>Prevent packed textures from reverting and check tiny UV triangles (<code>texture-touchup.md</code>):</b> When replacing packed images in Blender, old buffers can bring back the previous image, so always <b>save as new → reload → repack and compare the actual pixels</b>, and confirm zero bleeding or white fringes on tiny UV triangles.<br><b>Splitting parts (when the option is on):</b> To keep resolution, prevent color bleeding or show shoe details, you can also <b>retexture arms, clothes, legs and shoes separately</b>. Hair with strand UVs (<code>LW_StrandUV</code>) from Kanzashi keeps them without redoing Smart UV. Only the parts whose shape changes with the rig or expressions are retextured later in Step 9."
+  },
+  "8-1": {
+    short: "Basic expressions (required)",
+    title: "8-1 Build and fully check the basic expressions",
+    desc: "First finish only the 5 basic vowels, blinks, left/right winks and basic emotions; pass the 5 pillars, the 1:1 uncropped macro, the 90° side view and lida_shape_key_sweep.py, then lock a non-destructive snapshot (ARKit 52 and the 4-layer facial bones are not built here all at once).",
+    cta: "🚀 Request 8-1 basic expressions and check",
+    placeholder: "e.g. First finish only the 5 basic vowels, blinks, left/right winks and basic emotions, pass the 1:1 macro, 90° side view and lida_shape_key_sweep.py, and lock a snapshot.",
+    rule: "<b>8-1 rule (clear the basic expressions first):</b> Even when ARKit 52 or a facial rig will be made, <b>do not build them all at once in 8-1</b>; first finish only the 5 basic vowels, blinks, left/right winks and basic emotions, and lock a non-destructive snapshot.<br><b>Eyes, lashes, outer corners and 1:1 uncropped closed-eye bleed check (eye-modeling.md / expression-adjustment.md):</b> Keep the eyeball a true, undistorted sphere, seal it with the outer-corner skin and keep zero lower-lid penetration. <b>In a 1:1 uncropped macro (both eyes fully in frame), confirm zero bleeding in the stretched upper-lid UVs and zero white lash fringes when the eyes are closed</b>.<br><b>Mouth, teeth, 1:1 front roundness for all vowels and 90° side chin profile (mouth-shapes.md / 5-pillar check):</b> Check that every vowel is round in a 1:1 front macro; confirm in a 90° side profile with raking clay light that the open mouth has no chin step and the lower lip does not jut out (the upper lip leads), plus the closed-mouth 3D shadow, gently tapering elliptical upper and lower teeth, <code>AVERAGE</code> links (<code>SCRIPTED</code> not allowed), and a full pass of <code>lida_shape_key_sweep.py</code> (including <code>ripples</code>)."
+  },
+  "8-2": {
+    short: "ARKit 52 / facial-rig extension",
+    title: "8-2 Extend to ARKit 52 / a facial rig in stages",
+    desc: "After all 8-1 basic expressions are cleared and a non-destructive snapshot is locked, extend to Perfect Sync (ARKit 52) or a 4-layer facial rig in small batches (can be skipped for standard expressions or neutral face only).",
+    cta: "🚀 Request 8-2 ARKit 52 / facial-rig extension",
+    placeholder: "e.g. Keeping the 8-1 snapshot, extend to ARKit 52 / a facial rig in stages: ① bone base → ② eyes and brows → ③ cheeks, nose, jaw → ④ mouth, lips, tongue.",
+    rule: "<b>8-2 staged-batch rule (<code>expression-adjustment.md</code>):</b> Start only <b>after all 8-1 basic expressions are cleared and a non-destructive snapshot is locked</b>, and never break the 8-1 basic keys.<br><b>Small batches in order (no bulk generation):</b> Do not build all 52 shapes and all bones at once. Build up in the order <b>① 4-layer bone base → ② eyes and brows → ③ cheeks, nose, jaw → ④ mouth, lips, tongue</b>, passing in-between values (0-100%), penetration, the 1:1 macro, the 90° side chin-step check, raking clay light and <code>lida_shape_key_sweep.py</code> (including <code>ripples</code>) for each batch.<br><b>Final check:</b> Confirm exclusive, normalized blending (no double stacking), every key returning to 0, fixed areas held, and a clean VRM/GLB reload."
+  }
+};
+
+const I18N_TXT = {
+  // ---- header
+  "キャラ": "Character",
+  "例: チャイナ和服": "e.g. China wafuku",
+  "動き": "Motion",
+  "配信・アバター標準": "Streaming / avatar standard",
+  "全身アクション・ダンス": "Full-body action / dance",
+  "全身アクション": "Full-body action",
+  "軽い動き・立ち絵": "Light motion / standing art",
+  "静止画・展示用": "Still image / display",
+  "品質": "Quality",
+  "実用標準": "Practical standard",
+  "高品質": "High quality",
+  "軽量優先": "Lightweight first",
+  "💾 保存": "💾 Save",
+  "📂 開く": "📂 Open",
+  "ローカル自動保存状態": "Local autosave status",
+  "☁ 自動保存": "☁ Autosave",
+  "スキル確認中": "Checking skills",
+  "スキル未検出": "Skills not found",
+  "Tripo API / InfHeartOS 残高（自動取得）": "Tripo API / InfHeartOS balance (fetched automatically)",
+  "Tripo 登録で500クレジット獲得（プラン契約で＋1000 APIクレジット・初月60%OFF）": "Get 500 credits for signing up to Tripo (+1000 API credits with a plan, 60% off the first month)",
+  "🎁 Tripo登録": "🎁 Join Tripo",
+  "表示切替": "Switch view",
+  "📋 制作ワークフロー": "📋 Workflow",
+  "🧊 3Dビュー（現在時点）": "🧊 3D view (current)",
+  "制作の 10 工程": "The 10 production steps",
+  "✨ 制作の 10 工程": "✨ The 10 production steps",
+
+  // ---- step card
+  "◀ 前の工程": "◀ Previous step",
+  "次の工程 ▶": "Next step ▶",
+  "✦ 自動設定中…": "✦ Setting automatically…",
+  "生成モデル": "Model",
+  "パラメータ（空でなし）": "Parameters (blank for none)",
+  "パラメータを消す": "Clear parameters",
+  "GPT-Image 2.6 APIキー（ローカル安全保存）": "GPT-Image 2.6 API key (stored locally)",
+  "保存": "Save",
+  "削除": "Delete",
+  "未設定": "Not set",
+  "サービス/MCP名（例: Higgsfield）": "Service / MCP name (e.g. Higgsfield)",
+  "連携メモ/モデル指定（例: キャラ立ち絵・アニメ調）": "Notes / model choice (e.g. standing art, anime style)",
+  "Codex（画像生成）": "Codex (image generation)",
+  "GPT-Image 2.6（APIキー）": "GPT-Image 2.6 (API key)",
+  "外部MCPサービス（Higgsfield等）": "External MCP service (Higgsfield, etc.)",
+  "🖼️ 参照素材": "🖼️ References",
+  "01_design 等のデザインシート・三面図から未登録の参照画像を自動登録": "Register reference images not yet listed from the design sheets and turnarounds in 01_design and similar folders",
+  "🔄 自動登録": "🔄 Auto-register",
+  "📁 モデルフォルダを追加": "📁 Add a model folder",
+  "🤖 Step 1〜3 で作成したデザインシート・三面図・頭部/小物画像は自動で登録されます（追加したい画像だけドロップしてください）": "🤖 Design sheets, turnarounds and head/accessory images made in Steps 1-3 are registered automatically (drop only the images you want to add)",
+  "🖼️ 原画・参考画像をドロップ（またはクリック）": "🖼️ Drop the original art or reference images (or click)",
+  "🧩 Tripo パーツ分け（パーツ分解）オプション（任意・必要なときだけON）": "🧩 Tripo part splitting option (optional, turn on only when needed)",
+  "🧩 Tripo のパーツ分け機能（パーツ分解）を使う": "🧩 Use Tripo's part splitting",
+  "例：全身の衣装と肌・頭の髪と顔を Tripo パーツ分解で分ける（既定OFF：不要な切断面・曲げ空洞を避けるため必要時のみON）": "e.g. Split the outfit and skin of the body and the hair and face of the head with Tripo part splitting (off by default to avoid needless cut faces and bend hollows; turn on only when needed)",
+  "👗 4-2 モデリング追加オプション（任意・必要なときだけON）": "👗 4-2 extra modeling options (optional, turn on only when needed)",
+  "指定箇所の服モデリング＆肌沿わせも行う": "Also model specified clothing and fit it to the skin",
+  "💇‍♀️ Kanzashi で髪の毛束分け・曲げ調整も行う": "💇‍♀️ Also split and bend hair strands with Kanzashi",
+  "例：襟・チョーカー・ホルター・アームカバー等を肌切り出し/光線計測で作成し、肌に沿わせる 等": "e.g. Make the collar, choker, halter or arm covers by cutting from the skin / ray measurement and fit them to the skin",
+  "🎨 4-3 再テクスチャ分割オプション（任意・必要なときだけON）": "🎨 4-3 retexture split option (optional, turn on only when needed)",
+  "🎨 腕・服・足・靴を分けて個別に再テクスチャする": "🎨 Retexture arms, clothes, legs and shoes separately",
+  "例：腕と服、足と靴を分けて高精細化／髪は Kanzashi UV のため維持 等": "e.g. Split arms and clothes, legs and shoes for more detail / keep the hair because of its Kanzashi UVs",
+  "💅 爪・ネイルの追加オプション（任意・必要なときだけON）": "💅 Nail options (optional, turn on only when needed)",
+  "💅 爪のモデリングも行う": "💅 Also model the nails",
+  "✨ ネイルデザインも入れる": "✨ Also add a nail design",
+  "例：桜ピンクのグラデーション＋金ラメ、衣装に合わせたツヤありネイル 等": "e.g. A cherry-pink gradient with gold glitter, glossy nails that match the outfit",
+  "📝 メモ（空のままでもOK）": "📝 Memo (can be left empty)",
+  "例：原画の髪色と前髪のシルエットは固定。": "e.g. Keep the hair color and bangs silhouette of the original art.",
+  "📋 コピー": "📋 Copy",
+  "🚀 この工程をエージェントへ依頼する": "🚀 Send this step to the agent",
+
+  // ---- guide card
+  "✅ この工程のガイド＆確認チェック（自動更新）": "✅ Guide and checklist for this step (updated automatically)",
+  "🤖 完了項目はエージェントが自動チェックします。指示の参考にしたり、「": "🤖 The agent ticks finished items automatically. Use them as hints, or add one to the memo with \"",
+  "＋メモへ": "+ Memo",
+  "」で要望欄に追記できます。": "\".",
+  "この項目をメモ欄に追記": "Add this item to the memo",
+
+  // ---- detailed settings
+  "詳細設定：クレジット上限": "Settings: credit limit",
+  "自動設定中": "Set automatically",
+  "自動設定済": "Set automatically",
+  "実行モード": "Run mode",
+  "一括：三面図生成 → 分割 → 3D投入（Smartmesh → SmartUV → 2Kテクスチャ）": "All in one: turnaround → split → 3D (Smartmesh → SmartUV → 2K texture)",
+  "Tripo InfHeartOS: 画像・三面図・表情シート生成のみ": "Tripo InfHeartOS: images, turnarounds and expression sheets only",
+  "TripoMCP: 画像から新規3D生成（Smartmesh → SmartUV → 2Kテクスチャ）": "TripoMCP: new 3D from an image (Smartmesh → SmartUV → 2K texture)",
+  "TripoMCP: 三面図から新規3D生成（Smartmesh → SmartUV → 2Kテクスチャ）": "TripoMCP: new 3D from a turnaround (Smartmesh → SmartUV → 2K texture)",
+  "TripoMCP: オートリグ (VRM 1.0骨格導入)": "TripoMCP: auto-rig (VRM 1.0 skeleton)",
+  "TripoMCP: 既存モデルの再テクスチャ": "TripoMCP: retexture an existing model",
+  "Blender 修正・検査のみ（Tripo生成なし）": "Blender fixes and checks only (no Tripo generation)",
+  "対象部位": "Target part",
+  "全身（衣装付きの体＋頭＋飾り）": "Full body (clothed body + head + accessories)",
+  "頭部（髪なし）": "Head (no hair)",
+  "頭部（髪あり）": "Head (with hair)",
+  "髪単体": "Hair only",
+  "上半身（腕・服を分離可）": "Upper body (arms and clothes can be split)",
+  "下半身（足・靴を分離可）": "Lower body (legs and shoes can be split)",
+  "腕（素肌・袖）": "Arms (skin, sleeves)",
+  "服（上衣・スカート）": "Clothes (top, skirt)",
+  "足（脚）": "Legs",
+  "靴": "Shoes",
+  "衣装・上着・スカート": "Outfit, jacket, skirt",
+  "手・指・爪": "Hands, fingers, nails",
+  "眼球・表情": "Eyeballs, expressions",
+  "目・睫毛": "Eyes, lashes",
+  "口・口内": "Mouth, inside the mouth",
+  "アクセサリー・翼・小物": "Accessories, wings, props",
+  "画像生成モデル（Step 3 三面図・表情シート用）": "Image model (Step 3 turnarounds and expression sheets)",
+  "表情レベル（動きプリセット連動・手動変更可）": "Expression level (follows the motion preset, can be changed)",
+  "標準表情（基本母音・瞬き・感情）": "Standard (basic vowels, blinks, emotions)",
+  "パーフェクトシンク対応（VRM / ARKit 52種）": "Perfect Sync (VRM / ARKit 52)",
+  "フェイシャルリグ＋フル表情（映像・UE/Unity向け）": "Facial rig + full expressions (video, UE/Unity)",
+  "通常顔のみ": "Neutral face only",
+  "3D生成バックエンド": "3D generation backend",
+  "TripoMCP（既定）": "TripoMCP (default)",
+  "Tripo InfHeartOS クレジット上限": "Tripo InfHeartOS credit limit",
+  "TripoMCP クレジット上限": "TripoMCP credit limit",
+  "想定パーツ数（既定: 全身3 / 単体1）": "Expected parts (default: full body 3 / single 1)",
+  "自動（3）": "Auto (3)",
+  "自動（1）": "Auto (1)",
+  "必須": "Required",
+  "Tポーズ（T-pose）": "T-pose",
+  "🔄 目的に合わせて自動設定へ戻す": "🔄 Reset to the automatic settings",
+
+  // ---- diagnostics board
+  "詳細：必須診断ボード（メッシュ・顎・貫通・材質・ボーン/接地/モーション・手指・眼球・表情/口/歯）": "Details: required diagnostics (mesh, chin, penetration, materials, bones/grounding/motion, hands, eyes, expressions/mouth/teeth)",
+  "診断項目": "Item",
+  "状態": "Status",
+  "根拠・対象／次に行うこと": "Reason, target / next action",
+  "メッシュ補正・補完": "Mesh fixes and fill",
+  "顎の長さ・輪郭検品（必要時形状補正）": "Chin length and outline check (shape fix if needed)",
+  "貫通補正": "Penetration fixes",
+  "マテリアル補正": "Material fixes",
+  "ボーン軸・接地・モーション品質監査": "Bone axes, grounding and motion quality check",
+  "手指の動き補正": "Hand and finger motion fixes",
+  "眼球モデリング・調整": "Eyeball modeling and tuning",
+  "表情・口・歯・滲み監査（5本柱）": "Expressions, mouth, teeth and bleed check (5 pillars)",
+  "未確認": "Unchecked",
+  "必要": "Needed",
+  "不要": "Not needed",
+  "保留": "On hold",
+  "済": "Done",
+
+  // ---- Tripo guide
+  "✨ Tripo ＆ Tripo InfHeartOS 準備ガイド": "✨ Getting ready: Tripo and Tripo InfHeartOS",
+  "🎁 Tripo に登録（500クレジット）": "🎁 Sign up to Tripo (500 credits)",
+  "プラン契約で＋1000 APIクレジット・初月60%OFF": "+1000 API credits with a plan, 60% off the first month",
+  "⚡ Tripo APIクレジット追加": "⚡ Add Tripo API credits",
+  "10% OFF でチャージ": "Top up at 10% off",
+  "⬇ Tripo InfHeartOS 導入ページ": "⬇ Tripo InfHeartOS install page",
+  "Blender アドオン公式ページ": "Official Blender add-on page",
+  "※ Tripo 登録・APIクレジットは紹介（アフィリエイト）リンクです。特典内容は変更される場合があります。": "* The Tripo sign-up and API credit links are referral (affiliate) links. The offers may change.",
+
+  // ---- viewer
+  "🧊 3Dプレビューアー": "🧊 3D previewer",
+  "GLB / VRM ファイルを読み込む": "Load a GLB / VRM file",
+  "プレビューを拡大表示": "Enlarge the preview",
+  "⤢ 拡大": "⤢ Enlarge",
+  "左ドラッグ: 回転 ／ 右・Shift: 移動 ／ ホイール: ズーム ／ ダブルクリック: 中心": "Left drag: rotate / right or Shift: pan / wheel: zoom / double-click: center",
+  ".glb / .vrm をドラッグ＆ドロップ": "Drag and drop a .glb / .vrm",
+  "左ドラッグ: 回転 ／ 右・Shift: 移動 ／ ホイール: ズーム": "Left drag: rotate / right or Shift: pan / wheel: zoom",
+  "首と頭をカメラへ向ける": "Turn the neck and head to the camera",
+  "🧭 首をカメラへ": "🧭 Head to camera",
+  "視線をカメラへ向ける（目のボーンがあるモデル）": "Turn the eyes to the camera (models with eye bones)",
+  "視線をカメラへ向ける": "Turn the eyes to the camera",
+  "👁 視線をカメラへ": "👁 Eyes to camera",
+  "右手に剣を持たせる（剣のモーションでは自動で持ちます）": "Put a sword in the right hand (sword motions hold it automatically)",
+  "⚔ 剣": "⚔ Sword",
+  "床のグリッドと足元の光の輪": "Floor grid and the ring of light at the feet",
+  "▦ 床": "▦ Floor",
+  "▶ 再生": "▶ Play",
+  "❚❚ 一時停止": "❚❚ Pause",
+  "停止して初期姿勢へ戻す": "Stop and return to the starting pose",
+  "■ 停止": "■ Stop",
+  "表示": "Shading",
+  "通常": "Normal",
+  "LidaAngelToon spec v1 プレビュー（輪郭線・2段影・光向き調整可）": "LidaAngelToon spec v1 preview (outline, 2-step shading, adjustable light direction)",
+  "グレー": "Gray",
+  "マット": "Matte",
+  "法線": "Normals",
+  "ワイヤー": "Wire",
+  "モデルの上にワイヤーフレームを重ねて表示": "Overlay the wireframe on the model",
+  "▦ 重ね": "▦ Overlay",
+  "角度": "Angle",
+  "パン・ズーム・角度をモデル中心の初期位置に戻す（ダブルクリックでも復帰）": "Reset pan, zoom and angle to the model center (double-click also works)",
+  "🎯 中心に戻す": "🎯 Recenter",
+  "正面": "Front",
+  "斜め右": "Right ¾",
+  "斜め左": "Left ¾",
+  "右横": "Right side",
+  "左横": "Left side",
+  "背面": "Back",
+  "上から": "Top",
+  "下あおり": "Low angle",
+  "場所": "Focus",
+  "全身": "Full body",
+  "顔アップ": "Face close-up",
+  "上半身": "Upper body",
+  "腰・手": "Waist & hands",
+  "足元": "Feet",
+  "背景": "Background",
+  "ステージ": "Stage",
+  "クリスタル": "Crystal",
+  "ダーク": "Dark",
+  "手": "Hands",
+  "両手": "Both",
+  "左": "Left",
+  "右": "Right",
+  "パー": "Open",
+  "脱力": "Relaxed",
+  "グー": "Fist",
+  "ピース": "Peace",
+  "指さし": "Point",
+  "つまむ": "Pinch",
+  "強さ": "Strength",
+  "表情": "Expression",
+  "通常顔へ戻す": "Back to the neutral face",
+  "標準(Cloth)": "Standard (Cloth)",
+  "肌(Skin)": "Skin",
+  "髪(Hair)": "Hair",
+  "標準(Cloth)の初期値へ戻す": "Reset to the Standard (Cloth) defaults",
+  "↺ リセット": "↺ Reset",
+  "輪郭線太さ": "Outline width",
+  "輪郭線濃さ": "Outline darkness",
+  "影の位置": "Shadow position",
+  "影ぼかし": "Shadow softness",
+  "影の濃さ": "Shadow depth",
+  "光の向き": "Light direction",
+  "📋 Step 9 メモへ反映": "📋 Copy to the Step 9 memo",
+
+  // ---- right column
+  "🔌 接続ステータス": "🔌 Connection",
+  "🔄 再確認": "🔄 Recheck",
+  "📡 進行中の依頼と検品ギャラリー": "📡 Requests and review gallery",
+  "確認待ち・完了通知音のON/OFF": "Turn the confirmation and completion sounds on or off",
+  "🔔 音 ON": "🔔 Sound ON",
+  "🔕 音 OFF": "🔕 Sound OFF",
+  "01_design〜05_tripo・99_work の標準6フォルダを作成・確認": "Create and check the 6 standard folders (01_design to 05_tripo, 99_work)",
+  "📁 フォルダ整備": "📁 Set up folders",
+  "参照中ファイルを保護した上で整理候補を診断（承認前は削除しません）": "Find cleanup candidates while protecting files in use (nothing is deleted before you approve)",
+  "🧹 不要データ整理": "🧹 Clean up data",
+
+  // ---- 3D view tab
+  "3Dビュー操作パネル": "3D view controls",
+  "🎨 見た目": "🎨 Look",
+  "🖐 ポーズ・表情": "🖐 Pose & expression",
+  "📦 モデル": "📦 Models",
+  "👁 表示モード": "👁 Shading mode",
+  "🖼 背景": "🖼 Background",
+  "🎀 AngelToon 詳細調整": "🎀 AngelToon settings",
+  "上の「表示モード」で": "Choose",
+  "を選ぶと、輪郭線と 2 段影のスライダーが表示されます。": "in \"Shading mode\" above to show the outline and 2-step shading sliders.",
+  "🎬 モーション・ポーズ": "🎬 Motions & poses",
+  "🎯 全身を見る": "🎯 Full body",
+  "Tポーズ": "T-pose",
+  "自然な立ち": "Natural stand",
+  "格闘構え": "Fighting stance",
+  "座り90°": "Sitting 90°",
+  "両腕上げ": "Arms up",
+  "現在のモデルには全身リグ（VRM humanoid / 骨格）が検出されませんでした。Step 6 以降のモデルを読み込むと確認できます。": "No full-body rig (VRM humanoid / skeleton) was found on this model. Load a model from Step 6 or later to try it.",
+  "🖐 手のポーズ": "🖐 Hand poses",
+  "🔍 手元を見る": "🔍 Look at the hands",
+  "現在のモデルには手指ボーン（VRM humanoid / 指リグ）が検出されませんでした。Step 6 以降のモデルを読み込むと操作できます。": "No finger bones (VRM humanoid / finger rig) were found on this model. Load a model from Step 6 or later to use them.",
+  "😊 表情・シェイプキー": "😊 Expressions & shape keys",
+  "🔍 顔アップで見る": "🔍 Face close-up",
+  "現在のモデルには表情シェイプキーが検出されませんでした。Step 8 以降のモデルを読み込むと確認できます。": "No expression shape keys were found on this model. Load a model from Step 8 or later to try them.",
+  "現在時点の 3D モデル一覧": "3D models so far",
+  "🔄 更新": "🔄 Refresh",
+  "⭐ 最新を表示": "⭐ Show the latest",
+  "等と直近の依頼成果物から": "and the like, and recent request results, are listed automatically as",
+  "を自動一覧表示します。": "files.",
+
+  // ---- footer
+  "出典:": "Source:",
+  "動き・品質を選ぶと工程ごとに自動設定され、表情レベルは Step 8、出力先（VRM/Unity/UE/Blender）は Step 10 で選べます。": "Choosing the motion and quality sets each step automatically; the expression level is chosen in Step 8 and the export targets (VRM/Unity/UE/Blender) in Step 10.",
+  // ---- step list and progress
+  "確認待ち": "Needs you",
+  "実行中": "Running",
+  "進行中": "Current",
+  "表示中": "Showing",
+  "スキップ": "Skip",
+  "標準表情では不要（スキップ）": "Not needed for standard expressions (skip)",
+  "🚀 デザイン案を依頼する": "🚀 Request design ideas",
+  "🌐 English": "🌐 English",
+
+  // ---- step card: automatic settings
+  "自動設定：": "Auto:",
+  "手動設定：": "Manual:",
+  "選択中：": "Selected:",
+  "外部MCP：": "External MCP:",
+  "ローカルAPIキー済": "local API key set",
+  "APIキー未設定": "no API key",
+  "手動変更済": "Changed manually",
+  "必須・ON": "Required, ON",
+  "必須・要ON!": "Required, turn ON!",
+  "🚨 Smartmesh P2.0 / TポーズをONにしてください": "🚨 Turn on Smartmesh P2.0 / T-pose",
+  "新規3D生成モード:": "New 3D generation:",
+  "TripoMCP で新規に3Dモデルを生成するため、": "TripoMCP generates a new 3D model, so",
+  "と": "and",
+  "が必須です（現在どちらもONです）。": "are required (both are ON now).",
+  "警告:": "Warning:",
+  "新規3D生成モードでは": "In new 3D generation,",
+  "の両方が必須ルールです。OFFのままでは後工程（オートリグ・関節ウェイト）で破綻しやすくなります。": "are both required. Left OFF, later steps (auto-rig, joint weights) tend to break.",
+  "画像生成モード:": "Image generation:",
+  "Step 1 は選択モデル（既定 Midjourney / Tripo InfHeartOS）、Step 3（三面図・頭髪・表情シート）は基本": "Step 1 uses the chosen model (default Midjourney / Tripo InfHeartOS); Step 3 (turnarounds, head and hair, expression sheets) normally uses",
+  "（既定 GPT-Image 2.6 / NanoBanana Pro 等）で作成します。外部APIキーや外部MCPへの切替も可能です。": "(default GPT-Image 2.6 / NanoBanana Pro, etc.). You can also switch to an external API key or an external MCP.",
+  "Blender 修正・検査のみ:": "Blender fixes and checks only:",
+  "TripoMCP の新規3D生成を行わないため、Smartmesh P2.0 / Tポーズ の指定は": "No new 3D is generated with TripoMCP, so Smartmesh P2.0 / T-pose are",
+  "です（クレジット消費なし）。": "(no credits used).",
+  "既存モデルの再テクスチャ:": "Retexturing an existing model:",
+  "新規3D形状生成ではないため、Smartmesh P2.0 / Tポーズ の指定は": "No new 3D shape is generated, so Smartmesh P2.0 / T-pose are",
+  "です。髪の再テクスチャ後は旧UV層を整理します。": ". After retexturing the hair, old UV layers are cleaned up.",
+  "オートリグモード:": "Auto-rig:",
+  "既存モデルへ VRM 1.0 骨格を入れる工程のため、新規3D生成の Smartmesh P2.0 / Tポーズ 設定は": "This step adds a VRM 1.0 skeleton to an existing model, so the Smartmesh P2.0 / T-pose settings for new 3D are",
+  "です（送信FBXは150MB以内）。": "(the FBX sent must be under 150 MB).",
+  "三面図→分割→3D一括（Smartmesh→SmartUV→2K）": "Turnaround → split → 3D in one go (Smartmesh → SmartUV → 2K)",
+  "Tripo InfHeartOS 画像生成のみ": "Tripo InfHeartOS images only",
+  "Smartmesh P2.0(Tポーズ)→SmartUV→2K": "Smartmesh P2.0 (T-pose) → SmartUV → 2K",
+  "三面図3D（Smartmesh→SmartUV→2K）": "Turnaround to 3D (Smartmesh → SmartUV → 2K)",
+  "オートリグ（VRM 1.0）": "Auto-rig (VRM 1.0)",
+  "再テクスチャ": "Retexture",
+  "Blender 修正・検査": "Blender fixes and checks",
+  "詳細設定：Tripo InfHeartOS クレジット上限": "Settings: Tripo InfHeartOS credit limit",
+  "詳細設定：実行モード・画像生成モデル・3Dバックエンド・想定パーツ数・クレジット上限": "Settings: run mode, image model, 3D backend, expected parts, credit limits",
+  "詳細設定：実行モード・3Dバックエンド・対象部位・想定パーツ数・Smartmesh / Tポーズ・クレジット上限": "Settings: run mode, 3D backend, target part, expected parts, Smartmesh / T-pose, credit limits",
+  "詳細設定：実行モード・3Dバックエンド・クレジット上限": "Settings: run mode, 3D backend, credit limits",
+  "詳細設定：対象部位": "Settings: target part",
+  "表情設定：表情レベル・対象部位": "Expressions: expression level, target part",
+  "詳細設定：実行モード・3Dバックエンド・対象部位・想定パーツ数・クレジット上限": "Settings: run mode, 3D backend, target part, expected parts, credit limits",
+  "TripoMCP 制作見込みクレジット:": "Estimated TripoMCP credits:",
+  "約": "about",
+  "全身＋Tripoパーツ分解（任意ON）・髪ありの頭＋パーツ分解・小物単体": "full body + Tripo part splitting (optional, ON), head with hair + part splitting, single accessories",
+  "全身・髪ありの頭（差し替え）・小物単体（Tripoパーツ分解は任意OFF）": "full body, head with hair (swapped in), single accessories (optional Tripo part splitting OFF)",
+  "オートリグ目安（VRM 1.0骨格導入・TripoMCP側）": "auto-rig estimate (VRM 1.0 skeleton, on TripoMCP)",
+  "設定済": "Set",
+  "ブリッジ起動後に保存可": "Can be saved once the bridge runs",
+  "📦 出力先（複数選択可）": "📦 Export targets (choose any)",
+  "選択した形式に合わせて書き出し・最終検品を行います": "Exports and the final check follow the chosen formats",
+  "Blender (.blend) のみ": "Blender (.blend) only",
+  "◀ 8-1 へ戻る": "◀ Back to 8-1",
+  "⚠ 先に": "⚠ First clear all of",
+  "8-1 基本表情": "8-1 basic expressions",
+  "（7項目）を全クリアしてから": "(7 items), then go to",
+  "へ進んでください（8-1 未クリアのまま 52種・全ボーンへ進むと破綻しやすくなります）。": "(moving on to all 52 shapes and all bones before 8-1 is cleared tends to break things).",
+  "ℹ 現在の表情レベル（": "ℹ At the current expression level (",
+  "）では": "),",
+  "8-2 は不要（スキップ可）": "8-2 is not needed (can be skipped)",
+  "です。ARKit 52種・フェイシャルリグを使う場合は下の「表情レベル」を切り替えてください。": ". To use ARKit 52 or a facial rig, change the \"Expression level\" below.",
+  "根拠・対象・次の作業": "Reason, target, next action",
+
+  // ---- diagnostic notes (auto-generated)
+  "静止画シルエット・輪郭・二重頭部整理（リグ・揺れ省略）": "Still-image silhouette and outline, clean up double heads (rig and sway skipped)",
+  "正面H/W（lida_face_ratio.py）と横顔前後差を検品し、必要時はUVシーム保持・滑らか減衰・Taubin平滑化・左右対称で非破壊形状補正（エリース方式）": "Check the front H/W (lida_face_ratio.py) and the profile depth; if needed, fix the shape non-destructively keeping UV seams, with smooth falloff, Taubin smoothing and symmetry (Elyse method)",
+  "カメラ角度で見える髪・衣装・飾りの食い込みを補正": "Fix hair, outfit and accessories digging in where the camera sees them",
+  "展示向け質感・単一UV層・睫毛影オフ設定を統一": "Display-grade surfaces, a single UV layer, lash shadows off",
+  "静止画展示のため骨格・ボーン軸ロール対称性監査は省略（ポーズ付き展示時のみ確認）": "Skipped for still display: skeleton and bone-roll symmetry check (only checked when posed)",
+  "静止画用途のため手指リグ・可動補正は省略": "Skipped for still images: hand rig and motion fixes",
+  "無歪み4層眼球＋外眼角の顔側皮膚密着＋全幅平滑睫毛でアップ映えを重視（下まぶた貫通0）": "Undistorted 4-layer eyeballs, outer-corner skin sealed on the face side, smooth full-width lashes for close-ups (zero lower-lid penetration)",
+  "静止画Basisの閉口3D影溝・外唇滲み0・多視点クレイ照合（表情キーは省略可）": "Closed-mouth 3D shadow groove on the still Basis, zero bleeding on the outer lips, multi-view clay check (expression keys optional)",
+  "軽量基準で関節帯・二重頭部・非多様体を整理": "Clean up joint bands, double heads and non-manifold geometry to a lightweight standard",
+  "二重頭部整理・関節曲がる帯・口のUV保持局所細分化": "Clean up double heads, bending joint bands, local mouth subdivision that keeps UVs",
+  "大動作・ダンス時の髪・スカート・飾りの貫通をフル補正": "Fully fix hair, skirt and accessory penetration in big moves and dance",
+  "単一UV層統一・陰影破綻と出力先エンジン差を確認": "Single UV layer; check shading breaks and differences between target engines",
+  "lida_model_tools.py rig-audit でロール対称性・靴底Z=0接地・ToeBase貫通0を監査し、床面付き連続モーション（歩行/しゃがみ/腕振り・足滑り0・鎖骨/体幹連動・緩急・Tポーズ残存なし）まで検証": "Check roll symmetry, soles on Z=0 and zero ToeBase penetration with lida_model_tools.py rig-audit, and verify continuous motion on a floor (walk / squat / arm swing, zero foot sliding, clavicle and torso follow, varied timing, no leftover T-pose)",
+  "手のひら側 +Z 統一（--z-toward palm）＋握り・指開きフル検証": "+Z toward the palm (--z-toward palm), full check of fist and spread fingers",
+  "無歪み眼球＋外眼角顔皮膚密着＋全幅平滑睫毛＋全表情＆中間強度（0/25/50/75/100%）レイキャスト漏れ0": "Undistorted eyeballs, outer-corner skin sealed, smooth full-width lashes, zero ray-cast leaks in every expression and in-between strength (0/25/50/75/100%)",
+  "5本柱監査：閉口3D影溝・外唇滲み/口腔青0・緩楕円テーパー歯＆顎格納・AVERAGE連動・多視点クレイ": "5-pillar check: closed-mouth 3D shadow groove, zero outer-lip bleeding / blue in the mouth, gently tapering elliptical teeth tucked into the jaw, AVERAGE links, multi-view clay",
+  "二重頭部整理・輪郭確認・基本追従向けメッシュ整備": "Clean up double heads, check the outline, prepare the mesh for basic follow-through",
+  "立ち絵〜軽い動作範囲での髪・服の貫通を補正": "Fix hair and clothing penetration from standing poses to light motion",
+  "単一UV層統一・標準トゥーン/PBR質感仕上げ": "Single UV layer, standard toon / PBR surface finish",
+  "lida_model_tools.py rig-audit でロール対称性＆接地（Z=0/ToeBase）を監査し、連続モーションの足滑り0・重心移動・腕の脱力を確認": "Check roll symmetry and grounding (Z=0 / ToeBase) with lida_model_tools.py rig-audit, and confirm zero foot sliding, weight shift and relaxed arms in continuous motion",
+  "自然な待機・軽いポーズ用の基本手指ロール確認（大関節曲げ最小限）": "Check basic finger rolls for natural idles and light poses (minimal big-joint bending)",
+  "無歪み眼球＋外眼角顔皮膚密着・全幅平滑睫毛・基本母音と瞬きのクリアランス確認": "Undistorted eyeballs, outer-corner skin sealed, smooth full-width lashes, clearance in basic vowels and blinks",
+  "5本柱監査：閉口3D影溝・外唇滲み0・楕円テーパー歯の貫通0・AVERAGE連動確認": "5-pillar check: closed-mouth 3D shadow groove, zero outer-lip bleeding, zero penetration of the tapering elliptical teeth, AVERAGE links",
+  "アップ耐性重視で二重頭部整理・口のUV保持局所細分化": "Built for close-ups: clean up double heads, local mouth subdivision that keeps UVs",
+  "上半身・顔輪郭・二重頭部整理・口の局所細分化": "Upper body and face outline, clean up double heads, local mouth subdivision",
+  "上半身・髪揺れ・衣装の貫通を一覧化して補正": "List and fix penetration of the upper body, swaying hair and outfit",
+  "単一UV層統一・睫毛影オフ・配信/アバター向け質感調整": "Single UV layer, lash shadows off, surfaces tuned for streaming / avatars",
+  "lida_model_tools.py rig-audit で体幹・左右ロール対称性＆靴底Z=0/ToeBase接地を監査し、床面付き連続モーション（Tポーズ腕残存なし・足滑り0・重心移動/鎖骨連動/緩急）を確認": "Check torso and left/right roll symmetry and soles on Z=0 / ToeBase with lida_model_tools.py rig-audit, and confirm continuous motion on a floor (no T-pose arms left, zero foot sliding, weight shift / clavicle follow / varied timing)",
+  "手のひら側 +Z 統一（--z-toward palm）と自然な握り姿勢確認": "+Z toward the palm (--z-toward palm) and a natural grip",
+  "無歪み眼球＋外眼角顔皮膚密着＋全幅平滑睫毛＋視線追従＋0〜100%クリアランス＆レイキャスト0": "Undistorted eyeballs, outer-corner skin sealed, smooth full-width lashes, gaze tracking, 0-100% clearance and zero ray-cast leaks",
+  "5本柱監査：閉口3D影溝（seam_contrast）・外唇滲み/青残り0・緩楕円テーパー歯＆顎格納・AVERAGE連動・多視点クレイ": "5-pillar check: closed-mouth 3D shadow groove (seam_contrast), zero outer-lip bleeding / leftover blue, gently tapering elliptical teeth tucked into the jaw, AVERAGE links, multi-view clay",
+
+  // ---- references
+  "目標・了承形": "Target / approved",
+  "問題箇所": "Problem area",
+  "候補": "Candidate",
+  "設計説明": "Design note",
+  "頭部・髪なし": "Head, no hair",
+  "頭部・髪あり": "Head with hair",
+  "表情シート": "Expression sheet",
+  "衣装": "Outfit",
+  "小物": "Accessory",
+  "🤖 自動登録": "🤖 Auto-registered",
+  "/ 部位:": "/ part:",
+
+  // ---- connection
+  "エージェント": "Agent",
+  "Tripo InfHeartOS (画像)": "Tripo InfHeartOS (images)",
+  "○ 待ち受け停止": "○ Not listening",
+  "チャットで再開を伝える": "Tell it to resume in the chat",
+  "📋 再開合言葉をコピー": "📋 Copy the resume phrase",
+  "● 作業中": "● Working",
+  "● 待ち受け中": "● Listening",
+  "○ 未確認": "○ Unchecked",
+  "● 接続OK": "● Connected",
+  "⚠ エラー": "⚠ Error",
+  "◐ 設定検出済": "◐ Set up",
+  "応答待機中（接続維持）": "Waiting for a reply (connection kept)",
+  "◐ サインイン待ち": "◐ Waiting for sign-in",
+  "Blender の InfHeartOS で Tripo にサインインしてください": "Sign in to Tripo in InfHeartOS inside Blender",
+  "◐ 起動中…": "◐ Starting…",
+  "○ 未起動": "○ Not running",
+  "▶ 起動": "▶ Start",
+  "⚠ 未導入": "⚠ Not installed",
+  "InfHeartOS アドオン未検出": "InfHeartOS add-on not found",
+  "Blender 未検出": "Blender not found",
+  "○ 直開きモード": "○ Opened directly",
+  "直開きモード": "Opened directly",
+  "1クリック連携は": "For one-click connection, open it with",
+  "から起動（このままでも「📋 コピー」で使えます）": "(as it is, \"📋 Copy\" still works)",
+  "依頼を処理中": "processing a request",
+  "依頼を待ち受け中": "waiting for requests",
+
+  // ---- requests
+  "まだ依頼はありません。「🚀 この工程をエージェントへ依頼する」を押すとここに進捗と検品画像が届きます。": "No requests yet. Press \"🚀 Send this step to the agent\" and progress and review images arrive here.",
+  "待機中": "Waiting",
+  "作業中": "Working",
+  "🔔 確認待ち": "🔔 Needs you",
+  "完了": "Done",
+  "エラー": "Error",
+  "取消": "Cancel",
+  "＋参照に保存": "+ Save to references",
+  "🧊 3Dプレビューで表示": "🧊 Show in the 3D preview",
+  "▶ 実行中へ戻す": "▶ Back to running",
+  "🔁 再実行": "🔁 Retry",
+  "⚠ エージェントの待ち受けが止まっているため待機中です。チャットで再開を伝えてください。": "⚠ Waiting because the agent stopped listening. Tell it to resume in the chat.",
+  "不要データ整理診断": "Data cleanup check",
+
+  // ---- save status
+  "☁ 自動保存済": "☁ Autosaved",
+  "☁ 保存エラー": "☁ Save error",
+  "☁ 保存中…": "☁ Saving…",
+  "☁ ローカル保存済": "☁ Saved locally",
+  "☁ ローカル保存": "☁ Local save",
+  "ブリッジ未接続": "Bridge not connected",
+
+  // ---- toasts
+  "再開合言葉をコピーしました": "Copied the resume phrase",
+  "start-bridge.cmd から開くと起動できます": "Open the app with start-bridge.cmd to start it",
+  "Blender (InfHeartOS) を起動しています…": "Starting Blender (InfHeartOS)…",
+  "InfHeartOS 起動エラー": "InfHeartOS start error",
+  "start-bridge.cmd から開くと接続確認が使えます": "Open the app with start-bridge.cmd to check connections",
+  "接続ステータスを再確認しました": "Rechecked the connection status",
+  "接続確認エラー": "Connection check error",
+  "実行中へ戻しました": "Set back to running",
+  "状態変更に失敗しました": "Could not change the status",
+  "エラーの依頼を再実行しました": "Retried the failed request",
+  "再実行に失敗しました": "Retry failed",
+  "参照素材へ保存しました": "Saved to references",
+  "3Dモデルを読み込み中…": "Loading the 3D model…",
+  "3Dモデル読込失敗": "Could not load the 3D model",
+  "メモ欄に追記しました": "Added to the memo",
+  "チェックリスト・8項目診断を自動更新しました": "Updated the checklist and the 8-item diagnostics",
+  "品質目標に合わせて自動設定を更新しました": "Updated the automatic settings for the quality goal",
+  "Midjourney パラメータをクリアしました": "Cleared the Midjourney parameters",
+  "start-bridge.cmd から開くとローカルへ安全に保存できます": "Open the app with start-bridge.cmd to save it safely on this PC",
+  "APIキーを入力してください": "Enter an API key",
+  "APIキーをローカル専用領域（data/secrets.json）へ保存しました": "Saved the API key in the local-only area (data/secrets.json)",
+  "APIキー保存失敗": "Could not save the API key",
+  "ブリッジ接続時のみ削除できます": "Can be deleted only while the bridge is connected",
+  "保存済みAPIキーを削除しました": "Deleted the saved API key",
+  "削除失敗": "Delete failed",
+  "プロジェクトJSONを保存しました": "Saved the project JSON",
+  "プロジェクトを読み込みました": "Loaded the project",
+  "読込失敗": "Load failed",
+  "確認待ち通知音を ON にしました": "Turned the confirmation sound ON",
+  "確認待ち通知音を OFF にしました": "Turned the confirmation sound OFF",
+  "start-bridge.cmd から開くと標準 6 フォルダを自動作成できます": "Open the app with start-bridge.cmd to create the 6 standard folders",
+  "標準 6 フォルダを作成・確認しました": "Created and checked the 6 standard folders",
+  "フォルダ整備エラー": "Folder setup error",
+  "ブリッジ未接続のため不要データ整理依頼文をコピーしました": "The bridge is not connected, so the cleanup request was copied",
+  "不要データ整理診断を依頼しました（承認前は削除されません）": "Requested a cleanup check (nothing is deleted before you approve)",
+  "不要データ整理依頼エラー": "Cleanup request error",
+  "目的に合わせた自動設定へ戻しました": "Reset to the automatic settings",
+  "表示できる 3D モデルがまだありません": "No 3D model to show yet",
+  "start-bridge.cmd から開くとフォルダ選択が使えます": "Open the app with start-bridge.cmd to pick folders",
+  "モデルフォルダを登録しました": "Added the model folder",
+  "依頼文をクリップボードにコピーしました": "Copied the request to the clipboard",
+  "TripoMCP の新規3D生成は『Smartmesh P2.0』かつ『Tポーズ』が必須ルールです。このまま送信しますか？": "New 3D generation with TripoMCP requires both Smartmesh P2.0 and the T-pose. Send anyway?",
+  "ブリッジ未接続のため依頼文をコピーしました": "The bridge is not connected, so the request was copied",
+  "送信失敗": "Send failed",
+  "start-bridge.cmd から開くと参照画像を自動登録できます": "Open the app with start-bridge.cmd to register references automatically",
+  "新しいデザイン・三面図画像は見つかりませんでした（登録済み）": "No new design or turnaround images were found (already registered)",
+  "参照画像の自動登録エラー": "Reference auto-register error",
+  "start-bridge.cmd から起動すると一覧から直接読み込めます": "Start the app with start-bridge.cmd to load directly from the list",
+  "3D モデル一覧の取得エラー": "Could not get the 3D model list",
+  "start-bridge.cmd から起動するとモーションを読み込めます": "Start the app with start-bridge.cmd to load motions",
+  "モーション形式が不正です": "The motion format is not valid",
+  "モーション読込エラー": "Motion load error",
+  "剣のデータがありません": "No sword data",
+  "剣の読込エラー": "Sword load error",
+  "有効な GLB / VRM ファイルではありません": "Not a valid GLB / VRM file",
+  "glTF 2.0 バイナリのみ対応しています": "Only glTF 2.0 binaries are supported",
+  "JSON / BIN チャンクが見つかりません": "JSON / BIN chunk not found",
+  "表示可能な3Dメッシュが見つかりませんでした": "No 3D mesh to show was found",
+  ".glb または .vrm ファイルを選択してください": "Choose a .glb or .vrm file",
+  "3D読込エラー": "3D load error",
+  "AngelToon を初期値へ戻しました": "Reset AngelToon to the defaults",
+  "Step 9 のメモ欄に AngelToon 目安を反映しました": "Added the AngelToon settings to the Step 9 memo",
+  "画像アップロード失敗": "Image upload failed",
+  
+  "WebGL2 が利用できません": "WebGL2 is not available",
+  "対応ブラウザで開いてください": "Open the app in a browser that supports it",
+  "このモデルには目のボーンがありません（首だけ向きます）": "This model has no eye bones (only the neck turns)",
+
+  // ---- 3D view, models
+  "最新": "Latest",
+  "依頼": "Request",
+  "完成・最終": "Final",
+  "リグ・骨格": "Rig / skeleton",
+  "小物・飾り": "Accessories",
+  "髪ありの頭": "Head with hair",
+  "全身・ベース": "Full body / base",
+  "3Dモデル": "3D model",
+  "ブラウザ内プレビュー": "In-browser preview",
+  "VRM0 リグ": "VRM0 rig",
+  "全身リグ": "Full-body rig",
+  "リグなし": "No rig",
+  "通常（リセット）": "Neutral (reset)",
+  "笑顔": "Smile",
+  "怒り": "Angry",
+  "悲しみ": "Sad",
+  "穏やか": "Relaxed",
+  "楽しい": "Fun",
+  "驚き": "Surprised",
+  "瞬き": "Blink",
+  "左ウインク": "Left wink",
+  "右ウインク": "Right wink",
+  "あ": "A",
+  "い": "I",
+  "う": "U",
+  "え": "E",
+  "お": "O",
+  "（キー直読・VRM割当なし）": "(read from keys, no VRM mapping)",
+  "🖐 ポーズ・表情 ●": "🖐 Pose & expression ●",
+  "↻ くり返し": "↻ Loop",
+  "⏸ 一時停止": "⏸ Pause",
+  "1回": "once",
+  "✨ ポーズ": "✨ Poses",
+  "✕ 戻す": "✕ Back",
+  "すべて": "All",
+  "ほか": "Other",
+  "ポーズ": "Poses",
+  "歩き": "Walk",
+  "立ち": "Stand",
+  "しぐさ": "Gestures",
+  "舞": "Dance",
+  "跳び": "Jumps",
+  "剣舞": "Sword dance",
+  "格闘": "Martial arts",
+  "09_ポーズ": "Poses",
+  "01_歩き": "Walk",
+  "03_立ち・見る": "Stand / look",
+  "04_手の芝居": "Hand acting",
+  "05_踊り": "Dance",
+  "06_跳び・回転": "Jumps / spins",
+  "07_剣舞": "Sword dance",
+  "08_格闘・アクション": "Martial arts / action",
+  "回し蹴り": "Roundhouse kick",
+  "パンチ連撃": "Punch combo",
+  "前蹴り（ハイキック）": "Front kick (high kick)",
+  "ふつうに歩く": "Walk normally",
+  "急ぎ足で歩く": "Walk briskly",
+  "立って遠くを見る": "Stand and look far away",
+  "頭を右へ回して見送る": "Turn the head right and watch something go",
+  "右の手のひらを上げて受ける": "Raise the right palm to receive",
+  "一歩前へ出て両腕を開く": "Step forward and open both arms",
+  "1回転して片手を差し出す": "Spin once and hold out a hand",
+  "両腕を広げて回り片手を掲げる": "Spin with arms spread and raise one hand",
+  "両腕を天へ掲げて止まる": "Raise both arms to the sky and hold",
+  "膝を抱える跳躍": "Tuck jump",
+  "跳んで片膝をつく": "Jump and land on one knee",
+  "振りかぶって斬り下ろし": "Wind up and cut down",
+  "斬り上げ三連から突き": "Three rising cuts into a thrust",
+  "下段の回転斬り": "Low spinning cut",
+  "肩ごしに振り返る（手を腰に）": "Look back over the shoulder (hand on hip)",
+  "しゃがんで両手を頬に": "Crouch with both hands on the cheeks",
+  "ピース（手を腰に）": "Peace sign (hand on hip)",
+  "歩きかけて振り向く": "Start walking and turn around",
+  "猫の手 にゃんにゃん": "Cat paws, nyan nyan",
+  "剣の構え（中段）": "Sword guard (middle)",
+  "正面斬り（振りかぶって斬り下ろす）": "Vertical cut (wind up and cut down)",
+  "袈裟斬り 二連": "Double diagonal cut",
+  "横薙ぎ（片手）": "Horizontal sweep (one hand)",
+  "突き": "Thrust",
+  "頂点": "verts",
+  "面": "tris",
+  "・AngelToon目安": "· AngelToon settings"
+};
+
+const I18N_CR_PARTS = [
+  ["パーツ目安（全身再テクスチャ）", "parts, estimate (full-body retexture)"],
+  ["パーツ目安：", "parts, estimate: "],
+  ["パーツ（手動指定・標準3パーツ", "parts (set manually; standard 3 parts"],
+  ["パーツ（対象: ", "parts (target: "],
+  ["［小物なし最低2パーツ ", " [at least 2 parts without accessories: "],
+  ["cr〜・分けきれない部位/素体は必要時のみ任意］", "cr and up; parts that cannot be separated and a bare body are optional, only when needed]"],
+  [" / 小物なし最低2パーツ ", " / at least 2 parts without accessories: "],
+  ["cr〜）", "cr and up)"],
+  ["内訳:", "breakdown:"],
+  ["全身＋Tripoパーツ分解（任意ON）・髪ありの頭＋パーツ分解・小物単体", "full body + Tripo part splitting (optional, ON), head with hair + part splitting, single accessories"],
+  ["全身・髪ありの頭（差し替え）・小物単体（Tripoパーツ分解は任意OFF）", "full body, head with hair (swapped in), single accessories (optional Tripo part splitting OFF)"],
+  ["オートリグ目安（VRM 1.0骨格導入・TripoMCP側）", "auto-rig estimate (VRM 1.0 skeleton, on TripoMCP)"],
+  ["（", " ("],
+  ["）", ")"],
+  ["×", "×"]
+];
+
+function i18nChain(str) {
+  let out = str;
+  for (const [a, b] of I18N_CR_PARTS) out = out.split(a).join(b);
+  out = out.replace(/(target: )([^)]+)\)/, (m, p, part) => p + tx(part) + ")");
+  return I18N_JP.test(out) ? null : out.replace(/\s{2,}/g, " ").trim();
+}
+
+const I18N_MOTION_META = { "ポーズ": "pose", "LOOP": "loop", "1回": "once" };
+
+const I18N_PAT = [
+  [/^Step (\d+) \/ (\d+)$/, "Step $1 / $2"],
+  [/^◆ Step (\d+) \/ (\d+) ・ (\S+)$/, "◆ Step $1 / $2 · $3"],
+  [/^チェック (\d+) \/ (\d+)$/, "Checks $1 / $2"],
+  [/^完了 (\d+) \/ (\d+)$/, "Done $1 / $2"],
+  [/^自動（(\d+)）$/, "Auto ($1)"],
+  [/^設定済 \((.*)\)$/, "Set ($1)"],
+  [/^自動設定済（必要(\d+)）$/, "Set automatically ($1 needed)"],
+  [/^必要(\d+) \/ 済(\d+)$/, "$1 needed / $2 done"],
+  [/^残高 ([\d.,]+) cr$/, "Balance $1 cr"],
+  [/^（(.+)）$/, (m, inner) => { const r = i18nChain(inner); return r == null ? null : "(" + r + ")"; }],
+  [/^⚠ TripoMCP クレジット上限（([\d.]+) cr）が制作見込み（約 ([\d.]+) cr）を下回っています$/, "⚠ The TripoMCP credit limit ($1 cr) is below the estimate (about $2 cr)"],
+  [/^⚠ TripoMCP 残高（([\d.]+) cr）が制作見込み（約 ([\d.]+) cr）に不足している可能性があります（あと約 ([\d.]+) cr 必要）$/, "⚠ The TripoMCP balance ($1 cr) may not cover the estimate (about $2 cr; about $3 cr more needed)"],
+  [/^約 ([\d.]+) cr$/, "about $1 cr"],
+  [/^参照画像を(\d+)枚追加しました（部位: (.+)）$/, (m, n, part) => `Added ${n} reference image${n === "1" ? "" : "s"} (part: ${tx(part)})`],
+  [/^「(.+)」向けに表情・診断・設定を自動更新しました$/, (m, mo) => `Updated expressions, diagnostics and settings for "${tx(mo)}"`],
+  [/^標準 6 フォルダを作成・確認しました（新規(\d+)件）$/, "Created and checked the 6 standard folders ($1 new)"],
+  [/^Step (\S+) の依頼を送信しました$/, "Sent the Step $1 request"],
+  [/^デザイン・三面図など参照画像を (\d+) 枚自動登録しました$/, "Registered $1 design / turnaround reference images automatically"],
+  [/^3Dモデルを読み込み中: (.+)$/, "Loading the 3D model: $1"],
+  [/^3Dモデルを読み込みました: (.+)$/, "Loaded the 3D model: $1"],
+  [/^現在の 3D モデルを (\d+) 件検出しました$/, "Found $1 3D models"],
+  [/^(.*) ｜ 頂点 ([\d,]+) \/ 面 ([\d,]+)(.*)$/, "$1 | $2 verts / $3 tris$4"],
+  [/^頂点 ([\d,]+)$/, "$1 verts"],
+  [/^面 ([\d,]+)$/, "$1 tris"],
+  [/^([\d.]+)s ・ (ポーズ|LOOP|1回)$/, (m, sec, k) => `${sec}s · ${I18N_MOTION_META[k]}`],
+  [/^(.+)（(ポーズ|歩き|立ち|しぐさ|舞|跳び|剣舞|格闘|ほか)）$/, (m, name, cat) => {
+    const n = I18N_TXT[name], c = I18N_TXT[cat];
+    return n && c ? `${n} (${c})` : null;
+  }],
+  [/^(\S+ )?(すべて|ポーズ|歩き|立ち|しぐさ|舞|跳び|剣舞|格闘|ほか) (\d+)$/, (m, icon, cat, n) => `${icon || ""}${I18N_TXT[cat]} ${n}`],
+  [/^(.+) \((aa|ih|ou|ee|oh|angry|blink|blinkLeft|blinkRight|happy|relaxed|sad|surprised|fun|neutral)\)$/, (m, jp, key) => {
+    const e = I18N_TXT[jp];
+    return e ? `${e} (${key})` : null;
+  }],
+  [/^(.+)・(依頼を処理中|依頼を待ち受け中)$/, (m, name, what) => `${name}: ${I18N_TXT[what]}`],
+  [/^Step (\S+): (.+)$/, (m, n, title) => { const t = tx(title); return I18N_JP.test(t) ? null : `Step ${n}: ${t}`; }],
+  [/^⚔ (.+)$/, (m, name) => (I18N_TXT[name] ? "⚔ " + I18N_TXT[name] : null)],
+  [/^(.+?)（(Tripo InfHeartOS|APIキー|APIキー未設定|ローカルAPIキー済|ローカル保存済みAPIキー使用)）(.*)$/, (m, model, tag, rest) => {
+    const t = { "Tripo InfHeartOS": "Tripo InfHeartOS", "APIキー": "API key", "APIキー未設定": "no API key", "ローカルAPIキー済": "local API key set", "ローカル保存済みAPIキー使用": "saved local API key" }[tag];
+    const r = rest && I18N_JP.test(rest) ? tx(rest) : rest;
+    return `${model} (${t})${r}`;
+  }],
+  [/^([^:：]+?)(: |：)([\s\S]+)$/, i18nPrefixed]
+];
+
+// ---------------------------------------------------------------- i18n (日本語 / English)
+// The screen switches language here. Requests to the agent keep the tested Japanese rules
+// and carry lang: "en" so the agent answers in English (bridge_policies.language_rule).
+const LANG = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get("lang");
+    if (q === "en" || q === "ja") { localStorage.setItem("lida_chara_lang", q); return q; }
+    const saved = localStorage.getItem("lida_chara_lang");
+    if (saved === "en" || saved === "ja") return saved;
+    return String(navigator.language || "ja").toLowerCase().startsWith("ja") ? "ja" : "en";
+  } catch (e) {
+    return "ja";
+  }
+})();
+
+const I18N_JP = /[぀-ヿ㐀-鿿！-｠]/;
+
+/** Step / sub-step text in the current language (data stays Japanese for the agent). */
+function L(o, field) {
+  if (!o) return "";
+  if (LANG === "en") {
+    const e = STEP_EN[o.id];
+    if (e && e[field] != null) return e[field];
+  }
+  return o[field];
+}
+
+const I18N_MISSING = new Map();
+let i18nStepsDone = false;
+
+/** Step names arrive from saved requests and option lists in Japanese; map them to STEP_EN. */
+function i18nRegisterSteps() {
+  if (i18nStepsDone || typeof STEPS === "undefined") return;
+  i18nStepsDone = true;
+  const add = (o, prefix) => {
+    const e = STEP_EN[o.id];
+    if (!e) return;
+    for (const f of ["short", "title", "cta"]) {
+      if (o[f] && e[f]) I18N_TXT[o[f]] = e[f];
+    }
+    if (prefix && o.short && e.short) I18N_TXT[`${prefix} ${o.short}`] = `${prefix} ${e.short}`;
+  };
+  STEPS.forEach(s => add(s));
+  STEP4_SUBS.forEach(s => add(s, s.badge));
+  STEP8_SUBS.forEach(s => add(s, s.badge));
+}
+
+/** "label: detail" where only the label is known (error toasts and similar). */
+function i18nPrefixed(_m, head, sep, rest) {
+  const h = I18N_TXT[head];
+  if (h == null) return null;
+  const r = I18N_JP.test(rest) ? tx(rest) : rest;
+  return h + (sep === "：" ? ": " : sep) + r;
+}
+
+/** Translate one string; unknown Japanese strings are returned as they are and recorded. */
+function tx(str) {
+  if (LANG !== "en" || str == null) return str;
+  const s = String(str);
+  if (!I18N_JP.test(s)) return s;
+  const lead = s.match(/^\s*/)[0];
+  const trail = s.match(/\s*$/)[0];
+  const core = s.trim();
+  i18nRegisterSteps();
+  let out = I18N_TXT[core];
+  if (out == null) {
+    for (const [re, rep] of I18N_PAT) {
+      const m = core.match(re);
+      if (!m) continue;
+      const r = typeof rep === "function" ? rep(...m) : core.replace(re, rep);
+      if (r != null) {
+        out = r;
+        break;
+      }
+    }
+  }
+  if (out == null || I18N_JP.test(out)) {
+    I18N_MISSING.set(core, (I18N_MISSING.get(core) || 0) + 1);
+    if (out == null) return s;
+  }
+  return lead + out + trail;
+}
+
+const I18N_ATTRS = ["placeholder", "title", "aria-label"];
+const I18N_SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA"]);
+
+function i18nText(n) {
+  const p = n.parentNode;
+  if (p && (I18N_SKIP.has(p.nodeName) || (p.closest && p.closest("[data-noi18n]")))) return;
+  const v = n.nodeValue;
+  if (v && I18N_JP.test(v)) {
+    const t = tx(v);
+    if (t !== v) n.nodeValue = t;
+  }
+}
+
+function i18nNode(node) {
+  if (LANG !== "en" || !node) return;
+  if (node.nodeType === 3) return i18nText(node);
+  if (node.nodeType !== 1) return;
+  i18nAttrs(node);
+  if (I18N_SKIP.has(node.nodeName)) return;
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  let n = walker.nextNode();
+  while (n) {
+    if (n.nodeType === 3) i18nText(n);
+    else i18nAttrs(n);
+    n = walker.nextNode();
+  }
+}
+
+function i18nAttrs(el) {
+  if (el.closest && el.closest("[data-noi18n]")) return;
+  for (const a of I18N_ATTRS) {
+    const v = el.getAttribute && el.getAttribute(a);
+    if (v && I18N_JP.test(v)) {
+      const t = tx(v);
+      if (t !== v) el.setAttribute(a, t);
+    }
+  }
+}
+
+/** Japanese still visible on screen (for checking the translation). */
+function i18nLeftovers() {
+  const out = new Map();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n = walker.nextNode();
+  while (n) {
+    const p = n.parentNode;
+    if (p && !["SCRIPT", "STYLE", "TEXTAREA"].includes(p.nodeName) && !p.closest("[data-noi18n]") && I18N_JP.test(n.nodeValue)) {
+      const k = n.nodeValue.trim();
+      out.set(k, (out.get(k) || 0) + 1);
+    }
+    n = walker.nextNode();
+  }
+  document.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el => {
+    if (el.closest("[data-noi18n]")) return;
+    for (const a of ["placeholder", "title", "aria-label"]) {
+      const v = el.getAttribute(a);
+      if (v && I18N_JP.test(v)) out.set("@" + a + ": " + v, 1);
+    }
+  });
+  return Array.from(out.keys());
+}
+
+function i18nStart() {
+  document.documentElement.lang = LANG;
+  const btn = document.getElementById("langBtn");
+  if (btn) {
+    btn.textContent = LANG === "en" ? "🌐 日本語" : "🌐 English";
+    btn.title = LANG === "en" ? "日本語で表示する" : "Show the app in English";
+    btn.onclick = () => {
+      const next = LANG === "en" ? "ja" : "en";
+      try { localStorage.setItem("lida_chara_lang", next); } catch (e) { /* private mode */ }
+      const u = new URL(location.href);
+      u.searchParams.set("lang", next);
+      location.href = u.toString();
+    };
+  }
+  if (LANG !== "en") return;
+  const origConfirm = window.confirm.bind(window);
+  window.confirm = msg => origConfirm(tx(msg));
+  const origAlert = window.alert.bind(window);
+  window.alert = msg => origAlert(tx(msg));
+  i18nNode(document.body);
+  new MutationObserver(muts => {
+    for (const m of muts) {
+      if (m.type === "characterData") i18nNode(m.target);
+      else if (m.type === "attributes") i18nAttrs(m.target);
+      else m.addedNodes.forEach(i18nNode);
+    }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS });
+}
+
+i18nStart();
+</script>
+
 <script>
 "use strict";
 
@@ -2511,8 +3562,8 @@ const DIAG_ITEMS = [
 const DIAG_STATES = ["未確認", "必要", "不要", "保留", "済"];
 const REF_ROLES = ["目標・了承形", "問題箇所", "候補", "設計説明"];
 const REF_PARTS = ["全身", "頭部・髪なし", "頭部・髪あり", "髪単体", "目・睫毛", "口・口内", "表情シート", "手", "衣装", "小物"];
-const WAKE_PHRASE = "3Dキャラメイクスタジオを待ち受けて";
-const RESUME_PHRASE = "3Dキャラメイクスタジオの待ち受けを再開して、待機中の依頼を進めてください";
+const WAKE_PHRASE = LANG === "en" ? "Listen for 3D Chara Make Studio requests" : "3Dキャラメイクスタジオを待ち受けて";
+const RESUME_PHRASE = LANG === "en" ? "Resume listening for 3D Chara Make Studio requests and continue the waiting ones" : "3Dキャラメイクスタジオの待ち受けを再開して、待機中の依頼を進めてください";
 
 const STORE_KEY = "lida_chara_make_studio_v1";
 const BRIDGE = window.BRIDGE || null;
@@ -3120,7 +4171,7 @@ function renderStepsNav() {
         <span class="num">${isCompleted ? "✦" : s.id}</span>
         ${pillHtml}
       </div>
-      <div class="ttl">${esc(s.short)}</div>
+      <div class="ttl">${esc(L(s, "short"))}</div>
       <div class="stepMiniBar"><div class="stepMiniFill" style="width:${pct}%"></div></div>`;
     btn.onclick = () => goStep(s.id);
     host.appendChild(btn);
@@ -3142,7 +4193,7 @@ function renderStepsNav() {
             <span class="subNum">${subCompleted ? "✦ " + esc(sub.badge) : esc(sub.badge)}</span>
             <span class="subProg">${subActive ? "表示中" : `${subDone}/${subTotal}`}</span>
           </div>
-          <div class="subTtl">${esc(sub.short)}</div>`;
+          <div class="subTtl">${esc(L(sub, "short"))}</div>`;
         sBtn.onclick = () => goStep4Sub(sub.id);
         subWrap.appendChild(sBtn);
       });
@@ -3168,7 +4219,7 @@ function renderStepsNav() {
             <span class="subNum">${subCompleted ? "✦ " + esc(sub.badge) : esc(sub.badge)}</span>
             <span class="subProg">${isSkip ? "スキップ" : (subActive ? "表示中" : `${subDone}/${subTotal}`)}</span>
           </div>
-          <div class="subTtl">${esc(sub.short)}</div>`;
+          <div class="subTtl">${esc(L(sub, "short"))}</div>`;
         sBtn.onclick = () => goStep8Sub(sub.id);
         subWrap.appendChild(sBtn);
       });
@@ -3555,10 +4606,11 @@ function renderActiveStep() {
     : `◆ Step ${s.id} / ${STEPS.length}`;
   document.getElementById("prevStepBtn").disabled = s.id <= 1;
   document.getElementById("nextStepBtn").disabled = s.id >= STEPS.length;
-  document.getElementById("stTitle").textContent = sub ? sub.title : s.title;
-  document.getElementById("stDesc").textContent = sub ? sub.desc : s.desc;
-  document.getElementById("sendBtn").textContent = (sub ? sub.cta : s.cta) || "🚀 この工程をエージェントへ依頼する";
-  document.getElementById("stRule").innerHTML = sub ? sub.rule : s.rule;
+  const cur = sub || s;
+  document.getElementById("stTitle").textContent = L(cur, "title");
+  document.getElementById("stDesc").textContent = L(cur, "desc");
+  document.getElementById("sendBtn").textContent = L(cur, "cta") || "🚀 この工程をエージェントへ依頼する";
+  document.getElementById("stRule").innerHTML = L(cur, "rule");
   document.getElementById("detDiag").hidden = s.id === 1;
   document.getElementById("pickFolderBtn").hidden = s.id < 4;
   const refHint = document.getElementById("refAutoHint");
@@ -3575,7 +4627,7 @@ function renderActiveStep() {
         const on = sb.id === sub.id;
         return `<button type="button" class="subStepTab c4 ${on ? "active" : ""}" data-sub="${esc(sb.id)}">
           <div class="tTop"><span class="tBadge">${esc(sb.badge)}</span><span class="tProg">${done}/${tot}</span></div>
-          <div class="tName">${esc(sb.short)}</div>
+          <div class="tName">${esc(L(sb, "short"))}</div>
         </button>`;
       }).join("");
       s4Tabs.querySelectorAll("button[data-sub]").forEach(btn => {
@@ -3601,7 +4653,7 @@ function renderActiveStep() {
         const progText = isSkip ? "標準表情では不要（スキップ）" : `${done}/${tot}`;
         return `<button type="button" class="subStepTab c8 ${on ? "active" : ""}" data-sub="${esc(sb.id)}">
           <div class="tTop"><span class="tBadge">${esc(sb.badge)}</span><span class="tProg">${esc(progText)}</span></div>
-          <div class="tName">${esc(sb.short)}</div>
+          <div class="tName">${esc(L(sb, "short"))}</div>
         </button>`;
       }).join("");
       s8Tabs.querySelectorAll("button[data-sub]").forEach(btn => {
@@ -3655,7 +4707,7 @@ function renderActiveStep() {
   const promptEl = document.getElementById("stepPrompt");
   const pKey = getPromptKey(s.id);
   promptEl.value = state.prompts[pKey] !== undefined ? state.prompts[pKey] : ((isS4 || isS8) && state.prompts[s.id] ? state.prompts[s.id] : "");
-  const curPh = sub ? sub.placeholder : s.placeholder;
+  const curPh = L(sub || s, "placeholder");
   if (curPh) promptEl.placeholder = curPh;
   updateTripoUI();
   renderCreditEstimate();
@@ -3675,7 +4727,7 @@ function renderDiag() {
     tr.innerHTML = `
       <td><b>${esc(item.label)}</b></td>
       <td><select>${DIAG_STATES.map(st => `<option value="${esc(st)}" ${d.status === st ? "selected" : ""}>${esc(st)}</option>`).join("")}</select></td>
-      <td><input type="text" value="${esc(d.note || "")}" placeholder="根拠・対象・次の作業"></td>`;
+      <td><input type="text" value="${esc(tx(d.note || ""))}" placeholder="根拠・対象・次の作業"></td>`;
     tr.querySelector("select").onchange = e => {
       state.diag[item.key] = { ...state.diag[item.key], status: e.target.value };
       state.manual.diag = true;
@@ -3810,6 +4862,7 @@ function buildRequestText() {
     : "";
 
   return [
+    LANG === "en" ? "[Language] The user reads this app in English. Reply, ask and report in English. The rules below are in Japanese; follow them as written." : "",
     `【3Dキャラメイクスタジオ 依頼】`,
     `キャラ名: ${state.charaName || "（未入力）"}`,
     `動きプリセット: ${state.motion} / 表情レベル: ${state.expression} / 品質目標: ${state.quality}`,
@@ -4180,7 +5233,7 @@ function renderChecklistOnly() {
   const arr = state.checks[s.id] || s.checks.map(() => false);
   let doneCount = 0;
   indices.forEach(idx => {
-    const txt = s.checks[idx];
+    const txt = L(s, "checks")[idx] || s.checks[idx];
     const isDone = !!arr[idx];
     if (isDone) doneCount++;
     const li = document.createElement("li");
@@ -4265,7 +5318,10 @@ async function pollState() {
     if (st.skills && st.skills.found) {
       sb.className = "badge ok";
       const nRef = (st.skills.reference_models || []).length;
-      sb.textContent = `スキル済（${st.skills.tools.length}本${nRef ? "・参照モデル" + nRef + "体" : ""}${st.kanzashi && st.kanzashi.found ? "・Kanzashi" : ""}${st.skills.bundled ? "・同梱" : ""}）`;
+      const hasKz = !!(st.kanzashi && st.kanzashi.found);
+      sb.textContent = LANG === "en"
+        ? `Skills ready (${st.skills.tools.length} tools${nRef ? ", " + nRef + " reference model" + (nRef > 1 ? "s" : "") : ""}${hasKz ? ", Kanzashi" : ""}${st.skills.bundled ? ", bundled" : ""})`
+        : `スキル済（${st.skills.tools.length}本${nRef ? "・参照モデル" + nRef + "体" : ""}${hasKz ? "・Kanzashi" : ""}${st.skills.bundled ? "・同梱" : ""}）`;
     } else {
       sb.className = "badge warn";
       sb.textContent = "スキル未検出";
@@ -4595,7 +5651,7 @@ function bindStepDetailEvents() {
     }
     try {
       await api("/api/request", {
-        lang: "ja",
+        lang: LANG,
         type: "cleanup",
         step: state.activeStep || 1,
         title: "不要データ整理診断",
@@ -4719,7 +5775,7 @@ function bindRequestEvents() {
       const estMcp = estObj ? estObj.credits : null;
       const dcfg = (s.id === 1 || s.id === 3) ? getActiveDesignConfig(s.id) : null;
       await api("/api/request", {
-        lang: "ja",
+        lang: LANG,
         step: s.id,
         type: state.tripo.mode,
         title: sub ? `${sub.badge} ${sub.short}` : s.short,

@@ -1064,3 +1064,47 @@ class TestStandaloneBundle(_IsolatedDataMixin, unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestEnglishUI(unittest.TestCase):
+    """The app can show itself in English; requests then ask the agent to answer in English."""
+
+    @classmethod
+    def setUpClass(cls):
+        import re
+
+        cls.re = re
+        cls.html = (ROOT / "3DCharaMakeStudio.html").read_text(encoding="utf-8")
+
+    def _block(self, start, end):
+        a = self.html.index(start)
+        return self.html[a:self.html.index(end, a)]
+
+    def _check_counts(self, block):
+        """Number of checklist strings per step id, in the order the ids appear."""
+        out = {}
+        for m in self.re.finditer(r'(?:^|\n)\s*(?:id: )?(\d+|"\d-\d")[,:].*?checks: \[(.*?)\]', block, self.re.S):
+            out[m.group(1).strip('"')] = len(self.re.findall(r'^\s*"', m.group(2), self.re.M))
+        return out
+
+    def test_every_step_has_english_text_with_the_same_checklist_length(self):
+        ja = self._check_counts(self._block("const STEPS = [", "const STEP4_SUBS"))
+        en = self._check_counts(self._block("const STEP_EN = {", "const I18N_TXT"))
+        self.assertEqual(sorted(ja, key=int), [str(i) for i in range(1, 11)])
+        self.assertEqual(ja, en)
+        en_block = self._block("const STEP_EN = {", "const I18N_TXT")
+        for sub in ("4-1", "4-2", "4-3", "8-1", "8-2"):
+            self.assertIn('"%s": {' % sub, en_block)
+
+    def test_language_switch_and_request_language(self):
+        self.assertIn('id="langBtn"', self.html)
+        self.assertIn("lang: LANG,", self.html)
+        self.assertNotIn('lang: "ja",', self.html)
+
+    def test_english_requests_get_a_language_rule(self):
+        import bridge_policies
+
+        en = bridge_policies.build_agent_policies({"lang": "en", "step": 2, "type": "blender_only"})
+        ja = bridge_policies.build_agent_policies({"lang": "ja", "step": 2, "type": "blender_only"})
+        self.assertIn("English", en.get("language_rule", ""))
+        self.assertNotIn("language_rule", ja)
