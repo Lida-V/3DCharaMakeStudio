@@ -1423,9 +1423,67 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
                 "summary": "missing report",
                 "audit_evidence": [{"tool": "eye-audit", "exit_code": 0, "report_path": str(Path(self._tmpdir.name) / "nope.json")}],
             })
-        # Valid audit_evidence + read_refs passes and is stored
+        # Forged exit_code=0 with failing JSON report contents must be physically rejected
+        bad_json_file = Path(self._tmpdir.name) / "broken.json"
+        bad_json_file.write_text("{not valid json", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            chara_bridge.t_complete({
+                "id": req_ev["id"],
+                "summary": "broken json",
+                "audit_evidence": [{"tool": "eye-audit", "exit_code": 0, "report_path": str(bad_json_file)}],
+            })
+
+        sweep_fail_file = Path(self._tmpdir.name) / "sweep_fail.json"
+        sweep_fail_file.write_text(json.dumps({
+            "status": "completed_with_findings",
+            "with_problems": 12,
+            "keys": [
+                {"name": "blink", "problems": ["self_intersection"]},
+                {"name": "aa", "problems": ["chin_moved"]},
+            ],
+        }), encoding="utf-8")
+        with self.assertRaises(ValueError) as ctx_sweep:
+            chara_bridge.t_complete({
+                "id": req_ev["id"],
+                "summary": "forged sweep pass",
+                "audit_evidence": [{"tool": "lida_shape_key_sweep.py", "exit_code": 0, "report_path": str(sweep_fail_file)}],
+            })
+        self.assertIn("with_problems=12", str(ctx_sweep.exception))
+        self.assertIn("blink", str(ctx_sweep.exception))
+
+        rig_fail_file = Path(self._tmpdir.name) / "rig_fail.json"
+        rig_fail_file.write_text(json.dumps({
+            "status": "findings",
+            "mechanical": {
+                "finding_count": 4,
+                "findings": [
+                    {"code": "knee_hinge_inverted"},
+                    {"code": "toe_roll_sideways"},
+                ],
+            },
+        }), encoding="utf-8")
+        with self.assertRaises(ValueError) as ctx_rig:
+            chara_bridge.t_complete({
+                "id": req_ev["id"],
+                "summary": "forged rig pass",
+                "audit_evidence": [{"tool": "rig-audit", "exit_code": 0, "report_path": str(rig_fail_file)}],
+            })
+        self.assertIn("finding_count=4", str(ctx_rig.exception))
+        self.assertIn("knee_hinge_inverted", str(ctx_rig.exception))
+
+        # Status-only failure without counts must also be rejected
+        status_fail_file = Path(self._tmpdir.name) / "status_fail.json"
+        status_fail_file.write_text(json.dumps({"status": "error"}), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            chara_bridge.t_complete({
+                "id": req_ev["id"],
+                "summary": "forged status error",
+                "audit_evidence": [{"tool": "eye-audit", "exit_code": 0, "report_path": str(status_fail_file)}],
+            })
+
+        # Valid audit_evidence (status=ok/inspected, with_problems=0, finding_count=0) + read_refs passes
         rep_file = Path(self._tmpdir.name) / "eye_audit.json"
-        rep_file.write_text('{"ok": true}', encoding="utf-8")
+        rep_file.write_text(json.dumps({"status": "inspected", "with_problems": 0, "mechanical": {"finding_count": 0, "findings": []}}), encoding="utf-8")
         comp_ok = chara_bridge.t_complete({
             "id": req_ev["id"],
             "summary": "audit passed",

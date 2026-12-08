@@ -3446,7 +3446,7 @@ const STEPS = [
     placeholder: "例：笑顔やウインク、あいうえおの口が可愛く自然に動くように、まつ毛の重なりも含めて仕上げてください。",
     rule: "<b>全顔で先に確認:</b> 通常顔と「う」「お」の50%・100%を同じ倍率・照明で並べます。正面で左右の頬幅と鼻から顎先の長さ、左右斜めで口角脇のくぼみ、真横で唇から顎の輪郭を見てから口元を拡大します。<br><b>表情レベル:</b> 既定は <b>標準表情（基本母音・瞬き・感情）</b>。VRM 配信の高精度トラッキングには <b>パーフェクトシンク対応（ARKit 52種）</b>、映像・UE/Unity には <b>フェイシャルリグ＋フル表情</b> を選択します。<br><b>目・睫毛・外眼角・1:1等倍非クロップ閉眼滲み監査（eye-modeling.md / expression-adjustment.md）:</b> 目尻にすき間が見えても<b>眼球は横へ引き伸ばさず真球・無歪みを保持</b>し、顔側の外眼角皮膚を滑らかに寄せて下まぶた白目貫通 0 を保ちます。睫毛は顔クリーンアップ後に全幅の平滑曲線から再構築し、笑顔（happy）や 0〜100% 中間強度でも斜め閉じ・離れ目見え・目突き刺さり 0 にします。また、<b>1:1等倍・非クロップ（両目端〜端まで切らずに収める）マクロで、閉眼（blink / blinkLeft / blinkRight / happy）時の上まぶた UV 引き伸ばし領域に元の 2D 焼き付き・滲み・まつ毛白縁が出ていないか必ず確認</b>し、残っていれば周囲肌色からの調和補間で除去します。<br><b>口・歯・1:1正面全母音丸み＆真横90°顎プロファイル・閉口3D影・連動（mouth-shapes.md / 5本柱監査）:</b> 既存UV・ウェイト保持の局所細分化＋釣り鐘状の口角減衰＋緩やかな楕円テーパー上下歯（下歯は顎くぼみ裏へ安全配置）＋<code>AVERAGE</code> ドライバー連動（<code>SCRIPTED</code> 禁止）を適用します。<b>1:1等倍・非クロップの正面マクロであいうえお全母音（<code>aa</code> / <code>ih</code> / <code>ou</code> / <code>ee</code> / <code>oh</code> / <code>surprised</code>）の丸み（四角・台形・角張り 0）</b>を確認し、開口時は下唇先端〜顎先までを単一の滑らかな C² 減衰（後方引き＋顎先 35〜40% 下降追従）で動かして <b>真横90°プロフィール＋高コントラスト斜光クレイで開口時顎段差 0・下唇突出なし（上唇リード）</b>を確認します。描き込まれた口線・下唇茶滲み・口腔青残りは顔から除去し、閉口時は唇合わせ目の3D影溝＋上唇のわずかな被さりで陰影ラインが出ることを正面・斜め・横・煽り近接＆高コントラストクレイ表示で確かめ、数値監査には必ず <code>lida_shape_key_sweep.py</code>（表面波打ち <code>ripples</code> 含む）を使用します。",
     refs: ["mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md", "model-tools.md", "expression-sheets.md"],
-    tools: ["lida_shape_key_sweep.py", "lida_model_tools.py eye-audit --eyelash", "lida_vrm_check.py"],
+    tools: ["lida_facial_builder.py", "lida_shape_key_sweep.py", "lida_model_tools.py eye-audit --eyelash", "lida_vrm_check.py"],
     defaultMode: "blender_only",
     defaultPart: "眼球・表情",
     checks: [
@@ -3562,7 +3562,7 @@ const STEP8_SUBS = [
     defaultMode: "blender_only",
     rule: "<b>8-1 厳守ルール（基本表情の完全クリア先行）:</b> ARKit 52種やフェイシャルリグを作る場合でも <b>8-1 で一気に作らず</b>、まず基本5母音・瞬き・左右ウインク・基本感情のみを仕上げて非破壊スナップショットを確定します。<br><b>睫毛の分離・対称3Dリボン再構築＆閉眼マクロ監査（<code>eye-modeling.md</code> / <code>expression-adjustment.md</code>）:</b> 前髪・頭ボーン分離済みの状態で、瞬き・ウインク・笑顔の瞼変形とセットで<b>睫毛の分離・顔側旧3Dまつ毛突起除去・目周り局所調和補間（単色肌色ベタ塗り禁止）・瞼開口縁実頂点列からのスプライン密着対称3Dリボン再構築（強引な頂点クランプ禁止）・全表情追従＆ <code>lida_model_tools.py eye-audit --eyelash</code>（外向き法線・根元側 p40 &lt;= 3.0mm・縮退面0）合格</b>を一気通貫で実施します。眼球は真球・無歪みを保持し、外眼角皮膚で密着・下まぶた白目貫通0。<b>1:1等倍・非クロップ（両目端〜端まで切らずに収める）マクロで閉眼時の上まぶたUV引き伸ばし滲み・まつ毛白縁0</b>を確認します。<br><b>口・歯・1:1正面全母音丸み＆真横90°顎プロファイル（mouth-shapes.md / 5本柱監査）:</b> 1:1等倍正面マクロで全母音の丸みを確認し、真横90°プロフィール＋斜光クレイで開口時顎段差0・下唇突出なし（上唇リード）、閉口3D影、緩やかな楕円テーパー上下歯、<code>AVERAGE</code>連動（<code>SCRIPTED</code>禁止）、<code>lida_shape_key_sweep.py</code>（<code>ripples</code>含む）全合格で確定します。",
     refs: ["mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md", "model-tools.md", "expression-sheets.md"],
-    tools: ["lida_shape_key_sweep.py", "lida_model_tools.py eye-audit --eyelash", "lida_vrm_check.py"],
+    tools: ["lida_facial_builder.py", "lida_shape_key_sweep.py", "lida_model_tools.py eye-audit --eyelash", "lida_vrm_check.py"],
     checkIndices: [0, 1, 2, 3, 4, 5, 6]
   },
   {
@@ -3627,7 +3627,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.4.6";
+const APP_VERSION = "1.4.7";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {

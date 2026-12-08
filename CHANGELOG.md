@@ -10,6 +10,12 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.4.7] - 2026-12-08
+
+- Bridge の `complete_request` に「監査 JSON 実体照合ガード」を追加し、`audit_evidence` の `report_path` JSON を Bridge 自身が直接読み込んで `status`（`findings` / `completed_with_findings` / `error` 等）・`with_problems > 0`・`finding_count > 0` を機械検証し、虚偽 `exit_code: 0` 申告を物理的に拒否するようにした。
+- 新規自動化ツール `lida_facial_builder.py`（5 サブコマンド：`eyelash-ribbon` / `blink-key` / `mouth-vowels` / `inpaint-skin` / `bleed-alpha`）および更新済み日英 `model-tools.md` / `texture-touchup.md` を同梱同期し、Step 8 / Step 8-1 の `tools` へ追加した。
+- Added audit report JSON content verification in `complete_request` to physically reject forged `exit_code: 0` reports (`with_problems > 0`, `finding_count > 0`, or failing `status`), bundled `lida_facial_builder.py` (5 subcommands: `eyelash-ribbon`, `blink-key`, `mouth-vowels`, `inpaint-skin`, `bleed-alpha`) with synced docs (ja/en), and added it to Step 8 / 8-1 `tools`.
+
 ## [1.4.6] - 2026-12-08
 
 - 3D ビューで新しい `.glb` / `.vrm` の追加または最新モデルの上書き更新（`mtime` 変化）を自動検知し、キャッシュバスト付きで最新モデルへ自動切替する機能を追加した（ユーザーが過去の別モデルを手動比較している間は新規更新が来るまで維持）。

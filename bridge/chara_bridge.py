@@ -1288,6 +1288,106 @@ def t_update_progress(a):
     )
 
 
+_AUDIT_FAIL_STATUSES = frozenset((
+    "findings",
+    "completed_with_findings",
+    "error",
+    "failed",
+    "fail",
+    "ng",
+    "warning",
+    "warnings",
+))
+
+
+def _is_positive_num(val):
+    return isinstance(val, (int, float)) and not isinstance(val, bool) and val > 0
+
+
+def _extract_problem_keys(doc):
+    names = []
+    seen = set()
+    for container_key in ("keys", "results", "shape_keys", "items"):
+        items = doc.get(container_key)
+        if not isinstance(items, list):
+            continue
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            name = str(it.get("name") or it.get("key") or "").strip()
+            if not name or name in seen:
+                continue
+            has_prob = (
+                bool(it.get("problems"))
+                or bool(it.get("findings"))
+                or bool(it.get("has_problem"))
+                or _is_positive_num(it.get("problem_count"))
+                or str(it.get("status") or "").strip().lower() in _AUDIT_FAIL_STATUSES
+            )
+            if has_prob:
+                seen.add(name)
+                names.append(name)
+                if len(names) >= 8:
+                    return names
+    return names
+
+
+def _extract_finding_codes(doc):
+    codes = []
+    seen = set()
+    sources = [doc.get("findings")]
+    mech = doc.get("mechanical")
+    if isinstance(mech, dict):
+        sources.append(mech.get("findings"))
+    for src in sources:
+        if not isinstance(src, list):
+            continue
+        for it in src:
+            code = ""
+            if isinstance(it, dict):
+                code = str(it.get("code") or it.get("kind") or it.get("id") or "").strip()
+            elif isinstance(it, str):
+                code = it.strip()
+            if code and code not in seen:
+                seen.add(code)
+                codes.append(code)
+                if len(codes) >= 8:
+                    return codes
+    return codes
+
+
+def _inspect_audit_report_json(tool, report_path):
+    try:
+        doc = json.loads(Path(report_path).read_text(encoding="utf-8-sig"))
+    except Exception as exc:  # noqa: BLE001
+        raise ValueError("監査レポート JSON の読み込みに失敗しました (%s): %s" % (tool, exc)) from exc
+    if not isinstance(doc, dict):
+        raise ValueError("監査レポート JSON がオブジェクトではありません (%s): %s" % (tool, report_path))
+
+    wp = doc.get("with_problems")
+    if wp is None and isinstance(doc.get("summary"), dict):
+        wp = doc["summary"].get("with_problems")
+    if _is_positive_num(wp):
+        pkeys = _extract_problem_keys(doc)
+        detail = (" keys=%s" % ", ".join(pkeys)) if pkeys else ""
+        raise ValueError("監査レポート %s に未解消の問題があります (with_problems=%s%s)" % (tool, wp, detail))
+
+    fc = doc.get("finding_count")
+    mech = doc.get("mechanical")
+    mech_fc = mech.get("finding_count") if isinstance(mech, dict) else None
+    if _is_positive_num(fc) or _is_positive_num(mech_fc):
+        cnt = fc if _is_positive_num(fc) else mech_fc
+        codes = _extract_finding_codes(doc)
+        detail = (" codes=%s" % ", ".join(codes)) if codes else ""
+        raise ValueError("監査レポート %s に未解消の検出項目があります (finding_count=%s%s)" % (tool, cnt, detail))
+
+    st = str(doc.get("status") or "").strip().lower()
+    if st in _AUDIT_FAIL_STATUSES:
+        codes = _extract_finding_codes(doc)
+        detail = (" codes=%s" % ", ".join(codes)) if codes else ""
+        raise ValueError("監査レポート %s のステータスが不合格です (status=%s%s)" % (tool, st, detail))
+
+
 def _validate_audit_evidence(raw):
     if not isinstance(raw, list):
         raise ValueError("audit_evidence は配列で指定してください")
@@ -1304,8 +1404,10 @@ def _validate_audit_evidence(raw):
         if ec != 0:
             raise ValueError("監査 %s が失敗しています (exit_code=%d)" % (tool, ec))
         rp = str(item.get("report_path") or "").strip()
-        if rp and not Path(rp).is_file():
-            raise ValueError("監査レポートが存在しません: %s" % rp)
+        if rp:
+            if not Path(rp).is_file():
+                raise ValueError("監査レポートが存在しません: %s" % rp)
+            _inspect_audit_report_json(tool, rp)
         entry = {"tool": tool, "exit_code": ec}
         if rp:
             entry["report_path"] = rp
