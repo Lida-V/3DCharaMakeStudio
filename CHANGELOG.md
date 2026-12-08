@@ -10,6 +10,12 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.4.4] - 2026-12-08
+
+- Step 4-3（ベース再テクスチャ）および `retexture` 依頼で `infheart_cli` を常時提供するように変更し、パーツ分離（髪と顔の分離等）や 4-1/4-2 の形状修正で元の三面図と輪郭・構成が変わった組は、`lida_retexture_kit.py export` ガイドから Tripo InfHeartOS（または指定の画像生成手段）で組ごとの前後 2D 参照画像を作り直し → `lida_retexture_kit.py fit-refs` → TripoMCP（`tripo_import_model` / `tripo_texture_model`）で 3D 貼り直しを行う方針へ統一した。
+- 4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は 4-3 の再テクスチャ対象から除外して保持する旨を UI（JP/EN）およびブリッジポリシーへ明記した。
+- Enabled `infheart_cli` for Step 4-3 / `retexture` requests, unified the workflow so groups changed by part separation or Step 4-1/4-2 modeling regenerate front/back 2D reference images via Tripo InfHeartOS (or specified image generator) from `lida_retexture_kit.py export` guides -> `fit-refs` -> TripoMCP 3D retexture, and preserved Step 4-2 4-layer eyes from retexture overwrite (UI ja/en & bridge policies).
+
 ## [1.4.3] - 2026-12-08
 
 - パーツ未分離の Step 4-2 で睫毛を分離・再構築する際の前髪巻き込みや肌色ベタ塗り事故を防ぐため、睫毛の分離・顔側旧 3D まつ毛突起除去・目周り調和補間・対称 3D リボン再構築＆全表情追従（`lida_model_tools.py eye-audit --eyelash` 合格）を **Step 8（8-1 基本表情・瞬き／ウインクと同時）** へ集約した。

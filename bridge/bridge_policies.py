@@ -214,17 +214,23 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
 
     step = int(req.get("step") or 1)
     rtype = str(req.get("type") or "")
+    step4_sub = str(plan.get("step4_sub") or "").strip() if isinstance(plan, dict) else ""
+    is_retexture = (rtype == "retexture") or (step == 4 and step4_sub == "4-3")
     backend = str((req.get("tripo") or {}).get("backend") or "TripoMCP（既定）")
-    needs_infheart = (step in (1, 3)) or (backend == "Tripo InfHeartOS")
+    needs_infheart = (step in (1, 3)) or is_retexture or (backend == "Tripo InfHeartOS")
     if needs_infheart:
         out["infheart_cli"] = "python bridge/chara_bridge.py infheart <tool> [JSON | @file]"
 
-    if rtype == "retexture" and backend != "Tripo InfHeartOS":
+    if is_retexture and backend != "Tripo InfHeartOS":
         out["tripo_rule"] = (
-            "再テクスチャは TripoMCP（tripo_import_model / tripo_texture_model）のみで実行でき、"
-            "Tripo InfHeartOS の起動・接続は不要。InfHeartOS 未起動を理由に waiting_user（確認待ち）で止めないこと。"
+            "パーツ分離（髪と顔の分離等）や 4-1/4-2 のモデリング修正で元の三面図と輪郭・構成が変わった組は、"
+            "lida_retexture_kit.py export で出したガイド（guide_*_bg.png＋current_*.png＋デザインシート）をもとに "
+            "Tripo InfHeartOS（または指定の画像生成手段）で組ごとの前後参照画像（2D 原画）を作り直し → "
+            "lida_retexture_kit.py fit-refs で外枠合わせ → TripoMCP（tripo_import_model / tripo_texture_model）で 3D 貼り直しを行うこと"
+            "（元の三面図と形・構成が変わっていない組のみ原画をそのまま TripoMCP へ渡してよい）。"
+            "4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して保持すること。"
+            "既存モデルの貼り直しのため新規 3D 生成（Smartmesh P2.0 / Tポーズ）は不要。"
             "確認待ちから作業を再開したら最初に report_progress(id=..., waiting_user=false) で working へ戻すこと。"
-            "既存モデルの再テクスチャのため Smartmesh P2.0 / Tポーズ指定および新規3D生成は不要。"
         )
     else:
         out["tripo_rule"] = (

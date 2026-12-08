@@ -2287,7 +2287,7 @@ const STEP_EN = {
       "Locked and protected the original eyelashes and nearby bangs untouched during eye-opening cutout, removing only the inner flat eye mesh (sclera floor / iris plate); eyelash separation and 3D lash ribbon rebuild are deferred to Step 8-1 after part separation and rigging",
       "Completely removed the inner original eye floor and iris-rim scraps with zero leftovers, and verified zero front occlusion and Principled BSDF transparent emissive L4 highlights (no Mix Shader blackening in GLB) via lida_model_tools.py eye-audit (without --eyelash) and GLB preview",
       "Fixed penetration in the still T-pose, and (only when chosen) modeled the specified clothing to fit the skin and split the hair with Kanzashi",
-      "Retextured hair, face, eyes, upper and lower body (arms, clothes, legs, shoes split when needed), and confirmed packed textures do not revert and tiny UV triangles have zero bleeding"
+      "Retextured hair, face (skin), upper and lower body (arms, clothes, legs, shoes split when needed; keeping 4-2 front-extracted 4-layer eyeballs untouched), regenerated 2D reference views via Tripo InfHeartOS + fit-refs for groups whose silhouette changed, and confirmed packed textures do not revert and tiny UV triangles have zero bleeding"
     ]
   },
   5: {
@@ -2406,10 +2406,10 @@ const STEP_EN = {
   "4-3": {
     short: "Base retexture (pre-rig)",
     title: "Step 4-3: Base retexture before rigging",
-    desc: "With the shape and hair strands settled, retexture hair, face, eyes, upper body and lower body (split into arms, clothes, legs and shoes when needed) before rigging (uses credits with TripoMCP and similar).",
+    desc: "With the shape and hair strands settled, retexture hair, face (skin), upper body and lower body (split into arms, clothes, legs and shoes when needed; keep 4-2 front-extracted 4-layer eyeballs untouched) before rigging. For groups whose silhouette or exposed faces changed after part separation or 4-1/4-2 fixes, regenerate per-group front/back 2D reference images in Tripo InfHeartOS (or the chosen image tool) from lida_retexture_kit.py export guides, fit them with fit-refs, and apply 3D retexture via TripoMCP.",
     cta: "🚀 Request 4-3 base retexture",
-    placeholder: "e.g. Before rigging, retexture hair, face, eyes, upper and lower body, splitting arms, clothes, legs and shoes where needed",
-    rule: "<b>No duplication (retexture-only step):</b> 4-3 is only for retexturing. Building 4-layer eyeballs and modeling the chin or clothes are <b>assumed done in 4-2</b>; 4-3 does not repeat shape modeling or eyeball rebuilding and only replaces textures (if eyes or shapes are not built yet, finish them in 4-2 first instead of repeating them here).<br><b>Base retexture before rigging (<code>tripo-retexture.md</code> / <code>lida_retexture_kit.py</code>):</b> With 4-1 assembly, the 4-2 shape fixes and Kanzashi settled, first do the base retexture of <b>hair, face (head), eyes, upper body and lower body</b>.<br><b>Prevent packed textures from reverting and check tiny UV triangles (<code>texture-touchup.md</code>):</b> When replacing packed images in Blender, old buffers can bring back the previous image, so always <b>save as new → reload → repack and compare the actual pixels</b>, and confirm zero bleeding or white fringes on tiny UV triangles.<br><b>Splitting parts (when the option is on):</b> To keep resolution, prevent color bleeding or show shoe details, you can also <b>retexture arms, clothes, legs and shoes separately</b>. Hair with strand UVs (<code>LW_StrandUV</code>) from Kanzashi keeps them without redoing Smart UV. Only the parts whose shape changes with the rig or expressions are retextured later in Step 9."
+    placeholder: "e.g. Before rigging, retexture hair, face (skin), upper and lower body (keeping 4-2 eyeballs untouched), regenerating 2D refs with InfHeartOS + fit-refs for groups whose shape changed",
+    rule: "<b>No duplication &amp; keep 4-2 eyeballs untouched (retexture-only step):</b> 4-3 is only for retexturing. Building 4-layer eyeballs and modeling the chin or clothes are <b>assumed done in 4-2</b>; 4-3 does not repeat shape modeling or eyeball rebuilding, and <b>excludes the 4-layer 3D eyeballs (L1-L4) front-extracted from the original art in 4-2 so they are preserved without overwriting</b>.<br><b>2D ref regeneration (InfHeartOS) → fit-refs → 3D retexture (TripoMCP) (<code>tripo-retexture.md</code> / <code>lida_retexture_kit.py</code>):</b> Target <b>hair, face (skin), upper body and lower body</b>. For any group whose silhouette or visible surfaces changed due to part separation (e.g. separating hair and face) or 4-1/4-2 modeling fixes, use the guides exported by <code>lida_retexture_kit.py export</code> (<code>guide_*_bg.png</code> + <code>current_*.png</code> + design sheet) to <b>regenerate per-group front/back 2D reference images in Tripo InfHeartOS (or the chosen image generator) → align framing with <code>lida_retexture_kit.py fit-refs</code> → apply 3D retexture with TripoMCP (<code>tripo_import_model</code> / <code>tripo_texture_model</code>)</b> (only groups whose shape and layout match the original turnaround may pass the original art directly to TripoMCP).<br><b>Prevent packed textures from reverting and check tiny UV triangles (<code>texture-touchup.md</code>):</b> When replacing packed images in Blender, old buffers can bring back the previous image, so always <b>save as new → reload → repack and compare the actual pixels</b>, and confirm zero bleeding or white fringes on tiny UV triangles.<br><b>Splitting parts (when the option is on):</b> To keep resolution, prevent color bleeding or show shoe details, you can also <b>retexture arms, clothes, legs and shoes separately</b>. Hair with strand UVs (<code>LW_StrandUV</code>) from Kanzashi keeps them without redoing Smart UV. Only the parts whose shape changes with the rig or expressions are retextured later in Step 9."
   },
   "8-1": {
     short: "Basic expressions (required)",
@@ -3379,7 +3379,7 @@ const STEPS = [
       "開口くり抜き時は元の睫毛と近接する前髪をロック・保護して触らず、内側の板の目（白目床・虹彩板）のみ除去した（睫毛の分離・対称3Dリボン再構築はパーツ分離・リグ後の Step 8-1 で瞼の曲げと合わせて実施）",
       "内側の元の目の床面・虹彩縁を切り残し0で完全除去し、顔メッシュによる前面遮蔽0とL4ハイライトのPrincipled BSDF透過発光（Mix ShaderによるGLB黒化禁止）を lida_model_tools.py eye-audit（--eyelashなし）＋ GLB 実表示で確認した",
       "静止時（Tポーズ）の貫通補正と、（任意選択時のみ）指定箇所の服モデリング＆肌沿わせ・Kanzashi 毛束分けを行った",
-      "髪・顔・目・上半身・下半身（必要時は腕・服・足・靴分割可）のベース再テクスチャと、パック済みテクスチャ先祖返り防止・極小UV三角形の滲み0を確認した"
+      "髪・顔（皮膚）・上半身・下半身（必要時は腕・服・足・靴分割可／4-2 の4層立体眼球は除外して保持）のベース再テクスチャ（形状・構成変化組は InfHeartOS 等で2D参照再生成→fit-refs→TripoMCP貼り直し）と、パック済みテクスチャ先祖返り防止・極小UV三角形の滲み0を確認した"
     ]
   },
   {
@@ -3539,11 +3539,11 @@ const STEP4_SUBS = [
     badge: "4-3",
     short: "ベース再テクスチャ（リグ前）",
     title: "Step 4-3: リグ前のベース再テクスチャを行う",
-    desc: "形状と毛束分けが固まったこの段階で、髪・顔・目・上半身・下半身（必要時は腕・服・足・靴に分割）のベース再テクスチャをリグ前に行います（TripoMCP 等使用時はクレジット消費あり）。",
+    desc: "形状と毛束分けが固まったこの段階で、髪・顔（皮膚）・上半身・下半身（必要時は腕・服・足・靴に分割／4-2 で原画から正面抽出した 4 層立体眼球は上書きせず保持）のベース再テクスチャをリグ前に行います。パーツ分離や 4-1/4-2 修正で元の三面図と輪郭・見える面が変わった組は、ガイドをもとに Tripo InfHeartOS 等で 2D 参照画像を作り直してから fit-refs → TripoMCP で貼り直します。",
     cta: "🚀 4-3 ベース再テクスチャを依頼する",
-    placeholder: "例：リグ前に髪・顔・目・上半身・下半身をベース再テクスチャし、必要箇所は腕・服・足・靴を分けて貼ってください",
+    placeholder: "例：リグ前に髪・顔（皮膚）・上半身・下半身をベース再テクスチャし（4-2 の眼球は保持）、形状が変わった組は InfHeartOS 等で 2D 参照を作り直して fit-refs → TripoMCP で貼り直してください",
     defaultMode: "retexture",
-    rule: "<b>重複防止ルール（再テクスチャ専用工程）:</b> 4-3 は再テクスチャ専用です。4 層立体眼球の構築や顎・服のモデリングは <b>4-2 で完了している前提</b>とし、4-3 では形状モデリングや眼球再構築を重複実行せず、テクスチャ貼り替えのみを行います（眼球や形状が未構築のまま 4-3 へ入った場合は、重複実行せず先に 4-2 側で完了させてください）。<br><b>リグ前のベース再テクスチャ（<code>tripo-retexture.md</code> / <code>lida_retexture_kit.py</code>）:</b> 4-1 組み立て・4-2 形状補正と Kanzashi が固まったこの段階で、<b>髪・顔（頭）・目・上半身・下半身</b>のベース再テクスチャを先に行います。<br><b>パック済みテクスチャ先祖返り防止＆極小UV三角形監査（<code>texture-touchup.md</code>）:</b> Blender パック済み画像の差し替え時は旧バッファ残存による先祖返りを防ぐため、必ず<b>新規保存→再読込→再パック後の実画素照合</b>を行い、極小UV三角形の滲み・白フリンジ0を確認します。<br><b>部位分割（任意オプション ON 時）:</b> 解像度確保や色滲み防止・靴の細部表現が必要なら <b>腕・服・足（脚）・靴を分けて個別に貼る</b>ことも可能です。Kanzashi で毛束 UV（<code>LW_StrandUV</code>）を作った髪は Smart UV をやり直さず維持します。骨格や表情で形が変わった部分だけ後の Step 9 で必要な部位を再貼り替えします。",
+    rule: "<b>重複防止＆4-2 眼球保持ルール（再テクスチャ専用工程）:</b> 4-3 は再テクスチャ専用です。4 層立体眼球の構築や顎・服のモデリングは <b>4-2 で完了している前提</b>とし、4-3 では形状モデリングや眼球再構築を重複実行せず、<b>4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して上書きせず保持</b>します。<br><b>2D 参照再生成（InfHeartOS）→ fit-refs → 3D 貼り直し（TripoMCP）（<code>tripo-retexture.md</code> / <code>lida_retexture_kit.py</code>）:</b> 対象は <b>髪・顔（皮膚）・上半身・下半身</b> です。パーツ分離（髪と顔の分離等）や 4-1/4-2 の形状修正で元の三面図と輪郭・見える面が変わった組は、<code>lida_retexture_kit.py export</code> で出したガイド（<code>guide_*_bg.png</code>＋<code>current_*.png</code>＋デザインシート）をもとに <b>Tripo InfHeartOS（または指定の画像生成手段）で組ごとの前後参照画像（2D 原画）を作り直し → <code>lida_retexture_kit.py fit-refs</code> で外枠合わせ → TripoMCP（<code>tripo_import_model</code> / <code>tripo_texture_model</code>）で 3D 貼り直し</b> を行います（元の三面図と形・構成が変わっていない組のみ原画をそのまま TripoMCP へ渡して可）。<br><b>パック済みテクスチャ先祖返り防止＆極小UV三角形監査（<code>texture-touchup.md</code>）:</b> Blender パック済み画像の差し替え時は旧バッファ残存による先祖返りを防ぐため、必ず<b>新規保存→再読込→再パック後の実画素照合</b>を行い、極小UV三角形の滲み・白フリンジ0を確認します。<br><b>部位分割（任意オプション ON 時）:</b> 解像度確保や色滲み防止・靴の細部表現が必要なら <b>腕・服・足（脚）・靴を分けて個別に貼る</b>ことも可能です。Kanzashi で毛束 UV（<code>LW_StrandUV</code>）を作った髪は Smart UV をやり直さず維持します。骨格や表情で形が変わった部分だけ後の Step 9 で必要な部位を再貼り替えします。",
     refs: ["tripo-retexture.md", "texture-touchup.md", "hair-workflow.md", "model-tools.md", "recent-production-lessons.md"],
     tools: ["lida_retexture_kit.py"],
     checkIndices: [8]
@@ -3627,7 +3627,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.4.3";
+const APP_VERSION = "1.4.4";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -5277,14 +5277,14 @@ function buildRequestText() {
     step8PolicyLine,
     (s.id === 3 || s.id === 4 || s.id === 5 || s.id === 9) ? `3D生成バックエンド: ${state.backend3d || "TripoMCP（既定）"}` : "",
     (s.id === 1 || s.id === 3) ? `画像生成方針: 特別な指定がない限り、画像生成は基本 Tripo InfHeartOS（選択モデル）、3D生成・オートリグ・再テクスチャは基本 TripoMCP を使用` : "",
-    (state.tripo.mode === "retexture" && state.backend3d !== "Tripo InfHeartOS") ? `再テクスチャ実行方針: TripoMCP（tripo_import_model / tripo_texture_model）のみで実行（Tripo InfHeartOS の起動は不要・未起動を理由に確認待ちで止めないこと）` : "",
+    (state.tripo.mode === "retexture" && state.backend3d !== "Tripo InfHeartOS") ? `再テクスチャ実行方針: パーツ分離や 4-1/4-2 形状修正で元の三面図と輪郭・構成が変わった組は lida_retexture_kit.py export のガイドをもとに Tripo InfHeartOS（または指定画像生成手段）で組ごとの前後 2D 参照画像を作り直し → lida_retexture_kit.py fit-refs で外枠合わせ → TripoMCP（tripo_import_model / tripo_texture_model）で 3D 貼り直しを実施（形が変わっていない組のみ元原画のまま可）。4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して保持` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `Tripo パーツ分け機能（任意）: ${state.tripoPartSplit ? ("使う" + (state.tripoPartSplitNote ? "（" + state.tripoPartSplitNote + "）" : "（Tripo パーツ分解で部位分けし、分割境界は mesh-repair-completion.md に従いリグ前溶接・重ね代＋リグ後5関節曲げ空洞監査を実施）")) : "使わない（既定：不要な切断面・曲げ空洞を避けるため Tripo パーツ分解は行わず、全身・髪あり頭差し替え・小物単体＋必要時のみ個別編集生成で進める）"}` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `パーツ生成方針（part-generation.md）: 基本はハイクオリティ前提のため、全身（Tポーズ三面図）・髪ありの頭（頭皮補完で差し替え）・小物単体を基本とし、Tripo パーツ分解は任意設定 ON 時のみ実施、分けたい部位（衣装付きの体・髪なしの頭・飾りシート）や素体は必要時のみ追加する（別段の指示がない限り必要パーツを省略せず、上限・残高不足時のみ勝手に省かず確認・相談すること）` : "",
     (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止・原画ハイライト残存による二重ハイライト防止］・視線±20°対応の広い白目＆眼窩内壁色分け［目頭/目尻＝白目色、上下＝まぶた影色］・元の睫毛と近接する前髪はロック保護して触らず内側の板の目のみくり抜き、睫毛の分離・対称3Dリボン再構築は Step 8-1 へ集約）` : "",
     (isS4 && sub.id === "4-2") ? `指定箇所の服モデリング＆肌沿わせ（任意）: ${state.clothFitModeling ? ("行う" + (state.clothFitNote ? "（" + state.clothFitNote + "）" : "（part-generation.md エリース方式：肌切り出し／360°光線帯生成／lida_cloth_fit.py push-out & conform）")) : "不要"}` : "",
     (isS4 && sub.id === "4-2") ? `Kanzashi 髪の毛束分け・曲げ調整（任意）: ${state.kanzashiHair ? "行う（hair-workflow.md / リグ・4-3 再テクスチャ前に毛束境界分割・ワイヤー曲げによる干渉回避・LW_StrandUV 保護）" : "不要"}` : "",
     (isS4 && sub.id === "4-2" && state.retopoBake) ? `100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・任意ON）: 必要時のみ外部リポジトリ ${RETOPO_BAKE_REPO_URL} を読み込み（コード本体非同梱）、三角面の100%クワッド化・目/口/関節ループ生成・砂粒UV整理＆Cyclesベイクを実施。必ず原本非破壊＋Before/After 3段階監査ゲート（シルエット・影・UV・動作のいずれかが悪化したら即却下）を通すこと` : "",
-    (isS4 && sub.id === "4-3") ? `腕・服・足・靴の分割再テクスチャ（任意）: ${state.step4RetexSplitParts ? ("分けて貼る" + (state.step4RetexNote ? "（" + state.step4RetexNote + "）" : "（標準の髪・顔・目・上半身・下半身に加え、腕・服・足・靴を個別グループで再テクスチャ）")) : "標準（髪・顔・目・上半身・下半身、必要時のみ個別対応）"}` : "",
+    (isS4 && sub.id === "4-3") ? `腕・服・足・靴の分割再テクスチャ（任意）: ${state.step4RetexSplitParts ? ("分けて貼る" + (state.step4RetexNote ? "（" + state.step4RetexNote + "）" : "（標準の髪・顔（皮膚）・上半身・下半身に加え、腕・服・足・靴を個別グループで再テクスチャ／4-2 の4層立体眼球は保持）")) : "標準（髪・顔（皮膚）・上半身・下半身、必要時のみ個別対応／4-2 の4層立体眼球は保持）"}` : "",
     s.id === 6 ? `爪のモデリング（任意）: ${state.nailModeling ? "行う（造形・配置・爪床の末節骨純化・曲げ時の埋没確認・古い爪混入防止）" : "不要（既存の手指形状のまま進める）"}` : "",
     s.id === 6 ? `ネイルデザイン（任意）: ${state.nailDesign ? ("入れる" + (state.nailDesignNote ? "（" + state.nailDesignNote + "）" : "（衣装・キャラに合うデザインを提案・適用）")) : "不要"}` : "",
     isS8 ? `Step 8 事前選択: 片目閉じ=${({ gentle: "穏やかな閉じ目（通常瞬き準拠）", smile: "笑い目（にっこり弧）", compare: "事前比較して決定" }[state.winkStyle || "gentle"] || state.winkStyle)} / 口開閉方式=${({ jaw_fixed: "顎固定シェイプキー", bone_hybrid: "顎・唇ボーン併用（局所細分化）", auto: "用途に合わせる" }[state.mouthRigMode || "auto"] || state.mouthRigMode)}` : "",

@@ -342,8 +342,14 @@ class TestHTTPBridge(_IsolatedDataMixin, unittest.TestCase):
 
         retex_req = chara_bridge.create_request({"step": 4, "type": "retexture", "tripo": {"mode": "retexture", "backend": "TripoMCP（既定）"}})
         agent_retex = chara_bridge.for_agent(retex_req)
-        self.assertNotIn("infheart_cli", agent_retex)
-        self.assertIn("Tripo InfHeartOS の起動・接続は不要", agent_retex["tripo_rule"])
+        self.assertIn("infheart_cli", agent_retex)
+        self.assertNotIn("Tripo InfHeartOS の起動・接続は不要", agent_retex["tripo_rule"])
+        for kw in ("lida_retexture_kit.py export", "Tripo InfHeartOS", "fit-refs", "tripo_texture_model", "4 層立体眼球"):
+            self.assertIn(kw, agent_retex["tripo_rule"])
+        retex_sub43 = chara_bridge.create_request({"step": 4, "type": "step", "plan": {"step4_sub": "4-3"}})
+        agent_sub43 = chara_bridge.for_agent(retex_sub43)
+        self.assertIn("infheart_cli", agent_sub43)
+        self.assertIn("fit-refs", agent_sub43["tripo_rule"])
 
         chara_bridge.t_progress({"id": rid, "message": "再度承認待ち", "waiting_user": True})
         self.assertEqual(chara_bridge.load_req(rid)["status"], "waiting_user")
