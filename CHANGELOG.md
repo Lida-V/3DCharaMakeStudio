@@ -10,6 +10,12 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.4.3] - 2026-12-08
+
+- パーツ未分離の Step 4-2 で睫毛を分離・再構築する際の前髪巻き込みや肌色ベタ塗り事故を防ぐため、睫毛の分離・顔側旧 3D まつ毛突起除去・目周り調和補間・対称 3D リボン再構築＆全表情追従（`lida_model_tools.py eye-audit --eyelash` 合格）を **Step 8（8-1 基本表情・瞬き／ウインクと同時）** へ集約した。
+- Step 4-2 は元の睫毛領域と近接する前髪をロック・保護したまま、内側の旧目メッシュ除去・4 層立体眼球（L1〜L4）・広い白目・眼窩内壁・`eye-audit`（`--eyelash` なし）に専念する構成へ整理した（UI・ブリッジポリシー・同梱スキル日英章を同期）。
+- Moved eyelash separation, old 3D lash protrusion removal, harmonious eye-area touchup, and symmetric 3D ribbon reconstruction (`eye-audit --eyelash`) from Step 4-2 to Step 8-1 (after hair/head separation), keeping Step 4-2 focused on 4-layer eye modeling with original eyelashes and nearby bangs locked/protected; synced UI, bridge policies, and bundled skills (ja/en).
+
 ## [1.4.2] - 2026-12-08
 
 - ブリッジのポリシー注入をステップ／サブ工程別（`active_audit_gates`＋該当工程ポリシーのみ）へ絞り込み、Step 4-2 の旧 3D まつ毛突起除去・目周り調和補間・`eye-audit` 強引クランプ禁止・`rim_pts` 必須使用・二重ハイライト防止を明文化した。

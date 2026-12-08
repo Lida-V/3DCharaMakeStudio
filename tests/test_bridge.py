@@ -1017,47 +1017,64 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertNotIn("eye-audit", gates41)
         self.assertNotIn("poly-optimize", gates41)
 
-        # Step 4-2: 4-layer eye modeling + eyelash rebuild + new real-incident guards
-        req42 = chara_bridge.create_request({"step": 4, "title": "4-2 眼球・睫毛", "plan": {"step4_sub": "4-2"}})
+        # Step 4-2: 4-layer eye modeling only (eyelashes & bangs locked/protected, eyelash rebuild deferred to Step 8)
+        req42 = chara_bridge.create_request({"step": 4, "title": "4-2 眼球", "plan": {"step4_sub": "4-2"}})
         fa42 = chara_bridge.for_agent(req42)
         gates42 = fa42.get("quality_audit_gates", "")
+        gate_ids42 = [g["id"] for g in fa42.get("active_audit_gates", [])]
+        self.assertIn("step4_2_eye_audit", gate_ids42)
+        self.assertNotIn("step8_eyelash_rebuild_audit", gate_ids42)
         for kw in (
             "4層立体眼球モデリング",
             "eye-audit",
-            "睫毛",
             "L4ハイライト黒化防止",
             "Principled BSDF",
             "Mix Shader",
-            "裏返り0",
             "旧目メッシュ",
             "新規プロシージャル描画禁止",
             "plan.irisShape",
             "眼窩内壁の色分け",
-            "スプライン密着",
-            "旧3Dまつ毛突起",
-            "単色肌色ベタ塗り禁止",
-            "強引な頂点クランプ禁止",
-            "rim_pts",
             "二重ハイライト防止",
+            "ロック・保護",
+            "Step 8 へ集約",
         ):
             self.assertIn(kw, gates42)
         self.assertNotIn("neck-audit", gates42)
         self.assertNotIn("poly-optimize", gates42)
 
-        # Step 8: side profile + 1:1 macro + packed texture UV bleed (no WebGL/neck/eye/poly noise)
+        # Step 8: side profile + 1:1 macro + packed texture UV bleed + eyelash rebuild (no WebGL/neck/poly noise)
         req8 = chara_bridge.create_request({"step": 8, "title": "表情監査"})
         fa8 = chara_bridge.for_agent(req8)
         gates8 = fa8.get("quality_audit_gates", "")
-        self.assertIn("真横90°", gates8)
-        self.assertIn("顎段差", gates8)
-        self.assertIn("1:1等倍・非クロップ", gates8)
-        self.assertIn("両目端〜端", gates8)
-        self.assertIn("パック済みテクスチャ先祖返り", gates8)
-        self.assertIn("極小UV三角形", gates8)
+        gate_ids8 = [g["id"] for g in fa8.get("active_audit_gates", [])]
+        self.assertIn("step8_eyelash_rebuild_audit", gate_ids8)
+        self.assertNotIn("step4_2_eye_audit", gate_ids8)
+        for kw in (
+            "真横90°",
+            "顎段差",
+            "1:1等倍・非クロップ",
+            "両目端〜端",
+            "パック済みテクスチャ先祖返り",
+            "極小UV三角形",
+            "eye-audit --eyelash",
+            "旧3Dまつ毛突起",
+            "単色肌色ベタ塗り禁止",
+            "強引な頂点クランプ禁止",
+            "rim_pts",
+            "スプライン密着",
+            "裏返り0",
+            "全表情",
+        ):
+            self.assertIn(kw, gates8)
         self.assertNotIn("WebGL", gates8)
         self.assertNotIn("neck-audit", gates8)
         self.assertNotIn("poly-optimize", gates8)
         self.assertIn("facial_staged_policy", fa8)
+        # Step 8 default refs include eye-modeling.md
+        ref_names8 = [Path(p).name for p in fa8.get("skill_reference_paths", [])]
+        self.assertIn("eye-modeling.md", ref_names8)
+        for sub8 in ("8-1", "8-2"):
+            self.assertIn("eye-modeling.md", chara_bridge.STEP_DEFAULT_REFS[sub8])
 
         # Step 10: WebGL viewer + poly-optimize
         req10 = chara_bridge.create_request({"step": 10, "title": "最終確認"})
