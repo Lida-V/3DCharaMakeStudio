@@ -18,7 +18,7 @@ STEP_DEFAULT_REFS = {
     "4-2": ("adjustment-methods.md", "eye-modeling.md", "model-tools.md", "part-generation.md", "hair-workflow.md", "texture-touchup.md", "ai-instructions.md"),
     "4-3": ("tripo-retexture.md", "texture-touchup.md", "hair-workflow.md"),
     5: ("tripo-autorig.md", "mesh-weight.md", "knee-edge-placement.md", "ik-fk-switch.md", "model-tools.md"),
-    6: ("hand-rig.md", "hand-shape.md"),
+    6: ("hand-rig.md", "hand-shape.md", "model-tools.md"),
     7: ("accessory-fit.md", "penetration-check.md", "skirt-hidden-modeling.md", "wing-workflow.md", "hair-workflow.md", "cloth-simulation.md", "texture-touchup.md"),
     8: ("mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md"),
     "8-1": ("mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md"),
@@ -111,6 +111,20 @@ AUDIT_GATE_ITEMS = (
             "つま先横倒しロール（toe_roll_sideways 0）・靴底接地を機械検査（exit 0）すること。"
             "5関節曲げポーズ（特に膝・足首）と歩行テストの目視確認では、すねが後方へ曲がり前方へ逆折れ（鳥足）していないことを必ず確認すること。"
             "診断ボード更新（diag_updates）ではボーン項目のキー名に \"rig\" ではなく必ず正規キー \"bone\" を使用すること。"
+        ),
+    },
+    {
+        "id": "step6_hand_rig_audit",
+        "steps": (6,),
+        "substeps": (),
+        "title": "Step 6 手・指リグ監査（lida_hand_rig.py 必須・左右両手確認）",
+        "rule": (
+            "6) Step 6 手・指リグ監査：lida_hand_rig.py（measure / place / check）を必ず実行し、"
+            "手首・親指・4指のロールを --z-toward palm で統一したうえで、"
+            "thumb.gap_mm / fixed_thumb.gap_mm（親指浮き）と collapsed_faces_max / compressed_edges_max（掌潰れ）を監査すること。"
+            "グーの4指合計曲げは過度な内曲げ（220°超の掌貫通）を避け自然な握り（約180°前後）とし、"
+            "左右両手（L/R両側）でパー→途中→グー→戻り（親指の当たり含む）を目視確認すること。"
+            "診断ボード更新（diag_updates）の手項目は必ず正規キー \"hand\" を使用すること。"
         ),
     },
     {

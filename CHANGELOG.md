@@ -10,6 +10,13 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.4.6] - 2026-12-08
+
+- 3D ビューで新しい `.glb` / `.vrm` の追加または最新モデルの上書き更新（`mtime` 変化）を自動検知し、キャッシュバスト付きで最新モデルへ自動切替する機能を追加した（ユーザーが過去の別モデルを手動比較している間は新規更新が来るまで維持）。
+- 3D ビューの `HAND_PRESETS`（グー・ピース・指さし）を過度な内曲げ（掌貫通）にならない自然な握り角へ調整した。
+- Step 6（手・指）専用の監査ゲート `step6_hand_rig_audit`（`lida_hand_rig.py` 必須実行・`--z-toward palm` ロール統一・親指浮き＆掌潰れ監査・左右両手目視・正規キー `"hand"`）と `STEP_DEFAULT_REFS[6]` の `model-tools.md` を追加し、同梱スキル `lida_hand_rig.py`（`fist`/`point` 184° 化・`place` 手首ロール統一）および日英 `hand-rig.md` を同期した。
+- Added automatic 3D viewer switching to newly added/updated latest models with cache busting, refined `HAND_PRESETS` (fist/peace/point) to natural curl angles, added Step 6 `step6_hand_rig_audit` policy gate + `STEP_DEFAULT_REFS[6]` `model-tools.md`, and synced updated bundled `lida_hand_rig.py` (184-deg curl & wrist roll alignment) and `hand-rig.md` (ja/en).
+
 ## [1.4.5] - 2026-12-08
 
 - Step 5 専用のボーン・膝ヒンジ監査ゲート（`step5_rig_hinge_audit`）を追加し、`lida_model_tools.py rig-audit` による標準ボーン軸・左右 180° ロール反転・膝ヒンジ反転（`knee_hinge_inverted`＝鳥足逆曲がり）・つま先横倒しロール（`toe_roll_sideways`）の機械検査、5 関節曲げ＆歩行目視確認、および診断ボード正規キー `"bone"` の使用を明文化した。

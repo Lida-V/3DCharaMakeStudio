@@ -1059,6 +1059,19 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertNotIn("step4_2_eye_audit", gate_ids5)
         self.assertNotIn("step8_eyelash_rebuild_audit", gate_ids5)
 
+        # Step 6: lida_hand_rig.py audit gate + model-tools.md in STEP_DEFAULT_REFS[6]
+        req6 = chara_bridge.create_request({"step": 6, "title": "手・指リグ監査"})
+        fa6 = chara_bridge.for_agent(req6)
+        gates6 = fa6.get("quality_audit_gates", "")
+        gate_ids6 = [g["id"] for g in fa6.get("active_audit_gates", [])]
+        self.assertIn("step6_hand_rig_audit", gate_ids6)
+        for kw in ("lida_hand_rig.py", "--z-toward palm", "thumb.gap_mm", "collapsed_faces_max", "左右両手", '"hand"'):
+            self.assertIn(kw, gates6)
+        self.assertIn("model-tools.md", chara_bridge.STEP_DEFAULT_REFS[6])
+        ref_names6 = [Path(p).name for p in fa6.get("skill_reference_paths", [])]
+        self.assertIn("model-tools.md", ref_names6)
+        self.assertIn("hand-rig.md", ref_names6)
+
         # Step 8: side profile + 1:1 macro + packed texture UV bleed + eyelash rebuild (no WebGL/neck/poly noise)
         req8 = chara_bridge.create_request({"step": 8, "title": "表情監査"})
         fa8 = chara_bridge.for_agent(req8)

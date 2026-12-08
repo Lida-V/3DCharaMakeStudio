@@ -3627,7 +3627,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.4.5";
+const APP_VERSION = "1.4.6";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -3853,8 +3853,18 @@ let pendingFirstSeen = new Map();
 let mainTab = "workflow";
 let workspaceModels = [];
 let lastModelsFetchAt = 0;
+let lastSeenLatestModelKey = "";
+let modelsRefreshInFlight = false;
 let syncRefsInFlight = false;
 let lastLoadedModelUrl = "";
+
+function getModelKey(m) {
+  if (!m) return "";
+  const id = m.rel || m.url || m.id || m.name || "";
+  const mt = m.mtime != null ? String(m.mtime) : "";
+  const sz = m.size != null ? String(m.size) : "";
+  return `${id}:${mt}:${sz}`;
+}
 
 const LEGACY_DESIGN_MODEL = {
   "Midjourney": "Midjourney（Tripo InfHeartOS）",
@@ -4225,29 +4235,30 @@ async function loadServerProject() {
       try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
       renderAll();
       setSaveBadge("ok", "☁ 自動保存済");
-      if (state.lastModel && (state.lastModel.url || (state.lastModel.id && state.lastModel.name)) && viewer3D) {
+      if ((state.activeStep || 1) >= 4) syncWorkspaceRefs(true);
+      const models = await refreshWorkspaceModels(false, false, true);
+      if ((!models || !models.length) && state.lastModel && (state.lastModel.url || (state.lastModel.id && state.lastModel.name)) && viewer3D) {
         try {
           const baseUrl = state.lastModel.url || `/api/file?id=${encodeURIComponent(state.lastModel.id)}&name=${encodeURIComponent(state.lastModel.name)}`;
           const sep = baseUrl.includes("?") ? "&" : "?";
-          const mr = await fetch(`${baseUrl}${sep}t=${encodeURIComponent(BRIDGE.token)}`);
+          const mr = await fetch(`${baseUrl}${sep}t=${encodeURIComponent(BRIDGE.token)}&v=${Date.now()}`, { cache: "no-store" });
           if (mr.ok) {
             lastLoadedModelUrl = baseUrl;
             await viewer3D.loadBuffer(await mr.arrayBuffer(), state.lastModel.label || state.lastModel.name, true);
           }
         } catch (e) {}
       }
-      if ((state.activeStep || 1) >= 4) syncWorkspaceRefs(true);
-      refreshWorkspaceModels(false);
     } else {
       state = defaultState();
       applyAutoSettings(false);
       loadedModelTris = null;
       lastLoadedModelUrl = "";
+      lastSeenLatestModelKey = "";
       updateViewerBudgetBadge();
       renderAll();
       setSaveBadge("ok", "☁ 新規プロジェクト");
       if ((state.activeStep || 1) >= 4) syncWorkspaceRefs(true);
-      refreshWorkspaceModels(false);
+      await refreshWorkspaceModels(false, false, true);
     }
   } catch (e) {}
 }
@@ -5675,6 +5686,7 @@ async function syncProgressFromServer(serverUpdatedAt) {
       lastSeenProjectUpdatedAt = 0;
       loadedModelTris = null;
       lastLoadedModelUrl = "";
+      lastSeenLatestModelKey = "";
       lastReqs = [];
       prevReqStatus.clear();
       pendingFirstSeen.clear();
@@ -5723,6 +5735,7 @@ async function pollState() {
       lastSeenProjectUpdatedAt = 0;
       loadedModelTris = null;
       lastLoadedModelUrl = "";
+      lastSeenLatestModelKey = "";
       lastReqs = [];
       prevReqStatus.clear();
       pendingFirstSeen.clear();
@@ -5813,7 +5826,8 @@ async function pollState() {
     syncRunningGlow();
     renderRequests(reqs);
     if (shouldSyncRefs) syncWorkspaceRefs(true);
-    if (shouldRefreshModels || Date.now() - lastModelsFetchAt > 10000) {
+    const modelPollMs = (mainTab === "3d" || runningSteps.size > 0) ? 4000 : 8000;
+    if (shouldRefreshModels || Date.now() - lastModelsFetchAt >= modelPollMs) {
       refreshWorkspaceModels(false);
     }
     if (shouldChime) playConfirmChime(false);
@@ -5995,6 +6009,7 @@ function bindHeaderEvents() {
       lastSeenProjectUpdatedAt = 0;
       loadedModelTris = null;
       lastLoadedModelUrl = "";
+      lastSeenLatestModelKey = "";
       lastReqs = [];
       prevReqStatus.clear();
       pendingFirstSeen.clear();
@@ -6473,7 +6488,7 @@ function renderModelGallery() {
   });
 }
 
-async function loadModelFromDescriptor(m, silent = false) {
+async function loadModelFromDescriptor(m, silent = false, opts = {}) {
   if (!m || !viewer3D) return;
   if (!BRIDGE) {
     if (!silent) toast("start-bridge.cmd から起動すると一覧から直接読み込めます");
@@ -6482,7 +6497,8 @@ async function loadModelFromDescriptor(m, silent = false) {
   try {
     if (!silent) toast(`3Dモデルを読み込み中: ${m.label || m.name}`);
     const sep = m.url.includes("?") ? "&" : "?";
-    const res = await fetch(`${m.url}${sep}t=${encodeURIComponent(BRIDGE.token)}`);
+    const bust = `&v=${encodeURIComponent(m.mtime != null ? String(m.mtime) : String(Date.now()))}`;
+    const res = await fetch(`${m.url}${sep}t=${encodeURIComponent(BRIDGE.token)}${bust}`, { cache: "no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const buf = await res.arrayBuffer();
     lastLoadedModelUrl = m.url;
@@ -6493,18 +6509,26 @@ async function loadModelFromDescriptor(m, silent = false) {
       url: m.url
     };
     saveLocal();
-    await viewer3D.loadBuffer(buf, m.label || m.name, silent);
+    await viewer3D.loadBuffer(buf, m.label || m.name, silent || !!opts.autoSwitched);
     renderModelGallery();
+    if (opts.autoSwitched) {
+      const nm = m.label || m.name || "";
+      toast(LANG === "en"
+        ? `Auto-loaded latest model: ${nm}`
+        : `最新モデルを自動読込しました: ${nm}`);
+    }
   } catch (err) {
     if (!silent) toast("3Dモデル読込失敗: " + err.message);
   }
 }
 
-async function refreshWorkspaceModels(forceRender = false, showToast = false) {
+async function refreshWorkspaceModels(forceRender = false, showToast = false, autoSwitch = true) {
   if (!BRIDGE) {
     if (forceRender) renderModelGallery();
     return [];
   }
+  if (modelsRefreshInFlight) return workspaceModels;
+  modelsRefreshInFlight = true;
   try {
     const res = await api("/api/models");
     lastModelsFetchAt = Date.now();
@@ -6513,12 +6537,22 @@ async function refreshWorkspaceModels(forceRender = false, showToast = false) {
     if (badge) badge.textContent = String(workspaceModels.length);
     const v3dBadge = document.getElementById("v3dModelBadge");
     if (v3dBadge) v3dBadge.textContent = String(workspaceModels.length);
+    const latest = workspaceModels[0] || null;
+    const latestKey = getModelKey(latest);
+    if (autoSwitch && latest && viewer3D && latestKey && latestKey !== lastSeenLatestModelKey) {
+      lastSeenLatestModelKey = latestKey;
+      await loadModelFromDescriptor(latest, true, { autoSwitched: true });
+    } else if (!latest) {
+      lastSeenLatestModelKey = "";
+    }
     if (forceRender || mainTab === "3d") renderModelGallery();
     if (showToast) toast(`現在の 3D モデルを ${workspaceModels.length} 件検出しました`);
     return workspaceModels;
   } catch (e) {
     if (showToast) toast("3D モデル一覧の取得エラー: " + e.message);
     return workspaceModels;
+  } finally {
+    modelsRefreshInFlight = false;
   }
 }
 
@@ -7465,9 +7499,9 @@ function createViewer3D() {
   const HAND_PRESETS = {
     open: null,
     relax: { thumb: [0.18, 0.22, 0.15], thumbOppose: 0.22, index: [0.22, 0.28, 0.18], middle: [0.30, 0.36, 0.24], ring: [0.38, 0.44, 0.30], little: [0.46, 0.52, 0.36] },
-    fist:  { thumb: [0.42, 0.78, 0.72], thumbOppose: 0.72, index: [1.35, 1.55, 1.05], middle: [1.40, 1.60, 1.10], ring: [1.42, 1.62, 1.12], little: [1.40, 1.58, 1.08] },
-    peace: { thumb: [0.48, 0.80, 0.70], thumbOppose: 0.75, index: [0.04, 0.06, 0.04], middle: [0.04, 0.06, 0.04], ring: [1.38, 1.55, 1.05], little: [1.40, 1.55, 1.05] },
-    point: { thumb: [0.45, 0.75, 0.65], thumbOppose: 0.68, index: [0.04, 0.06, 0.04], middle: [1.38, 1.58, 1.08], ring: [1.40, 1.60, 1.10], little: [1.40, 1.58, 1.08] },
+    fist:  { thumb: [0.35, 0.58, 0.50], thumbOppose: 0.62, index: [1.08, 1.24, 0.70], middle: [1.14, 1.30, 0.74], ring: [1.16, 1.32, 0.76], little: [1.14, 1.28, 0.72] },
+    peace: { thumb: [0.40, 0.62, 0.52], thumbOppose: 0.65, index: [0.04, 0.06, 0.04], middle: [0.04, 0.06, 0.04], ring: [1.14, 1.28, 0.72], little: [1.14, 1.28, 0.72] },
+    point: { thumb: [0.38, 0.60, 0.50], thumbOppose: 0.60, index: [0.04, 0.06, 0.04], middle: [1.12, 1.28, 0.72], ring: [1.14, 1.30, 0.74], little: [1.14, 1.28, 0.72] },
     pinch: { thumb: [0.48, 0.55, 0.45], thumbOppose: 0.82, index: [0.78, 0.88, 0.65], middle: [0.32, 0.38, 0.25], ring: [0.42, 0.48, 0.32], little: [0.50, 0.56, 0.38] },
     soft:  { thumb: [0.10, 0.12, 0.08], thumbOppose: 0.10, index: [0.06, 0.10, 0.06], middle: [0.10, 0.14, 0.08], ring: [0.14, 0.18, 0.10], little: [0.20, 0.22, 0.12] },
     grip:  { thumb: [0.50, 0.62, 0.55], thumbOppose: 0.95, index: [1.38, 1.30, 0.62], middle: [1.44, 1.36, 0.66], ring: [1.48, 1.40, 0.70], little: [1.50, 1.42, 0.72] },
