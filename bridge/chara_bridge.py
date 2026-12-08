@@ -1381,17 +1381,31 @@ def _inspect_audit_report_json(tool, report_path):
         detail = (" codes=%s" % ", ".join(codes)) if codes else ""
         raise ValueError("監査レポート %s に未解消の検出項目があります (finding_count=%s%s)" % (tool, cnt, detail))
 
+    top_warnings = doc.get("warnings")
+    mech_warnings = mech.get("warnings") if isinstance(mech, dict) else None
+    for wlist in (top_warnings, mech_warnings):
+        if isinstance(wlist, list) and len(wlist) > 0:
+            preview = []
+            for w in wlist[:5]:
+                if isinstance(w, dict):
+                    preview.append(str(w.get("code") or w.get("kind") or w.get("message") or w)[:80])
+                else:
+                    preview.append(str(w)[:80])
+            raise ValueError("監査レポート %s に未解消の警告があります (warnings=%d: %s)" % (tool, len(wlist), ", ".join(preview)))
+
     st = str(doc.get("status") or "").strip().lower()
     if st in _AUDIT_FAIL_STATUSES:
         codes = _extract_finding_codes(doc)
         detail = (" codes=%s" % ", ".join(codes)) if codes else ""
         raise ValueError("監査レポート %s のステータスが不合格です (status=%s%s)" % (tool, st, detail))
+    return doc
 
 
 def _validate_audit_evidence(raw):
     if not isinstance(raw, list):
         raise ValueError("audit_evidence は配列で指定してください")
     cleaned = []
+    docs = []
     for idx, item in enumerate(raw):
         if not isinstance(item, dict):
             raise ValueError("audit_evidence[%d] はオブジェクトで指定してください" % idx)
@@ -1413,18 +1427,85 @@ def _validate_audit_evidence(raw):
             raise ValueError("audit_evidence[%d] には report_path（実在する監査レポート JSON パス）の指定が必須です" % idx)
         if not Path(rp).is_file():
             raise ValueError("監査レポートが存在しません: %s" % rp)
-        _inspect_audit_report_json(tool, rp)
+        doc = _inspect_audit_report_json(tool, rp)
         entry = {"tool": tool, "exit_code": ec, "report_path": rp}
         cleaned.append(entry)
-    return cleaned
+        docs.append(doc)
+    return cleaned, docs
+
+
+def _required_audit_tools_for_request(req, plan):
+    if str(req.get("type") or "") == "cleanup":
+        return []
+    try:
+        step = int(req.get("step") or 0)
+    except (TypeError, ValueError):
+        return []
+    step4_sub = str(plan.get("step4_sub") or "").strip() if isinstance(plan, dict) else ""
+    step8_sub = str(plan.get("step8_sub") or "").strip() if isinstance(plan, dict) else ""
+    if step == 4:
+        if step4_sub == "4-1":
+            return [("neck-audit", ("neck-audit", "neck_audit"))]
+        if step4_sub == "4-2":
+            return [("eye-audit", ("eye-audit", "eye_audit"))]
+        return []
+    if step == 5:
+        return [("rig-audit", ("rig-audit", "rig_audit"))]
+    if step == 6:
+        return [("lida_hand_rig", ("lida_hand_rig", "hand_rig", "hand-rig"))]
+    if step == 8:
+        if step8_sub == "8-2":
+            return [("shape_key_sweep", ("shape_key_sweep", "shape-key-sweep"))]
+        return [
+            ("shape_key_sweep", ("shape_key_sweep", "shape-key-sweep")),
+            ("eye-audit", ("eye-audit", "eye_audit")),
+        ]
+    return []
+
+
+def _verify_required_audit_tools(required_tools, cleaned_ev, ev_docs):
+    if not required_tools:
+        return
+    if not cleaned_ev:
+        raise ValueError(
+            "この工程の完了には必須監査ツールの audit_evidence が必要です: %s"
+            % ", ".join(label for label, _ in required_tools)
+        )
+    haystacks = []
+    for entry, doc in zip(cleaned_ev, ev_docs):
+        parts = [
+            str(entry.get("tool") or ""),
+            str(doc.get("command") or ""),
+            str(doc.get("tool") or ""),
+        ]
+        haystacks.append(" ".join(parts).lower())
+    missing = []
+    for label, tokens in required_tools:
+        if not any(any(tok in h for tok in tokens) for h in haystacks):
+            missing.append(label)
+    if missing:
+        raise ValueError("必須監査ツールの証跡が不足しています: %s" % ", ".join(missing))
 
 
 def t_complete(a):
     req = load_req(a.get("id"))
     if req.get("status") in ("cancelled", "done"):
         raise ValueError("すでに %s の依頼は完了できません" % req["status"])
+    plan = None
+    plan_path = req.get("files", {}).get("plan")
+    if plan_path and Path(plan_path).exists():
+        try:
+            loaded_plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
+            if isinstance(loaded_plan, dict):
+                plan = loaded_plan
+        except Exception:  # noqa: BLE001
+            plan = None
+    cleaned_ev, ev_docs = [], []
     if a.get("audit_evidence") is not None:
-        req["audit_evidence"] = _validate_audit_evidence(a.get("audit_evidence"))
+        cleaned_ev, ev_docs = _validate_audit_evidence(a.get("audit_evidence"))
+    _verify_required_audit_tools(_required_audit_tools_for_request(req, plan), cleaned_ev, ev_docs)
+    if a.get("audit_evidence") is not None:
+        req["audit_evidence"] = cleaned_ev
     if a.get("read_refs") is not None and isinstance(a.get("read_refs"), list):
         req["read_refs"] = [str(x).strip()[:400] for x in a.get("read_refs")[:50] if isinstance(x, str) and x.strip()]
     req["status"] = "done"
@@ -1440,25 +1521,19 @@ def t_complete(a):
             "成果物を添付するか checked_indices を明示してください。"
         )
     expected_len = None
-    plan_path = req.get("files", {}).get("plan")
-    if plan_path and Path(plan_path).exists():
-        try:
-            plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
-            if isinstance(plan, dict):
-                checklist = plan.get("step_checklist")
-                if isinstance(checklist, list) and len(checklist) > 0:
-                    expected_len = len(checklist)
-                step_num = req.get("step")
-                sub_key = "step4_sub_check_indices" if step_num == 4 else "step8_sub_check_indices" if step_num == 8 else None
-                if checked_idxs is None and check_all and sub_key:
-                    sub_idxs = plan.get(sub_key)
-                    if isinstance(sub_idxs, list):
-                        valid_sub_idxs = [i for i in sub_idxs if isinstance(i, int) and not isinstance(i, bool)]
-                        if valid_sub_idxs:
-                            checked_idxs = valid_sub_idxs
-                            check_all = False
-        except Exception:  # noqa: BLE001
-            pass
+    if isinstance(plan, dict):
+        checklist = plan.get("step_checklist")
+        if isinstance(checklist, list) and len(checklist) > 0:
+            expected_len = len(checklist)
+        step_num = req.get("step")
+        sub_key = "step4_sub_check_indices" if step_num == 4 else "step8_sub_check_indices" if step_num == 8 else None
+        if checked_idxs is None and check_all and sub_key:
+            sub_idxs = plan.get(sub_key)
+            if isinstance(sub_idxs, list):
+                valid_sub_idxs = [i for i in sub_idxs if isinstance(i, int) and not isinstance(i, bool)]
+                if valid_sub_idxs:
+                    checked_idxs = valid_sub_idxs
+                    check_all = False
     if checked_idxs is not None or check_all or a.get("diag_updates"):
         out["project_updated"] = _apply_project_progress(
             step=req.get("step"),

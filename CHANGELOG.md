@@ -10,6 +10,12 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.4.9] - 2026-12-09
+
+- `complete_request` に「検査漏れ物理ブロック」を追加し、監査レポート JSON 内の非空 `warnings` 配列（トップレベル・`mechanical.warnings`）を `ValueError` で拒否するとともに、必須監査ステップ（Step 4-1 `neck-audit` / Step 4-2 `eye-audit` / Step 5 `rig-audit` / Step 6 `lida_hand_rig` / Step 8-1 `shape_key_sweep`＋`eye-audit` / Step 8-2 `shape_key_sweep`）で `audit_evidence` の省略や必須ツール欠落を物理的に拒否するようにした。
+- 同梱スキル 9 ファイル（`lida_facial_builder.py` の `smooth-eyelid-depth`・`blink-key --sync-eyelash-objects` 追加、および日英 `eye-modeling.md` / `expression-adjustment.md` / `texture-touchup.md` / `model-tools.md` の目元実制作知見反映）を同期した。
+- Enforced step-required audit tools (`neck-audit`, `eye-audit`, `rig-audit`, `lida_hand_rig`, `shape_key_sweep`) and non-empty `warnings` list rejection in `complete_request`, and synced 9 bundled skill files (`lida_facial_builder.py` `smooth-eyelid-depth` & `--sync-eyelash-objects`, plus ja/en eye-area workflow docs).
+
 ## [1.4.8] - 2026-12-08
 
 - `complete_request` の `audit_evidence` で `report_path` のエイリアス（`report` / `path` / `file`）をすべて正規化・認識するとともにレポートパス指定を必須化し、パス省略や別キー名による JSON 実体照合すり抜けを完全に封鎖した。

@@ -1149,8 +1149,15 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         })
         dummy_img = Path(self._tmpdir.name) / "s5_result.png"
         dummy_img.write_bytes(PNG_1X1_BYTES)
+        s5_rep = Path(self._tmpdir.name) / "s5_rig_audit.json"
+        s5_rep.write_text(json.dumps({"status": "inspected", "mechanical": {"finding_count": 0, "findings": []}}), encoding="utf-8")
         chara_bridge.t_result({"id": req_s5["id"], "path": str(dummy_img), "label": "s5 check"})
-        comp = chara_bridge.t_complete({"id": req_s5["id"], "summary": "done", "check_all": True})
+        comp = chara_bridge.t_complete({
+            "id": req_s5["id"],
+            "summary": "done",
+            "check_all": True,
+            "audit_evidence": [{"tool": "lida_model_tools.py rig-audit", "exit_code": 0, "report_path": str(s5_rep)}],
+        })
         self.assertEqual(comp["project_updated"]["checks"]["5"], [True] * 9)
 
     def test_no_private_absolute_paths_in_bridge_modules(self):
@@ -1290,8 +1297,20 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         # 8-1 completion marks only 0..6 and leaves 7..10 unchecked
         dummy_img = Path(self._tmpdir.name) / "s8_result.png"
         dummy_img.write_bytes(PNG_1X1_BYTES)
+        s8_sweep = Path(self._tmpdir.name) / "s8_sweep.json"
+        s8_sweep.write_text(json.dumps({"status": "ok", "with_problems": 0}), encoding="utf-8")
+        s8_eye = Path(self._tmpdir.name) / "s8_eye.json"
+        s8_eye.write_text(json.dumps({"status": "inspected", "mechanical": {"finding_count": 0, "findings": []}}), encoding="utf-8")
         chara_bridge.t_result({"id": req81["id"], "path": str(dummy_img), "label": "8-1 check"})
-        comp1 = chara_bridge.t_complete({"id": req81["id"], "summary": "8-1 done", "check_all": True})
+        comp1 = chara_bridge.t_complete({
+            "id": req81["id"],
+            "summary": "8-1 done",
+            "check_all": True,
+            "audit_evidence": [
+                {"tool": "lida_shape_key_sweep.py", "exit_code": 0, "report_path": str(s8_sweep)},
+                {"tool": "lida_model_tools.py eye-audit", "exit_code": 0, "report_path": str(s8_eye)},
+            ],
+        })
         self.assertEqual(comp1["project_updated"]["checks"]["8"], [True] * 7)
 
         # 8-2 completion merges 7..10 without clearing 0..6
@@ -1305,7 +1324,14 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             },
         })
         chara_bridge.t_result({"id": req82["id"], "path": str(dummy_img), "label": "8-2 check"})
-        comp2 = chara_bridge.t_complete({"id": req82["id"], "summary": "8-2 done", "check_all": True})
+        comp2 = chara_bridge.t_complete({
+            "id": req82["id"],
+            "summary": "8-2 done",
+            "check_all": True,
+            "audit_evidence": [
+                {"tool": "lida_shape_key_sweep.py", "exit_code": 0, "report_path": str(s8_sweep)},
+            ],
+        })
         self.assertEqual(comp2["project_updated"]["checks"]["8"], [True] * 11)
 
     def test_retopo_bake_optional_policy_and_repo_detection(self):
@@ -1497,6 +1523,80 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
                 "summary": "no path bypass attempt",
                 "audit_evidence": [{"tool": "lida_shape_key_sweep.py", "exit_code": 0}],
             })
+
+        # Non-empty warnings list (top-level or mechanical.warnings) must be rejected
+        warn_top = Path(self._tmpdir.name) / "warn_top.json"
+        warn_top.write_text(json.dumps({"status": "ok", "warnings": ["thumb_gap_exceeded"]}), encoding="utf-8")
+        with self.assertRaises(ValueError) as ctx_wt:
+            chara_bridge.t_complete({
+                "id": req_ev["id"],
+                "summary": "top warnings bypass",
+                "audit_evidence": [{"tool": "lida_hand_rig.py", "exit_code": 0, "report_path": str(warn_top)}],
+            })
+        self.assertIn("warnings=1", str(ctx_wt.exception))
+
+        warn_mech = Path(self._tmpdir.name) / "warn_mech.json"
+        warn_mech.write_text(json.dumps({"status": "inspected", "mechanical": {"finding_count": 0, "warnings": [{"code": "vrm_budget_exceeded"}]}}), encoding="utf-8")
+        with self.assertRaises(ValueError) as ctx_wm:
+            chara_bridge.t_complete({
+                "id": req_ev["id"],
+                "summary": "mech warnings bypass",
+                "audit_evidence": [{"tool": "lida_vrm_check.py", "exit_code": 0, "report_path": str(warn_mech)}],
+            })
+        self.assertIn("vrm_budget_exceeded", str(ctx_wm.exception))
+
+        # Step-level required audit tool enforcement (4-1, 4-2, 5, 6, 8-1, 8-2)
+        ok_rep = Path(self._tmpdir.name) / "generic_ok.json"
+        ok_rep.write_text(json.dumps({"status": "ok", "with_problems": 0, "finding_count": 0, "warnings": []}), encoding="utf-8")
+        cases = [
+            (4, {"step4_sub": "4-1"}, "neck-audit", "wrong-tool"),
+            (4, {"step4_sub": "4-2"}, "eye-audit", "neck-audit"),
+            (5, {}, "rig-audit", "eye-audit"),
+            (6, {}, "lida_hand_rig.py", "rig-audit"),
+        ]
+        for step_n, plan_d, good_tool, wrong_tool in cases:
+            r_step = chara_bridge.create_request({"step": step_n, "title": f"step-{step_n}", "plan": plan_d})
+            # Omitting audit_evidence must fail
+            with self.assertRaises(ValueError):
+                chara_bridge.t_complete({"id": r_step["id"], "summary": "skip audit"})
+            # Providing wrong tool must fail
+            with self.assertRaises(ValueError):
+                chara_bridge.t_complete({
+                    "id": r_step["id"],
+                    "summary": "wrong tool",
+                    "audit_evidence": [{"tool": wrong_tool, "exit_code": 0, "report_path": str(ok_rep)}],
+                })
+            # Providing required tool passes
+            ok_out = chara_bridge.t_complete({
+                "id": r_step["id"],
+                "summary": "valid audit",
+                "audit_evidence": [{"tool": good_tool, "exit_code": 0, "report_path": str(ok_rep)}],
+            })
+            self.assertTrue(ok_out["ok"])
+
+        # Step 8-1 requires BOTH shape_key_sweep AND eye-audit
+        r_s81 = chara_bridge.create_request({"step": 8, "title": "8-1", "plan": {"step8_sub": "8-1"}})
+        with self.assertRaises(ValueError):
+            chara_bridge.t_complete({"id": r_s81["id"], "summary": "no evidence"})
+        with self.assertRaises(ValueError):
+            chara_bridge.t_complete({
+                "id": r_s81["id"],
+                "summary": "only sweep",
+                "audit_evidence": [{"tool": "lida_shape_key_sweep.py", "exit_code": 0, "report_path": str(ok_rep)}],
+            })
+        ok_s81 = chara_bridge.t_complete({
+            "id": r_s81["id"],
+            "summary": "both present",
+            "audit_evidence": [
+                {"tool": "lida_shape_key_sweep.py", "exit_code": 0, "report_path": str(ok_rep)},
+                {"tool": "lida_model_tools.py eye-audit", "exit_code": 0, "report_path": str(ok_rep)},
+            ],
+        })
+        self.assertTrue(ok_s81["ok"])
+
+        # cleanup requests on Step 6/8 are exempt from step-tool requirement
+        r_cln = chara_bridge.create_request({"step": 6, "type": "cleanup", "title": "cleanup step 6"})
+        self.assertTrue(chara_bridge.t_complete({"id": r_cln["id"], "summary": "cleanup done"})["ok"])
 
         # Valid audit_evidence (status=ok/inspected, with_problems=0, finding_count=0) + read_refs passes
         rep_file = Path(self._tmpdir.name) / "eye_audit.json"
