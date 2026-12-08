@@ -1481,6 +1481,23 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
                 "audit_evidence": [{"tool": "eye-audit", "exit_code": 0, "report_path": str(status_fail_file)}],
             })
 
+        # Alias key "report" (and "path"/"file") must also be inspected and rejected if failing
+        with self.assertRaises(ValueError) as ctx_alias:
+            chara_bridge.t_complete({
+                "id": req_ev["id"],
+                "summary": "alias bypass attempt",
+                "audit_evidence": [{"tool": "lida_shape_key_sweep.py", "exit_code": 0, "report": str(sweep_fail_file)}],
+            })
+        self.assertIn("with_problems=12", str(ctx_alias.exception))
+
+        # Missing report path must be rejected (report_path is mandatory)
+        with self.assertRaises(ValueError):
+            chara_bridge.t_complete({
+                "id": req_ev["id"],
+                "summary": "no path bypass attempt",
+                "audit_evidence": [{"tool": "lida_shape_key_sweep.py", "exit_code": 0}],
+            })
+
         # Valid audit_evidence (status=ok/inspected, with_problems=0, finding_count=0) + read_refs passes
         rep_file = Path(self._tmpdir.name) / "eye_audit.json"
         rep_file.write_text(json.dumps({"status": "inspected", "with_problems": 0, "mechanical": {"finding_count": 0, "findings": []}}), encoding="utf-8")

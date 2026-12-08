@@ -1403,14 +1403,18 @@ def _validate_audit_evidence(raw):
             raise ValueError("audit_evidence[%d].exit_code は整数で指定してください" % idx)
         if ec != 0:
             raise ValueError("監査 %s が失敗しています (exit_code=%d)" % (tool, ec))
-        rp = str(item.get("report_path") or "").strip()
-        if rp:
-            if not Path(rp).is_file():
-                raise ValueError("監査レポートが存在しません: %s" % rp)
-            _inspect_audit_report_json(tool, rp)
-        entry = {"tool": tool, "exit_code": ec}
-        if rp:
-            entry["report_path"] = rp
+        rp = ""
+        for k in ("report_path", "report", "path", "file"):
+            v = str(item.get(k) or "").strip()
+            if v:
+                rp = v
+                break
+        if not rp:
+            raise ValueError("audit_evidence[%d] には report_path（実在する監査レポート JSON パス）の指定が必須です" % idx)
+        if not Path(rp).is_file():
+            raise ValueError("監査レポートが存在しません: %s" % rp)
+        _inspect_audit_report_json(tool, rp)
+        entry = {"tool": tool, "exit_code": ec, "report_path": rp}
         cleaned.append(entry)
     return cleaned
 
@@ -1512,7 +1516,7 @@ TOOLS = [
                             "exit_code": {"type": "integer"},
                             "report_path": {"type": "string"},
                         },
-                        "required": ["tool", "exit_code"],
+                        "required": ["tool", "exit_code", "report_path"],
                     },
                 },
                 read_refs={"type": "array", "items": {"type": "string"}},

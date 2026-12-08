@@ -10,6 +10,13 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.4.8] - 2026-12-08
+
+- `complete_request` の `audit_evidence` で `report_path` のエイリアス（`report` / `path` / `file`）をすべて正規化・認識するとともにレポートパス指定を必須化し、パス省略や別キー名による JSON 実体照合すり抜けを完全に封鎖した。
+- Step 4-2 のクワッド化（`retopoBake`）を標準 ON（不要時は UI で OFF 可・原本上書き禁止＆Before/After 3 段階監査で悪化時は即原本ロールバック）へ変更した。
+- 同梱スキル `lida_facial_builder.py` の `eyelash-ribbon` 法線反転修正版（`eye-audit` 法線反転 0% 保証）を同期した。
+- Required audit report paths with alias normalization (`report`/`path`/`file`) in `complete_request`, enabled Step 4-2 quad retopo (`retopoBake`) by default with 3-stage rollback policy, and synced the `lida_facial_builder.py` `eyelash-ribbon` normal orientation fix.
+
 ## [1.4.7] - 2026-12-08
 
 - Bridge の `complete_request` に「監査 JSON 実体照合ガード」を追加し、`audit_evidence` の `report_path` JSON を Bridge 自身が直接読み込んで `status`（`findings` / `completed_with_findings` / `error` 等）・`with_problems > 0`・`finding_count > 0` を機械検証し、虚偽 `exit_code: 0` 申告を物理的に拒否するようにした。

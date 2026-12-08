@@ -1745,12 +1745,12 @@ footer a:hover{text-decoration:underline}
               <input id="chkKanzashiHair" type="checkbox">
               <span>💇‍♀️ Kanzashi で髪の毛束分け・曲げ調整も行う</span>
             </label>
-            <label id="lblRetopoBake" class="optPill" title="三角面を100%クワッド化＋目/口/関節ループ生成＋砂粒UV整理＆Cyclesベイク（荒いメッシュやゲーム/UE向けに綺麗UVが欲しい時だけON・普段はOFF）">
+            <label id="lblRetopoBake" class="optPill" title="標準 ON：Tripo 三角メッシュの目・口・関節をクワッド＋同心円ループ化（不要時は OFF 可・悪化時は自動ロールバック）">
               <input id="chkRetopoBake" type="checkbox">
-              <span>🔷 100%クワッド化＋UV再展開・ベイク（Lida Retopo &amp; Bake・任意）</span>
+              <span>🔷 100%クワッド化＋UV再展開・ベイク（Lida Retopo &amp; Bake・標準ON）</span>
             </label>
           </div>
-          <div id="retopoBakeDesc" class="cNote" style="margin-top:5px;line-height:1.4">三角面を100%クワッド化＋目/口/関節ループ生成＋砂粒UV整理＆Cyclesベイク（荒いメッシュやゲーム/UE向けに綺麗UVが欲しい時だけON・普段はOFF）</div>
+          <div id="retopoBakeDesc" class="cNote" style="margin-top:5px;line-height:1.4">標準 ON：Tripo 三角メッシュの目・口・関節をクワッド＋同心円ループ化（悪化時は自動ロールバック・不要時は OFF 切替可）</div>
           <input id="clothFitInput" class="optOptionInput" type="text" placeholder="例：襟・チョーカー・ホルター・アームカバー等を肌切り出し/光線計測で作成し、肌に沿わせる 等" hidden>
           <div id="retopoBakeHint" class="cNote" style="margin-top:6px;line-height:1.45" hidden>ON 時のみ外部リポジトリ <code>https://github.com/Lida-V/lida-retopo-bake-Skills</code> を必要に応じて読み込み、原本非破壊＋Before/After 3段階監査ゲート（悪化時は即却下）で実行します。</div>
         </div>
@@ -2493,8 +2493,9 @@ const I18N_TXT = {
   "事前比較して選ぶ": "Compare before choosing",
   "指定箇所の服モデリング＆肌沿わせも行う": "Also model specified clothing and fit it to the skin",
   "💇‍♀️ Kanzashi で髪の毛束分け・曲げ調整も行う": "💇‍♀️ Also split and bend hair strands with Kanzashi",
-  "🔷 100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・任意）": "🔷 100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, optional)",
-  "三角面を100%クワッド化＋目/口/関節ループ生成＋砂粒UV整理＆Cyclesベイク（荒いメッシュやゲーム/UE向けに綺麗UVが欲しい時だけON・普段はOFF）": "Converts rough triangles to 100% quads with eye/mouth/joint loops and clean Cycles-baked UVs (turn on only for rough meshes or game/UE clean-UV needs; off by default)",
+  "🔷 100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・標準ON）": "🔷 100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, ON by default)",
+  "標準 ON：Tripo 三角メッシュの目・口・関節をクワッド＋同心円ループ化（不要時は OFF 可・悪化時は自動ロールバック）": "ON by default: converts Tripo triangles around eyes/mouth/joints into concentric quad loops (optional OFF; auto-rollback on degradation)",
+  "標準 ON：Tripo 三角メッシュの目・口・関節をクワッド＋同心円ループ化（悪化時は自動ロールバック・不要時は OFF 切替可）": "ON by default: converts Tripo triangles around eyes/mouth/joints into concentric quad loops (auto-rollback on degradation; toggle OFF if not needed)",
   "ON 時のみ外部リポジトリ": "Only when ON, loads external repo",
   "を必要に応じて読み込み、原本非破壊＋Before/After 3段階監査ゲート（悪化時は即却下）で実行します。": "as needed, running non-destructively with the Before/After 3-stage audit gate (reject immediately on any degradation).",
   "例：襟・チョーカー・ホルター・アームカバー等を肌切り出し/光線計測で作成し、肌に沿わせる 等": "e.g. Make the collar, choker, halter or arm covers by cutting from the skin / ray measurement and fit them to the skin",
@@ -3627,7 +3628,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.4.7";
+const APP_VERSION = "1.4.8";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -3980,7 +3981,7 @@ function defaultState() {
     clothFitNote: "",
     irisShape: "平ら（アニメ・VRM標準）",
     kanzashiHair: false,
-    retopoBake: false,
+    retopoBake: true,
     step4RetexSplitParts: false,
     step4RetexNote: "",
     nailModeling: false,
@@ -4046,7 +4047,7 @@ function mergeState(parsed) {
     next.irisShape = parsed.irisShape;
   }
   next.kanzashiHair = !!parsed.kanzashiHair;
-  next.retopoBake = !!parsed.retopoBake;
+  next.retopoBake = typeof parsed.retopoBake === "boolean" ? parsed.retopoBake : base.retopoBake;
   next.step4RetexSplitParts = !!parsed.step4RetexSplitParts;
   if (typeof parsed.step4RetexNote === "string") next.step4RetexNote = parsed.step4RetexNote;
   next.nailModeling = !!parsed.nailModeling;
@@ -5294,7 +5295,7 @@ function buildRequestText() {
     (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止・原画ハイライト残存による二重ハイライト防止］・視線±20°対応の広い白目＆眼窩内壁色分け［目頭/目尻＝白目色、上下＝まぶた影色］・元の睫毛と近接する前髪はロック保護して触らず内側の板の目のみくり抜き、睫毛の分離・対称3Dリボン再構築は Step 8-1 へ集約）` : "",
     (isS4 && sub.id === "4-2") ? `指定箇所の服モデリング＆肌沿わせ（任意）: ${state.clothFitModeling ? ("行う" + (state.clothFitNote ? "（" + state.clothFitNote + "）" : "（part-generation.md エリース方式：肌切り出し／360°光線帯生成／lida_cloth_fit.py push-out & conform）")) : "不要"}` : "",
     (isS4 && sub.id === "4-2") ? `Kanzashi 髪の毛束分け・曲げ調整（任意）: ${state.kanzashiHair ? "行う（hair-workflow.md / リグ・4-3 再テクスチャ前に毛束境界分割・ワイヤー曲げによる干渉回避・LW_StrandUV 保護）" : "不要"}` : "",
-    (isS4 && sub.id === "4-2" && state.retopoBake) ? `100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・任意ON）: 必要時のみ外部リポジトリ ${RETOPO_BAKE_REPO_URL} を読み込み（コード本体非同梱）、三角面の100%クワッド化・目/口/関節ループ生成・砂粒UV整理＆Cyclesベイクを実施。必ず原本非破壊＋Before/After 3段階監査ゲート（シルエット・影・UV・動作のいずれかが悪化したら即却下）を通すこと` : "",
+    (isS4 && sub.id === "4-2" && state.retopoBake) ? `100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・標準ON）: 必要時のみ外部リポジトリ ${RETOPO_BAKE_REPO_URL} を読み込み（コード本体非同梱）、三角面の100%クワッド化・目/口/関節ループ生成・砂粒UV整理＆Cyclesベイクを実施。必ず原本非破壊＋Before/After 3段階監査ゲート（シルエット・影・UV・動作のいずれかが悪化したら即却下）を通すこと` : "",
     (isS4 && sub.id === "4-3") ? `腕・服・足・靴の分割再テクスチャ（任意）: ${state.step4RetexSplitParts ? ("分けて貼る" + (state.step4RetexNote ? "（" + state.step4RetexNote + "）" : "（標準の髪・顔（皮膚）・上半身・下半身に加え、腕・服・足・靴を個別グループで再テクスチャ／4-2 の4層立体眼球は保持）")) : "標準（髪・顔（皮膚）・上半身・下半身、必要時のみ個別対応／4-2 の4層立体眼球は保持）"}` : "",
     s.id === 6 ? `爪のモデリング（任意）: ${state.nailModeling ? "行う（造形・配置・爪床の末節骨純化・曲げ時の埋没確認・古い爪混入防止）" : "不要（既存の手指形状のまま進める）"}` : "",
     s.id === 6 ? `ネイルデザイン（任意）: ${state.nailDesign ? ("入れる" + (state.nailDesignNote ? "（" + state.nailDesignNote + "）" : "（衣装・キャラに合うデザインを提案・適用）")) : "不要"}` : "",
