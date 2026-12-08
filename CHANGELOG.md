@@ -10,6 +10,12 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.4.5] - 2026-12-08
+
+- Step 5 専用のボーン・膝ヒンジ監査ゲート（`step5_rig_hinge_audit`）を追加し、`lida_model_tools.py rig-audit` による標準ボーン軸・左右 180° ロール反転・膝ヒンジ反転（`knee_hinge_inverted`＝鳥足逆曲がり）・つま先横倒しロール（`toe_roll_sideways`）の機械検査、5 関節曲げ＆歩行目視確認、および診断ボード正規キー `"bone"` の使用を明文化した。
+- 同梱スキルの `lida_model_tools.py`（`--human-bones` 省略時の `J_Bip_*` / `mixamorig:*` 自動推定、Z 軸符号付き 180° 反転検出、`knee_hinge_inverted` / `toe_roll_sideways` 検査）および日英 `model-tools.md` を同期した。
+- Added Step 5 `step5_rig_hinge_audit` policy gate (`rig-audit` mechanical check, knee hinge / toe roll checks, canonical `"bone"` diagnostic key) and synced enhanced bundled `lida_model_tools.py` (standard humanoid bone auto-inference, signed 180-deg roll check, `knee_hinge_inverted`, `toe_roll_sideways`) and `model-tools.md` (ja/en).
+
 ## [1.4.4] - 2026-12-08
 
 - Step 4-3（ベース再テクスチャ）および `retexture` 依頼で `infheart_cli` を常時提供するように変更し、パーツ分離（髪と顔の分離等）や 4-1/4-2 の形状修正で元の三面図と輪郭・構成が変わった組は、`lida_retexture_kit.py export` ガイドから Tripo InfHeartOS（または指定の画像生成手段）で組ごとの前後 2D 参照画像を作り直し → `lida_retexture_kit.py fit-refs` → TripoMCP（`tripo_import_model` / `tripo_texture_model`）で 3D 貼り直しを行う方針へ統一した。

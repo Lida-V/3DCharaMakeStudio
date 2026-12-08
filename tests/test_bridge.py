@@ -1048,6 +1048,17 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertNotIn("neck-audit", gates42)
         self.assertNotIn("poly-optimize", gates42)
 
+        # Step 5: rig-audit knee hinge / toe roll / canonical diag key "bone"
+        req5 = chara_bridge.create_request({"step": 5, "title": "リグ・ボーン監査"})
+        fa5 = chara_bridge.for_agent(req5)
+        gates5 = fa5.get("quality_audit_gates", "")
+        gate_ids5 = [g["id"] for g in fa5.get("active_audit_gates", [])]
+        self.assertIn("step5_rig_hinge_audit", gate_ids5)
+        for kw in ("rig-audit", "knee_hinge_inverted", "toe_roll_sideways", '"bone"'):
+            self.assertIn(kw, gates5)
+        self.assertNotIn("step4_2_eye_audit", gate_ids5)
+        self.assertNotIn("step8_eyelash_rebuild_audit", gate_ids5)
+
         # Step 8: side profile + 1:1 macro + packed texture UV bleed + eyelash rebuild (no WebGL/neck/poly noise)
         req8 = chara_bridge.create_request({"step": 8, "title": "表情監査"})
         fa8 = chara_bridge.for_agent(req8)
