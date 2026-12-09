@@ -292,7 +292,9 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
     if step == 8 and isinstance(plan, dict):
         expr_img_model = str(plan.get("exprSheetImageModel") or "").strip()[:120]
         expr_3d = plan.get("exprSheet3dMulti") is True
-        expr_maps_allowed = (plan.get("exprSheetMaps") is True) and (expr_img_model == "Gemini API（Nanobanana3）")
+        expr_maps_allowed = (plan.get("exprSheetMaps") is True) and (
+            expr_img_model in ("Gemini API（Nanobanana3）", "Antigravityで生成する", "外部MCPサービス（Higgsfield等）")
+        )
         if expr_3d or expr_maps_allowed or expr_img_model:
             expr_pol = "【表情シート生成ポリシー（Step 8 専用）】"
             if expr_3d or expr_maps_allowed:
@@ -303,7 +305,7 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
             if expr_maps_allowed:
                 expr_pol += (
                     "あわせて頬・まぶた等の立体凹凸確認用としてノーマル／デプスガイド版も生成すること"
-                    "（※ノーマル／デプスガイド生成は Gemini API（Nanobanana3）専用。AI 生成マップは幾何数値ではないため、Blender の Normal Map / Displace へ直接適用・ベイクせず造形時の視覚参照のみに用いること）。"
+                    "（※ノーマル／デプスガイド生成は Gemini API（Nanobanana3）／Antigravity／外部MCPサービス専用。AI 生成マップは幾何数値ではないため、Blender の Normal Map / Displace へ直接適用・ベイクせず造形時の視覚参照のみに用いること）。"
                 )
             if expr_img_model:
                 expr_pol += "表情シートの画像生成には指定モデル「%s」を使用すること。" % expr_img_model

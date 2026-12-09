@@ -10,6 +10,11 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.5.2] - 2026-12-09
+
+- Step 8 表情シートのノーマル／デプスガイド版生成（`exprSheetMaps`）の許可モデルを `Gemini API（Nanobanana3）`・`Antigravityで生成する`・`外部MCPサービス（Higgsfield等）` の 3 モデルへ拡張した（UI 日英・ブリッジポリシー・回帰テスト同期）。
+- Expanded allowed models for Step 8 expression-sheet normal/depth visual guide generation (`exprSheetMaps`) to `Gemini API (Nanobanana3)`, `Generate with Antigravity`, and `External MCP service (Higgsfield, etc.)` across UI (ja/en), bridge policies, and regression tests.
+
 ## [1.5.1] - 2026-12-09
 
 - Step 4-3 および Step 9 に再テクスチャ用 2D 参照画像の生成モデル選択（`#retexImageModelSel` / `plan.retextureImageModel`）を追加し、ブリッジの `tripo_rule` および `plan_summary` へ反映した（JP/EN 対応）。

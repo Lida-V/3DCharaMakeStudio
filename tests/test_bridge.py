@@ -1654,25 +1654,26 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertTrue(fa_multi["plan_summary"]["exprSheet3dMulti"])
         self.assertFalse(fa_multi["plan_summary"]["exprSheetMaps"])
 
-        # Step 8 + Gemini API (Nanobanana3) + exprSheetMaps ON -> includes normal/depth guide warning
-        req_maps_nb3 = chara_bridge.create_request({
-            "step": 8,
-            "title": "表情シート3D多角度＋マップ(Nanobanana3)",
-            "plan": {
-                "step8_sub": "8-1",
-                "exprSheet3dMulti": True,
-                "exprSheetMaps": True,
-                "exprSheetImageModel": "Gemini API（Nanobanana3）",
-            },
-        })
-        fa_maps_nb3 = chara_bridge.for_agent(req_maps_nb3, with_plan=False)
-        self.assertEqual(fa_maps_nb3["plan_summary"]["exprSheetImageModel"], "Gemini API（Nanobanana3）")
-        self.assertIn("ノーマル／デプスガイド版", fa_maps_nb3["expression_sheet_policy"])
-        self.assertIn("Gemini API（Nanobanana3）専用", fa_maps_nb3["expression_sheet_policy"])
-        self.assertIn("視覚参照のみ", fa_maps_nb3["expression_sheet_policy"])
-        self.assertTrue(fa_maps_nb3["plan_summary"]["exprSheetMaps"])
+        # Step 8 + 3 allowed models + exprSheetMaps ON -> includes normal/depth guide warning
+        for allowed_model in ("Gemini API（Nanobanana3）", "Antigravityで生成する", "外部MCPサービス（Higgsfield等）"):
+            req_maps_ok = chara_bridge.create_request({
+                "step": 8,
+                "title": "表情シート3D多角度＋マップ",
+                "plan": {
+                    "step8_sub": "8-1",
+                    "exprSheet3dMulti": True,
+                    "exprSheetMaps": True,
+                    "exprSheetImageModel": allowed_model,
+                },
+            })
+            fa_maps_ok = chara_bridge.for_agent(req_maps_ok, with_plan=False)
+            self.assertEqual(fa_maps_ok["plan_summary"]["exprSheetImageModel"], allowed_model)
+            self.assertIn("ノーマル／デプスガイド版", fa_maps_ok["expression_sheet_policy"])
+            self.assertIn("Gemini API（Nanobanana3）／Antigravity／外部MCPサービス専用", fa_maps_ok["expression_sheet_policy"])
+            self.assertIn("視覚参照のみ", fa_maps_ok["expression_sheet_policy"])
+            self.assertTrue(fa_maps_ok["plan_summary"]["exprSheetMaps"])
 
-        # Step 8 + another model + exprSheetMaps ON -> normal/depth guide must be suppressed
+        # Step 8 + another model (e.g. GPT-Image 2.6) + exprSheetMaps ON -> normal/depth guide must be suppressed
         req_maps_other = chara_bridge.create_request({
             "step": 8,
             "title": "表情シート(別モデル)",
@@ -1680,12 +1681,12 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
                 "step8_sub": "8-1",
                 "exprSheet3dMulti": True,
                 "exprSheetMaps": True,
-                "exprSheetImageModel": "Antigravityで生成する",
+                "exprSheetImageModel": "GPT-Image 2.6（APIキー）",
             },
         })
         fa_maps_other = chara_bridge.for_agent(req_maps_other, with_plan=False)
         self.assertIn("expression_sheet_policy", fa_maps_other)
-        self.assertIn("Antigravityで生成する", fa_maps_other["expression_sheet_policy"])
+        self.assertIn("GPT-Image 2.6（APIキー）", fa_maps_other["expression_sheet_policy"])
         self.assertNotIn("ノーマル／デプスガイド版", fa_maps_other["expression_sheet_policy"])
 
         # Step 4-3 retexture with plan.retextureImageModel
