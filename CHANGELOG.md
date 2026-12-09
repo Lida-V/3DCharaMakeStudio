@@ -10,6 +10,12 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.5.3] - 2026-12-09
+
+- 任意の下着 3D 生成・着せ付け＆監査オプション（`#chkUnderwear`・既定 OFF、着用範囲 `#underwearWearSel`：`bottom_only` 既定／`both` 切替・JP/EN 対応）を追加した。
+- ON 時のみ Step 4-2 / 5 / 7 へ `underwear_fit_audit`（Nanobanana3 単体 3D アセット三面図生成 → TripoMCP 3D 化 → `lida_cloth_fit.py` フィッティング、外衣装突き抜け `lida_penetration_check.py`、2 モード多視点＆裏面非表示確認、リグ後股関節曲げ確認）を注入し、Step 4-2 完了ゲートで `lida_cloth_fit` 証跡も必須要求するようにした。
+- Added optional underwear 3D workflow & audit gate (`underwear_fit_audit`, default OFF; wear scope `bottom_only` default / `both`): Nanobanana3 standalone 3D asset three-view -> TripoMCP 3D -> `lida_cloth_fit.py` fitting, outer-clothing penetration & hip-bend checks, and Step 4-2 `lida_cloth_fit` evidence enforcement (UI ja/en & bridge).
+
 ## [1.5.2] - 2026-12-09
 
 - Step 8 表情シートのノーマル／デプスガイド版生成（`exprSheetMaps`）の許可モデルを `Gemini API（Nanobanana3）`・`Antigravityで生成する`・`外部MCPサービス（Higgsfield等）` の 3 モデルへ拡張した（UI 日英・ブリッジポリシー・回帰テスト同期）。

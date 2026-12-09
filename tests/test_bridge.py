@@ -1700,6 +1700,76 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertEqual(fa_retex_model["plan_summary"]["retextureImageModel"], "Gemini API（Nanobanana3）")
         self.assertIn("Gemini API（Nanobanana3）", fa_retex_model["tripo_rule"])
 
+    def test_underwear_modeling_audit_gate_and_step4_2_cloth_fit_requirement(self):
+        ok_rep = Path(self._tmpdir.name) / "underwear_ok.json"
+        ok_rep.write_text(json.dumps({"status": "ok", "with_problems": 0, "finding_count": 0, "warnings": []}), encoding="utf-8")
+
+        # Default OFF: no underwear_fit_audit, Step 4-2 completes with eye-audit only
+        req_off = chara_bridge.create_request({
+            "step": 4,
+            "title": "4-2 下着OFF",
+            "plan": {"step4_sub": "4-2", "underwearModeling": False},
+        })
+        fa_off = chara_bridge.for_agent(req_off, with_plan=False)
+        self.assertNotIn("underwear_audit_policy", fa_off)
+        self.assertNotIn("underwear_fit_audit", [g["id"] for g in fa_off["active_audit_gates"]])
+        self.assertFalse(fa_off["plan_summary"]["underwearModeling"])
+        self.assertTrue(chara_bridge.t_complete({
+            "id": req_off["id"],
+            "summary": "4-2 eye only ok",
+            "audit_evidence": [{"tool": "eye-audit", "exit_code": 0, "report_path": str(ok_rep)}],
+        })["ok"])
+
+        # ON: Step 4-2 / 5 / 7 all fire underwear_fit_audit + underwear_audit_policy
+        for step_n, plan_d in (
+            (4, {"step4_sub": "4-2", "underwearModeling": True, "underwearWear": "bottom_only"}),
+            (5, {"underwearModeling": True, "underwearWear": "bottom_only"}),
+            (7, {"underwearModeling": True, "underwearWear": "both"}),
+        ):
+            r_on = chara_bridge.create_request({"step": step_n, "title": f"step-{step_n} underwear", "plan": plan_d})
+            fa_on = chara_bridge.for_agent(r_on, with_plan=False)
+            self.assertTrue(fa_on["plan_summary"]["underwearModeling"])
+            self.assertEqual(fa_on["plan_summary"]["underwearWear"], plan_d["underwearWear"])
+            self.assertIn("underwear_audit_policy", fa_on)
+            self.assertIn("underwear_fit_audit", [g["id"] for g in fa_on["active_audit_gates"]])
+            for kw in (
+                "Nanobanana3",
+                "TripoMCP",
+                "単体 3D アセット形式の下着三面図",
+                "lida_cloth_fit.py inspect",
+                "lida_penetration_check.py",
+                "裏面非表示",
+                "Hips / UpperLeg",
+            ):
+                self.assertIn(kw, fa_on["underwear_audit_policy"])
+                self.assertIn(kw, fa_on["quality_audit_gates"])
+            if plan_d["underwearWear"] == "both":
+                self.assertIn("上下両方", fa_on["underwear_audit_policy"])
+            else:
+                self.assertIn("下（ボトムス／ショーツ等）のみ", fa_on["underwear_audit_policy"])
+
+        # Step 4-2 with underwearModeling=True requires BOTH eye-audit AND lida_cloth_fit
+        req_42_on = chara_bridge.create_request({
+            "step": 4,
+            "title": "4-2 下着ON",
+            "plan": {"step4_sub": "4-2", "underwearModeling": True},
+        })
+        with self.assertRaises(ValueError) as ctx_miss:
+            chara_bridge.t_complete({
+                "id": req_42_on["id"],
+                "summary": "missing cloth_fit",
+                "audit_evidence": [{"tool": "eye-audit", "exit_code": 0, "report_path": str(ok_rep)}],
+            })
+        self.assertIn("lida_cloth_fit", str(ctx_miss.exception))
+        self.assertTrue(chara_bridge.t_complete({
+            "id": req_42_on["id"],
+            "summary": "eye + cloth_fit ok",
+            "audit_evidence": [
+                {"tool": "eye-audit", "exit_code": 0, "report_path": str(ok_rep)},
+                {"tool": "lida_cloth_fit.py inspect", "exit_code": 0, "report_path": str(ok_rep)},
+            ],
+        })["ok"])
+
     def test_lifecycle_run_wait_t_get_list_plan_summary_and_resume_retry_cleanup(self):
         import io
         from contextlib import redirect_stdout

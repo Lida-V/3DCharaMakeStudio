@@ -1772,6 +1772,14 @@ footer a:hover{text-decoration:underline}
               <input id="chkClothFit" type="checkbox">
               <span>指定箇所の服モデリング＆肌沿わせも行う</span>
             </label>
+            <label id="lblUnderwear" class="optPill">
+              <input id="chkUnderwear" type="checkbox">
+              <span>下着を3D生成して着せる・監査する（Nanobanana3三面図→Tripo 3D化）</span>
+            </label>
+            <select id="underwearWearSel" class="optPill" style="padding:4px 8px;font-size:12px" hidden>
+              <option value="bottom_only">下のみ着せる（既定）</option>
+              <option value="both">上下両方着せる</option>
+            </select>
             <label id="lblKanzashiHair" class="optPill">
               <input id="chkKanzashiHair" type="checkbox">
               <span>💇‍♀️ Kanzashi で髪の毛束分け・曲げ調整も行う</span>
@@ -2553,6 +2561,9 @@ const I18N_TXT = {
   "ふくらみ（写実寄り・角膜盛り）": "Bulging (realistic cornea)",
   "事前比較して選ぶ": "Compare before choosing",
   "指定箇所の服モデリング＆肌沿わせも行う": "Also model specified clothing and fit it to the skin",
+  "下着を3D生成して着せる・監査する（Nanobanana3三面図→Tripo 3D化）": "Generate, fit & audit underwear (Nanobanana3 3-view -> Tripo 3D)",
+  "下のみ着せる（既定）": "Bottom only (default)",
+  "上下両方着せる": "Top & bottom",
   "💇‍♀️ Kanzashi で髪の毛束分け・曲げ調整も行う": "💇‍♀️ Also split and bend hair strands with Kanzashi",
   "🔷 100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・標準ON）": "🔷 100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, ON by default)",
   "標準 ON：Tripo 三角メッシュの目・口・関節をクワッド＋同心円ループ化（不要時は OFF 可・悪化時は自動ロールバック）": "ON by default: converts Tripo triangles around eyes/mouth/joints into concentric quad loops (optional OFF; auto-rollback on degradation)",
@@ -3689,7 +3700,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.5.2";
+const APP_VERSION = "1.5.3";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4044,6 +4055,8 @@ function defaultState() {
     retexImageModel: "Gemini API（Nanobanana3）",
     clothFitModeling: false,
     clothFitNote: "",
+    underwearModeling: false,
+    underwearWear: "bottom_only",
     irisShape: "平ら（アニメ・VRM標準）",
     kanzashiHair: false,
     retopoBake: true,
@@ -4115,6 +4128,10 @@ function mergeState(parsed) {
   }
   next.clothFitModeling = !!parsed.clothFitModeling;
   if (typeof parsed.clothFitNote === "string") next.clothFitNote = parsed.clothFitNote;
+  next.underwearModeling = !!parsed.underwearModeling;
+  if (parsed.underwearWear === "bottom_only" || parsed.underwearWear === "both") {
+    next.underwearWear = parsed.underwearWear;
+  }
   const validIrisShapes = ["平ら（アニメ・VRM標準）", "くぼみ型（立体感・透明感重視）", "ふくらみ（写実寄り・角膜盛り）", "事前比較して選ぶ"];
   if (typeof parsed.irisShape === "string" && validIrisShapes.includes(parsed.irisShape)) {
     next.irisShape = parsed.irisShape;
@@ -4952,6 +4969,7 @@ const OPTIONAL_TOGGLES = [
   { key: "exprSheet3dMulti",    noteKey: null,                 chkId: "exprSheet3dMultiChk", lblId: "lblExprSheet3dMulti", inpId: null },
   { key: "exprSheetMaps",       noteKey: null,                 chkId: "exprSheetMapsChk",    lblId: "lblExprSheetMaps",    inpId: null },
   { key: "clothFitModeling",    noteKey: "clothFitNote",       chkId: "chkClothFit",        lblId: "lblClothFit",        inpId: "clothFitInput" },
+  { key: "underwearModeling",   noteKey: null,                 chkId: "chkUnderwear",       lblId: "lblUnderwear",       inpId: null, hintId: "underwearWearSel" },
   { key: "kanzashiHair",        noteKey: null,                 chkId: "chkKanzashiHair",    lblId: "lblKanzashiHair",    inpId: null },
   { key: "retopoBake",          noteKey: null,                 chkId: "chkRetopoBake",      lblId: "lblRetopoBake",      inpId: null, hintId: "retopoBakeHint" },
   { key: "step4RetexSplitParts",noteKey: "step4RetexNote",     chkId: "chkStep4RetexSplit", lblId: "lblStep4RetexSplit", inpId: "step4RetexNoteInput" },
@@ -5007,6 +5025,11 @@ function renderOptionToggles(stepId, subId) {
   }
   const retexModelSel = document.getElementById("retexImageModelSel");
   if (retexModelSel) retexModelSel.value = state.retexImageModel || "Gemini API（Nanobanana3）";
+  const underwearWearSel = document.getElementById("underwearWearSel");
+  if (underwearWearSel) {
+    underwearWearSel.value = state.underwearWear || "bottom_only";
+    underwearWearSel.hidden = !state.underwearModeling;
+  }
 }
 
 /** Warnings when the quality goal conflicts with platform/expression/loaded model (array). */
@@ -5395,6 +5418,7 @@ function buildRequestText() {
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `パーツ生成方針（part-generation.md）: 基本はハイクオリティ前提のため、全身（Tポーズ三面図）・髪ありの頭（頭皮補完で差し替え）・小物単体を基本とし、Tripo パーツ分解は任意設定 ON 時のみ実施、分けたい部位（衣装付きの体・髪なしの頭・飾りシート）や素体は必要時のみ追加する（別段の指示がない限り必要パーツを省略せず、上限・残高不足時のみ勝手に省かず確認・相談すること）` : "",
     (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止・原画ハイライト残存による二重ハイライト防止］・視線±20°対応の広い白目＆眼窩内壁色分け［目頭/目尻＝白目色、上下＝まぶた影色］・元の睫毛と近接する前髪はロック保護して触らず内側の板の目のみくり抜き、睫毛の分離・対称3Dリボン再構築は Step 8-1 へ集約）` : "",
     (isS4 && sub.id === "4-2") ? `指定箇所の服モデリング＆肌沿わせ（任意）: ${state.clothFitModeling ? ("行う" + (state.clothFitNote ? "（" + state.clothFitNote + "）" : "（part-generation.md エリース方式：肌切り出し／360°光線帯生成／lida_cloth_fit.py push-out & conform）")) : "不要"}` : "",
+    (((isS4 && sub.id === "4-2") || s.id === 5 || s.id === 7) && state.underwearModeling) ? `下着3D生成・着せ付け＆監査（任意ON / 着用範囲=${state.underwearWear === "both" ? "上下両方着せる" : "下のみ着せる（既定）"}）: Nanobanana3 で単体3Dアセット形式の下着三面図を生成→TripoMCP で3D化・素体密着（lida_cloth_fit.py inspect）・外衣装への突き抜け0（lida_penetration_check.py）・外衣装非表示＆着衣の2モード多視点・リグ後の股関節曲げ確認を実施` : "",
     (isS4 && sub.id === "4-2") ? `Kanzashi 髪の毛束分け・曲げ調整（任意）: ${state.kanzashiHair ? "行う（hair-workflow.md / リグ・4-3 再テクスチャ前に毛束境界分割・ワイヤー曲げによる干渉回避・LW_StrandUV 保護）" : "不要"}` : "",
     (isS4 && sub.id === "4-2" && state.retopoBake) ? `100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・標準ON）: 必要時のみ外部リポジトリ ${RETOPO_BAKE_REPO_URL} を読み込み（コード本体非同梱）、三角面の100%クワッド化・目/口/関節ループ生成・砂粒UV整理＆Cyclesベイクを実施。必ず原本非破壊＋Before/After 3段階監査ゲート（シルエット・影・UV・動作のいずれかが悪化したら即却下）を通すこと` : "",
     (isS4 && sub.id === "4-3") ? `腕・服・足・靴の分割再テクスチャ（任意）: ${state.step4RetexSplitParts ? ("分けて貼る" + (state.step4RetexNote ? "（" + state.step4RetexNote + "）" : "（標準の髪・顔（皮膚）・上半身・下半身に加え、腕・服・足・靴を個別グループで再テクスチャ／4-2 の4層立体眼球は保持）")) : "標準（髪・顔（皮膚）・上半身・下半身、必要時のみ個別対応／4-2 の4層立体眼球は保持）"}` : "",
@@ -6322,6 +6346,10 @@ function bindOptionToggleEvents() {
   if (retexModelSel) {
     retexModelSel.onchange = e => { state.retexImageModel = e.target.value; saveLocal(); };
   }
+  const underwearWearSel = document.getElementById("underwearWearSel");
+  if (underwearWearSel) {
+    underwearWearSel.onchange = e => { state.underwearWear = e.target.value; saveLocal(); };
+  }
 }
 
 function bindViewerNavEvents() {
@@ -6455,6 +6483,8 @@ function bindRequestEvents() {
           retextureImageModel: isRetexStep ? retexModel : "",
           clothFitModeling: !!state.clothFitModeling,
           clothFitNote: state.clothFitNote || "",
+          underwearModeling: !!state.underwearModeling,
+          underwearWear: state.underwearWear || "bottom_only",
           kanzashiHair: !!state.kanzashiHair,
           retopoBake: !!state.retopoBake,
           ...(state.retopoBake ? { retopoBakeRepoUrl: RETOPO_BAKE_REPO_URL } : {}),

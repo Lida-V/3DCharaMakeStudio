@@ -200,6 +200,30 @@ RETOPO_BAKE_POLICY = (
     "ローカル未検出時のみ、必要に応じて https://github.com/Lida-V/lida-retopo-bake-Skills を読み込んで手順を参照すること。"
 )
 
+def _build_underwear_audit_policy(plan=None):
+    wear = str((plan or {}).get("underwearWear") or "bottom_only").strip() if isinstance(plan, dict) else "bottom_only"
+    if wear == "both":
+        wear_rule = "着用範囲（underwearWear=both）：上下両方を 3D 化・素体へフィッティングして着せ付けること。"
+    else:
+        wear_rule = (
+            "着用範囲（underwearWear=bottom_only・既定）：三面図が上下セットで生成されてもトップスは外衣装で隠れるため、"
+            "下（ボトムス／ショーツ等）のみを 3D 化・着せ付けすること。"
+        )
+    return (
+        "【下着 3D 生成・着せ付け＆監査ゲート（任意ON時のみ実行）】"
+        "生成＆着せ付け（Step 4-2）：キャラの配色・デザインテイストに合わせた単体 3D アセット形式の下着三面図"
+        "（FRONT / 3/4 or SIDE / BACK・人体なし・無地明るい背景・カラー＆テクスチャ付き）を "
+        "Nanobanana3（Gemini API / Antigravity / 外部MCP 等）で生成し、TripoMCP で 3D モデル化して素体へフィッティング（lida_cloth_fit.py）すること。"
+        + wear_rule
+        + "①素体（腰・臀部・鼠径部・太もも）への食い込み0・過剰浮き0を lida_cloth_fit.py inspect で機械検査すること。"
+        "②外衣装（スカート・ボトムス等）への下着突き抜け0を lida_penetration_check.py で確認すること。"
+        "③外衣装非表示（素体＋下着のみ）と着衣の2モード多視点（前後・左右・斜め・下からの覗き込み、裏面非表示条件）で法線裏返り0・ウエスト/脚ぐり縁の浮き・股空洞0を確認すること。"
+        "④リグ後（Step 5 / 7）は素体と整合する Hips / UpperLeg ウェイトで股関節曲げ（前上げ・開脚・しゃがみ）時の突き抜け・裂け0を確認すること。"
+    )
+
+
+UNDERWEAR_AUDIT_POLICY = _build_underwear_audit_policy()
+
 INSTRUCTIONS = (
     "Connects to 3D Chara Make Studio (guided 3D character production app based on 3DCharaMakeSkills-Lida). "
     "Receive requests with wait_for_request (or get_request), read get_workflow_guide, the detected SKILL.md, "
@@ -231,6 +255,13 @@ def _select_active_audit_gates(step, plan=None):
             "title": item["title"],
             "rule": item["rule"],
         })
+    if isinstance(plan, dict) and plan.get("underwearModeling") is True:
+        if (step == 4 and (not sub or sub == "4-2")) or step in (5, 7):
+            active.append({
+                "id": "underwear_fit_audit",
+                "title": "下着 3D 生成・フィット・外衣装貫通・股関節曲げ監査（Step 4-2 / 5 / 7）",
+                "rule": _build_underwear_audit_policy(plan),
+            })
     return active
 
 
@@ -310,6 +341,9 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
             if expr_img_model:
                 expr_pol += "表情シートの画像生成には指定モデル「%s」を使用すること。" % expr_img_model
             out["expression_sheet_policy"] = expr_pol
+    if isinstance(plan, dict) and plan.get("underwearModeling") is True:
+        if (step == 4 and (not step4_sub or step4_sub == "4-2")) or step in (5, 7):
+            out["underwear_audit_policy"] = _build_underwear_audit_policy(plan)
     if isinstance(plan, dict) and plan.get("retopoBake") is True:
         out["retopo_bake_policy"] = RETOPO_BAKE_POLICY
         if isinstance(retopo_bake_repo, dict):

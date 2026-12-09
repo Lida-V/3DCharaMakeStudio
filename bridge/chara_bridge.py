@@ -983,6 +983,8 @@ _PLAN_SUMMARY_KEYS = (
     "mouthRigMode",
     "retopoBake",
     "tripoPartSplit",
+    "underwearModeling",
+    "underwearWear",
     "retextureImageModel",
     "exprSheet3dMulti",
     "exprSheetMaps",
@@ -1451,7 +1453,10 @@ def _required_audit_tools_for_request(req, plan):
         if step4_sub == "4-1":
             return [("neck-audit", ("neck-audit", "neck_audit"))]
         if step4_sub == "4-2":
-            return [("eye-audit", ("eye-audit", "eye_audit"))]
+            req_tools = [("eye-audit", ("eye-audit", "eye_audit"))]
+            if isinstance(plan, dict) and plan.get("underwearModeling") is True:
+                req_tools.append(("lida_cloth_fit", ("lida_cloth_fit", "cloth_fit", "cloth-fit")))
+            return req_tools
         return []
     if step == 5:
         return [("rig-audit", ("rig-audit", "rig_audit"))]
