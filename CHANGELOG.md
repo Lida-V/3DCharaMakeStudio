@@ -10,6 +10,12 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.5.5] - 2026-12-09
+
+- Step 3 / Step 4-1 に「Smartmesh 投入用グレースケール 3D クレイ三面図（`#chkGrayscaleClayThreeview`・標準 ON・日英対応）」を追加し、`grayscale_clay_threeview_policy` と `plan_summary.grayscaleClayThreeview` を実装した（形はグレースケール 3D クレイ三面図、色・テクスチャはカラー三面図で分離）。
+- `PARTS_POLICY` にチョーカー等の首・肌密着細身アクセサリーは体／首へ付けた状態で生成してよい旨を追記し、同梱スキル 4 ファイル（`expression-sheets.md`・`part-generation.md` 日英）を `3DCharaMakeSkills-Lida v1.17.0` と同期した。
+- Added default-ON grayscale 3D clay three-view option (`#chkGrayscaleClayThreeview` / `grayscale_clay_threeview_policy`) for Smartmesh input across Steps 3 and 4-1, updated `PARTS_POLICY` to allow skin-hugging slim accessories (e.g. chokers) to stay attached during generation, and synced bundled skills with `3DCharaMakeSkills-Lida v1.17.0`.
+
 ## [1.5.4] - 2026-12-09
 
 - Step 4-2 の下着オプション ON 時に画像生成モデル／サービスを選択できる `#underwearImageModelSel`（`plan.underwearImageModel`）を追加し、Bridge の `underwear_fit_audit`・`plan_summary` へ反映した。

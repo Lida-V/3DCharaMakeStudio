@@ -43,7 +43,7 @@ PARTS_POLICY = (
     "基本は 3DCharaMakeSkills-Lida（v1.14.0+）でハイクオリティを目指す前提。"
     "基本フロー（part-generation.md）：①全身（完成姿・Tポーズ正面＋三面図）をマルチビュー 3D 生成し、"
     "②髪ありの頭（短い首まで・肩/衣装なし）を別に 3D 生成（任意オプション時のみパーツ分解、既定は頭/顔＋必要時のみ髪なし頭や Blender 分離）して頭皮補完し頭を差し替え（head-neck-join.md）、"
-    "③小物は 1 点ずつ単体画像から生成。"
+    "③小物は 1 点ずつ単体画像から生成（ただしチョーカーなど首や肌へ強く密着する細身アクセサリーは、後付けによる浮き・食い込みを防ぐため体／首へ付けた状態で生成してよい）。"
     "任意設定（plan.tripoPartSplit が True のときのみ実行・既定 OFF）：不要な切断面・曲げ空洞を避けるため既定では Tripo パーツ分解を使わず、"
     "着せ替えや部位分けが必要な場合のみ任意 ON で実行し、分割境界は mesh-repair-completion.md の溶接/重ね代＋5関節曲げ空洞監査を必ず実施する。"
     "任意追加画像（必要時のみ）：『衣装付きの体（首から下）』『髪なしの頭』『素体』『飾りシート』は分けたい部位があるときのみ追加作成。"
@@ -347,6 +347,16 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
     if isinstance(plan, dict) and plan.get("underwearModeling") is True:
         if (step == 4 and (not step4_sub or step4_sub == "4-2")) or step in (5, 7):
             out["underwear_audit_policy"] = _build_underwear_audit_policy(plan)
+    if isinstance(plan, dict) and plan.get("grayscaleClayThreeview") is True and (
+        step == 3 or (step == 4 and str(plan.get("step4Sub") or plan.get("step4_sub") or "") == "4-1")
+    ):
+        out["grayscale_clay_threeview_policy"] = (
+            "【グレースケール3Dクレイ三面図（Smartmesh投入用・形と色の分離）】"
+            "最初のカラー三面図（デザイン・配色の正本）とは別に、同位置・同縮尺で滑らかなグレースケール3Dクレイ調の三面図"
+            "（Smooth Clay Render / Grayscale・無地明るい背景・模様や焼き込み影・2Dハイライトなし）を別途生成し、"
+            "Smartmesh P2.0 などの3Dメッシュ生成へはグレースケール3D三面図を投入すること。"
+            "後のテクスチャ貼り直し（Step 4-3 等）では元のカラー三面図を参照として使用すること。"
+        )
     if isinstance(plan, dict) and plan.get("retopoBake") is True:
         out["retopo_bake_policy"] = RETOPO_BAKE_POLICY
         if isinstance(retopo_bake_repo, dict):

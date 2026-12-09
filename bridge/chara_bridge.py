@@ -983,6 +983,7 @@ _PLAN_SUMMARY_KEYS = (
     "mouthRigMode",
     "retopoBake",
     "tripoPartSplit",
+    "grayscaleClayThreeview",
     "underwearModeling",
     "underwearWear",
     "underwearImageModel",

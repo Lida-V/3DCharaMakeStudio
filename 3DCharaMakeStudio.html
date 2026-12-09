@@ -1718,6 +1718,10 @@ footer a:hover{text-decoration:underline}
         <div id="tripoPartSplitOptBar" class="outputBox optOptionBox" hidden>
           <div class="outTitle"><span>🧩 Tripo パーツ分け（パーツ分解）オプション（任意・必要なときだけON）</span></div>
           <div class="outputPills">
+            <label id="lblGrayscaleClayThreeview" class="optPill" title="カラー三面図とは別にグレースケール3Dクレイ三面図を生成し、Smartmesh P2.0 3D生成へ投入します（色・模様の凹凸誤認を防止。不要時はOFF可）">
+              <input id="chkGrayscaleClayThreeview" type="checkbox">
+              <span>🗿 Smartmesh投入用にグレースケール3Dクレイ三面図も別途生成して使う（標準ON）</span>
+            </label>
             <label id="lblTripoPartSplit" class="optPill">
               <input id="chkTripoPartSplit" type="checkbox">
               <span>🧩 Tripo のパーツ分け機能（パーツ分解）を使う</span>
@@ -2556,6 +2560,7 @@ const I18N_TXT = {
   "🤖 Step 1〜3 で作成したデザインシート・三面図・頭部/小物画像は自動で登録されます（追加したい画像だけドロップしてください）": "🤖 Design sheets, turnarounds and head/accessory images made in Steps 1-3 are registered automatically (drop only the images you want to add)",
   "🖼️ 原画・参考画像をドロップ（またはクリック）": "🖼️ Drop the original art or reference images (or click)",
   "🧩 Tripo パーツ分け（パーツ分解）オプション（任意・必要なときだけON）": "🧩 Tripo part splitting option (optional, turn on only when needed)",
+  "🗿 Smartmesh投入用にグレースケール3Dクレイ三面図も別途生成して使う（標準ON）": "🗿 Also generate a grayscale 3D clay three-view for Smartmesh input (default ON)",
   "🧩 Tripo のパーツ分け機能（パーツ分解）を使う": "🧩 Use Tripo's part splitting",
   "🎭 表情シート強化オプション（任意・既定OFF）": "🎭 Expression sheet enhancement options (optional, OFF by default)",
   "🎨 表情シート用画像生成モデル": "🎨 Expression sheet image model",
@@ -3711,7 +3716,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.5.4";
+const APP_VERSION = "1.5.5";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4060,6 +4065,7 @@ function defaultState() {
     step8Sub: "8-1",
     tripoPartSplit: false,
     tripoPartSplitNote: "",
+    grayscaleClayThreeview: true,
     exprSheet3dMulti: false,
     exprSheetMaps: false,
     exprSheetModel: "Gemini API（Nanobanana3）",
@@ -4130,6 +4136,7 @@ function mergeState(parsed) {
   next.step8Sub = (parsed.step8Sub === "8-1" || parsed.step8Sub === "8-2") ? parsed.step8Sub : "8-1";
   next.tripoPartSplit = !!parsed.tripoPartSplit;
   if (typeof parsed.tripoPartSplitNote === "string") next.tripoPartSplitNote = parsed.tripoPartSplitNote;
+  next.grayscaleClayThreeview = typeof parsed.grayscaleClayThreeview === "boolean" ? parsed.grayscaleClayThreeview : base.grayscaleClayThreeview;
   next.exprSheet3dMulti = !!parsed.exprSheet3dMulti;
   next.exprSheetMaps = !!parsed.exprSheetMaps;
   if (typeof parsed.exprSheetModel === "string" && parsed.exprSheetModel) {
@@ -5003,6 +5010,7 @@ const OPTIONAL_BARS = [
   { id: "step8OptBar",          show: (sId) => sId === 8 }
 ];
 const OPTIONAL_TOGGLES = [
+  { key: "grayscaleClayThreeview", noteKey: null,              chkId: "chkGrayscaleClayThreeview", lblId: "lblGrayscaleClayThreeview", inpId: null },
   { key: "tripoPartSplit",      noteKey: "tripoPartSplitNote", chkId: "chkTripoPartSplit",   lblId: "lblTripoPartSplit",   inpId: "tripoPartSplitNoteInput", onToggle: () => renderCreditEstimate() },
   { key: "exprSheet3dMulti",    noteKey: null,                 chkId: "exprSheet3dMultiChk", lblId: "lblExprSheet3dMulti", inpId: null },
   { key: "exprSheetMaps",       noteKey: null,                 chkId: "exprSheetMapsChk",    lblId: "lblExprSheetMaps",    inpId: null },
@@ -5460,6 +5468,7 @@ function buildRequestText() {
     (isS8 && EXPR_MAPS_ALLOWED_MODELS.includes(state.exprSheetModel || "Gemini API（Nanobanana3）") && state.exprSheetMaps) ? `表情シート立体ガイド（任意ON・Gemini API（Nanobanana3）/ Antigravity / 外部MCPサービス専用・高コスト）: 立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用のみ・Blender の Normal Map / Displace への数値マップ直接適用禁止）` : "",
     isS8 ? `表情シート用画像生成モデル: ${state.exprSheetModel || "Gemini API（Nanobanana3）"}` : "",
     ((isS4 && sub.id === "4-3") || s.id === 9) ? `再テクスチャ用 2D 参照画像の生成モデル: ${state.retexImageModel || "Gemini API（Nanobanana3）"}` : "",
+    (s.id === 3 || (isS4 && sub.id === "4-1")) ? `グレースケール3Dクレイ三面図（Smartmesh投入用・標準ON）: ${state.grayscaleClayThreeview ? "使う（カラー三面図［色・デザイン正本］とは別に、同位置・同縮尺で滑らかなグレースケール3Dクレイ三面図を別途生成し、Smartmesh P2.0 3Dメッシュ生成へはグレースケール3D画像を投入。後のテクスチャ貼り直しはカラー三面図を参照）" : "使わない（カラー三面図をそのまま Smartmesh へ投入）"}` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `Tripo パーツ分け機能（任意）: ${state.tripoPartSplit ? ("使う" + (state.tripoPartSplitNote ? "（" + state.tripoPartSplitNote + "）" : "（Tripo パーツ分解で部位分けし、分割境界は mesh-repair-completion.md に従いリグ前溶接・重ね代＋リグ後5関節曲げ空洞監査を実施）")) : "使わない（既定：不要な切断面・曲げ空洞を避けるため Tripo パーツ分解は行わず、全身・髪あり頭差し替え・小物単体＋必要時のみ個別編集生成で進める）"}` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `パーツ生成方針（part-generation.md）: 基本はハイクオリティ前提のため、全身（Tポーズ三面図）・髪ありの頭（頭皮補完で差し替え）・小物単体を基本とし、Tripo パーツ分解は任意設定 ON 時のみ実施、分けたい部位（衣装付きの体・髪なしの頭・飾りシート）や素体は必要時のみ追加する（別段の指示がない限り必要パーツを省略せず、上限・残高不足時のみ勝手に省かず確認・相談すること）` : "",
     (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止・原画ハイライト残存による二重ハイライト防止］・視線±20°対応の広い白目＆眼窩内壁色分け［目頭/目尻＝白目色、上下＝まぶた影色］・元の睫毛と近接する前髪はロック保護して触らず内側の板の目のみくり抜き、睫毛の分離・対称3Dリボン再構築は Step 8-1 へ集約）` : "",
@@ -6531,6 +6540,7 @@ function bindRequestEvents() {
           step8_base_cleared: isStep8BaseCleared(),
           tripoPartSplit: !!state.tripoPartSplit,
           tripoPartSplitNote: state.tripoPartSplitNote || "",
+          grayscaleClayThreeview: !!state.grayscaleClayThreeview,
           exprSheet3dMulti: isS8 && !!state.exprSheet3dMulti,
           exprSheetMaps: allowExprMaps,
           exprSheetImageModel: isS8 ? exprModel : "",
