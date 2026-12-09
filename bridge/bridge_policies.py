@@ -262,7 +262,9 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
     else:
         out["tripo_rule"] = (
             "画像生成は基本 Tripo InfHeartOS（Midjourney / GPT-Image 2.5 / NanoBanana Pro 等）またはユーザー指定手段"
-            "（design_config.model が Codex（画像生成）の場合は Codex 側の画像生成機能を使用して直接生成すること）。"
+            "（design_config.model が Codex（画像生成）の場合は Codex 側の画像生成機能、"
+            "Gemini API（Nanobanana3）の場合は Gemini API（Nanobanana3）、"
+            "Antigravityで生成する の場合は Antigravity の画像生成機能（image-generator 等）を使用して直接生成すること）。"
             "3D 生成・オートリグ・再テクスチャは基本 TripoMCP（ユーザー指定があれば InfHeartOS も使用可）。"
             "新規 3D モデル生成は必ず Smartmesh P2.0 かつ Tポーズ（T-pose）。"
             "既存モデルの修正・再テクスチャのみなら新規生成不要。"
@@ -280,6 +282,18 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
         out["quality_audit_gates"] = "【必須品質監査ゲート（当該工程）】" + "".join(g["rule"] for g in active_gates)
     if step == 8:
         out["facial_staged_policy"] = FACIAL_STAGED_POLICY
+    if isinstance(plan, dict) and (plan.get("exprSheet3dMulti") is True or plan.get("exprSheetMaps") is True):
+        expr_pol = (
+            "【表情シート 2Dアニメ風3Dベース＋多角度ポリシー（任意ON）】"
+            "表情シートは 2D イラストではなく、採用キャラ基準の 2D アニメ風 3D キャラクターベースで"
+            "多角度（正面・斜め45°・真横90°）で生成すること。"
+        )
+        if plan.get("exprSheetMaps") is True:
+            expr_pol += (
+                "あわせて頬・まぶた等の立体凹凸確認用としてノーマル／デプスガイド版も生成すること"
+                "（※AI 生成マップは幾何数値ではないため、Blender の Normal Map / Displace へ直接適用・ベイクせず造形時の視覚参照のみに用いること）。"
+            )
+        out["expression_sheet_policy"] = expr_pol
     if isinstance(plan, dict) and plan.get("retopoBake") is True:
         out["retopo_bake_policy"] = RETOPO_BAKE_POLICY
         if isinstance(retopo_bake_repo, dict):

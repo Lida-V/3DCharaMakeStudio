@@ -678,6 +678,10 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         self.assertIn("Smartmesh P2.0", detail["tripo_rule"])
         self.assertIn("T-pose", detail["tripo_rule"])
         self.assertIn("Codex（画像生成）", detail["tripo_rule"])
+        self.assertIn("Gemini API（Nanobanana3）", detail["tripo_rule"])
+        self.assertIn("Antigravityで生成する", detail["tripo_rule"])
+        self.assertIn("image-generator", detail["tripo_rule"])
+        self.assertNotIn("expression_sheet_policy", detail)
         self.assertIn("infheart_cli", detail)
         self.assertIn("TripoMCP", chara_bridge.INSTRUCTIONS)
         self.assertIn("Smartmesh P2.0", chara_bridge.INSTRUCTIONS)
@@ -1611,6 +1615,46 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         saved_ev = chara_bridge.load_req(req_ev["id"])
         self.assertEqual(saved_ev["audit_evidence"][0]["tool"], "eye-audit")
         self.assertEqual(saved_ev["read_refs"], ["eye-modeling.md"])
+
+    def test_expression_sheet_policy_and_new_image_models(self):
+        # Default OFF -> no expression_sheet_policy
+        req_off = chara_bridge.create_request({
+            "step": 3,
+            "title": "三面図・表情シート",
+            "plan": {"exprSheet3dMulti": False, "exprSheetMaps": False},
+        })
+        fa_off = chara_bridge.for_agent(req_off, with_plan=False)
+        self.assertNotIn("expression_sheet_policy", fa_off)
+        self.assertIn("Gemini API（Nanobanana3）", fa_off["tripo_rule"])
+        self.assertIn("Antigravityで生成する", fa_off["tripo_rule"])
+        self.assertIn("image-generator", fa_off["tripo_rule"])
+        self.assertFalse(fa_off["plan_summary"]["exprSheet3dMulti"])
+        self.assertFalse(fa_off["plan_summary"]["exprSheetMaps"])
+
+        # exprSheet3dMulti ON only
+        req_multi = chara_bridge.create_request({
+            "step": 3,
+            "title": "表情シート3D多角度",
+            "plan": {"exprSheet3dMulti": True, "exprSheetMaps": False},
+        })
+        fa_multi = chara_bridge.for_agent(req_multi, with_plan=False)
+        self.assertIn("expression_sheet_policy", fa_multi)
+        self.assertIn("2D アニメ風 3D キャラクターベース", fa_multi["expression_sheet_policy"])
+        self.assertIn("斜め45°", fa_multi["expression_sheet_policy"])
+        self.assertNotIn("ノーマル／デプスガイド版", fa_multi["expression_sheet_policy"])
+        self.assertTrue(fa_multi["plan_summary"]["exprSheet3dMulti"])
+        self.assertFalse(fa_multi["plan_summary"]["exprSheetMaps"])
+
+        # exprSheetMaps ON -> includes normal/depth guide visual-reference-only warning
+        req_maps = chara_bridge.create_request({
+            "step": 3,
+            "title": "表情シート3D多角度＋マップ",
+            "plan": {"exprSheet3dMulti": True, "exprSheetMaps": True},
+        })
+        fa_maps = chara_bridge.for_agent(req_maps, with_plan=False)
+        self.assertIn("ノーマル／デプスガイド版", fa_maps["expression_sheet_policy"])
+        self.assertIn("視覚参照のみ", fa_maps["expression_sheet_policy"])
+        self.assertTrue(fa_maps["plan_summary"]["exprSheetMaps"])
 
     def test_lifecycle_run_wait_t_get_list_plan_summary_and_resume_retry_cleanup(self):
         import io

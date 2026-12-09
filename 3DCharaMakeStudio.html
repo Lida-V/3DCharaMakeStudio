@@ -1673,6 +1673,8 @@ footer a:hover{text-decoration:underline}
               <option value="GPT-Image 2.5（Tripo InfHeartOS）">GPT-Image 2.5（Tripo InfHeartOS）</option>
               <option value="NanoBanana Pro（Tripo InfHeartOS）">NanoBanana Pro（Tripo InfHeartOS）</option>
               <option value="GPT-Image 2.6（APIキー）">GPT-Image 2.6（APIキー）</option>
+              <option value="Gemini API（Nanobanana3）">Gemini API（Nanobanana3）</option>
+              <option value="Antigravityで生成する">Antigravityで生成する</option>
               <option value="外部MCPサービス（Higgsfield等）">外部MCPサービス（Higgsfield等）</option>
             </select>
           </label>
@@ -1722,6 +1724,20 @@ footer a:hover{text-decoration:underline}
             </label>
           </div>
           <input id="tripoPartSplitNoteInput" class="optOptionInput" type="text" placeholder="例：全身の衣装と肌・頭の髪と顔を Tripo パーツ分解で分ける（既定OFF：不要な切断面・曲げ空洞を避けるため必要時のみON）" hidden>
+        </div>
+
+        <div id="step3ExprOptBar" class="outputBox optOptionBox" hidden>
+          <div class="outTitle"><span>🎭 表情シート強化オプション（任意・既定OFF）</span></div>
+          <div class="outputPills">
+            <label id="lblExprSheet3dMulti" class="optPill">
+              <input id="exprSheet3dMultiChk" type="checkbox">
+              <span>表情シートを 2Dアニメ風3Dベース＋多角度（正面・斜め45°・真横90°）で生成する</span>
+            </label>
+            <label id="lblExprSheetMaps" class="optPill">
+              <input id="exprSheetMapsChk" type="checkbox">
+              <span>（任意・高コスト）立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用・数値マップ直接適用禁止）</span>
+            </label>
+          </div>
         </div>
 
         <div id="step4OptBar" class="outputBox optOptionBox" hidden>
@@ -1874,6 +1890,8 @@ footer a:hover{text-decoration:underline}
                 <option value="NanoBanana Pro（Tripo InfHeartOS）">NanoBanana Pro（Tripo InfHeartOS）</option>
                 <option value="GPT-Image 2.5（Tripo InfHeartOS）">GPT-Image 2.5（Tripo InfHeartOS）</option>
                 <option value="Midjourney（Tripo InfHeartOS）">Midjourney（Tripo InfHeartOS）</option>
+                <option value="Gemini API（Nanobanana3）">Gemini API（Nanobanana3）</option>
+                <option value="Antigravityで生成する">Antigravityで生成する</option>
                 <option value="外部MCPサービス（Higgsfield等）">外部MCPサービス（Higgsfield等）</option>
               </select>
             </label>
@@ -2475,6 +2493,8 @@ const I18N_TXT = {
   "連携メモ/モデル指定（例: キャラ立ち絵・アニメ調）": "Notes / model choice (e.g. standing art, anime style)",
   "Codex（画像生成）": "Codex (image generation)",
   "GPT-Image 2.6（APIキー）": "GPT-Image 2.6 (API key)",
+  "Gemini API（Nanobanana3）": "Gemini API (Nanobanana3)",
+  "Antigravityで生成する": "Generate with Antigravity",
   "外部MCPサービス（Higgsfield等）": "External MCP service (Higgsfield, etc.)",
   "🖼️ 参照素材": "🖼️ References",
   "01_design 等のデザインシート・三面図から未登録の参照画像を自動登録": "Register reference images not yet listed from the design sheets and turnarounds in 01_design and similar folders",
@@ -2484,6 +2504,9 @@ const I18N_TXT = {
   "🖼️ 原画・参考画像をドロップ（またはクリック）": "🖼️ Drop the original art or reference images (or click)",
   "🧩 Tripo パーツ分け（パーツ分解）オプション（任意・必要なときだけON）": "🧩 Tripo part splitting option (optional, turn on only when needed)",
   "🧩 Tripo のパーツ分け機能（パーツ分解）を使う": "🧩 Use Tripo's part splitting",
+  "🎭 表情シート強化オプション（任意・既定OFF）": "🎭 Expression sheet enhancement options (optional, OFF by default)",
+  "表情シートを 2Dアニメ風3Dベース＋多角度（正面・斜め45°・真横90°）で生成する": "Generate expression sheets as 2D anime-style 3D base + multi-angle (front, 45° diagonal, 90° side)",
+  "（任意・高コスト）立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用・数値マップ直接適用禁止）": "(Optional / higher cost) Also generate normal/depth guide views for 3D shape check (visual reference only; never apply directly as numeric maps)",
   "例：全身の衣装と肌・頭の髪と顔を Tripo パーツ分解で分ける（既定OFF：不要な切断面・曲げ空洞を避けるため必要時のみON）": "e.g. Split the outfit and skin of the body and the hair and face of the head with Tripo part splitting (off by default to avoid needless cut faces and bend hollows; turn on only when needed)",
   "👗 4-2 モデリング追加オプション（任意・必要なときだけON）": "👗 4-2 extra modeling options (optional, turn on only when needed)",
   "👁️ 虹彩の形": "👁️ Iris shape",
@@ -3628,7 +3651,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.4.9";
+const APP_VERSION = "1.5.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -3977,6 +4000,8 @@ function defaultState() {
     step8Sub: "8-1",
     tripoPartSplit: false,
     tripoPartSplitNote: "",
+    exprSheet3dMulti: false,
+    exprSheetMaps: false,
     clothFitModeling: false,
     clothFitNote: "",
     irisShape: "平ら（アニメ・VRM標準）",
@@ -4040,6 +4065,8 @@ function mergeState(parsed) {
   next.step8Sub = (parsed.step8Sub === "8-1" || parsed.step8Sub === "8-2") ? parsed.step8Sub : "8-1";
   next.tripoPartSplit = !!parsed.tripoPartSplit;
   if (typeof parsed.tripoPartSplitNote === "string") next.tripoPartSplitNote = parsed.tripoPartSplitNote;
+  next.exprSheet3dMulti = !!parsed.exprSheet3dMulti;
+  next.exprSheetMaps = !!parsed.exprSheetMaps;
   next.clothFitModeling = !!parsed.clothFitModeling;
   if (typeof parsed.clothFitNote === "string") next.clothFitNote = parsed.clothFitNote;
   const validIrisShapes = ["平ら（アニメ・VRM標準）", "くぼみ型（立体感・透明感重視）", "ふくらみ（写実寄り・角膜盛り）", "事前比較して選ぶ"];
@@ -4866,13 +4893,16 @@ function updateTripoUI() {
 const RETOPO_BAKE_REPO_URL = "https://github.com/Lida-V/lida-retopo-bake-Skills";
 const OPTIONAL_BARS = [
   { id: "tripoPartSplitOptBar", show: (sId, subId) => sId === 3 || (sId === 4 && subId === "4-1") },
+  { id: "step3ExprOptBar",      show: (sId) => sId === 3 },
   { id: "step4OptBar",          show: (sId, subId) => sId === 4 && subId === "4-2" },
   { id: "step4RetexOptBar",     show: (sId, subId) => sId === 4 && subId === "4-3" },
   { id: "nailOptBar",           show: (sId) => sId === 6 },
   { id: "step8OptBar",          show: (sId) => sId === 8 }
 ];
 const OPTIONAL_TOGGLES = [
-  { key: "tripoPartSplit",      noteKey: "tripoPartSplitNote", chkId: "chkTripoPartSplit",  lblId: "lblTripoPartSplit",  inpId: "tripoPartSplitNoteInput", onToggle: () => renderCreditEstimate() },
+  { key: "tripoPartSplit",      noteKey: "tripoPartSplitNote", chkId: "chkTripoPartSplit",   lblId: "lblTripoPartSplit",   inpId: "tripoPartSplitNoteInput", onToggle: () => renderCreditEstimate() },
+  { key: "exprSheet3dMulti",    noteKey: null,                 chkId: "exprSheet3dMultiChk", lblId: "lblExprSheet3dMulti", inpId: null },
+  { key: "exprSheetMaps",       noteKey: null,                 chkId: "exprSheetMapsChk",    lblId: "lblExprSheetMaps",    inpId: null },
   { key: "clothFitModeling",    noteKey: "clothFitNote",       chkId: "chkClothFit",        lblId: "lblClothFit",        inpId: "clothFitInput" },
   { key: "kanzashiHair",        noteKey: null,                 chkId: "chkKanzashiHair",    lblId: "lblKanzashiHair",    inpId: null },
   { key: "retopoBake",          noteKey: null,                 chkId: "chkRetopoBake",      lblId: "lblRetopoBake",      inpId: null, hintId: "retopoBakeHint" },
@@ -5290,6 +5320,8 @@ function buildRequestText() {
     (s.id === 3 || s.id === 4 || s.id === 5 || s.id === 9) ? `3D生成バックエンド: ${state.backend3d || "TripoMCP（既定）"}` : "",
     (s.id === 1 || s.id === 3) ? `画像生成方針: 特別な指定がない限り、画像生成は基本 Tripo InfHeartOS（選択モデル）、3D生成・オートリグ・再テクスチャは基本 TripoMCP を使用` : "",
     (state.tripo.mode === "retexture" && state.backend3d !== "Tripo InfHeartOS") ? `再テクスチャ実行方針: パーツ分離や 4-1/4-2 形状修正で元の三面図と輪郭・構成が変わった組は lida_retexture_kit.py export のガイドをもとに Tripo InfHeartOS（または指定画像生成手段）で組ごとの前後 2D 参照画像を作り直し → lida_retexture_kit.py fit-refs で外枠合わせ → TripoMCP（tripo_import_model / tripo_texture_model）で 3D 貼り直しを実施（形が変わっていない組のみ元原画のまま可）。4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して保持` : "",
+    (s.id === 3 && state.exprSheet3dMulti) ? `表情シート強化（任意ON）: 2Dアニメ風3Dキャラクターベース＋多角度（正面・斜め45°・真横90°）で生成する` : "",
+    (s.id === 3 && state.exprSheetMaps) ? `表情シート立体ガイド（任意ON・高コスト）: 立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用のみ・Blender の Normal Map / Displace への数値マップ直接適用禁止）` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `Tripo パーツ分け機能（任意）: ${state.tripoPartSplit ? ("使う" + (state.tripoPartSplitNote ? "（" + state.tripoPartSplitNote + "）" : "（Tripo パーツ分解で部位分けし、分割境界は mesh-repair-completion.md に従いリグ前溶接・重ね代＋リグ後5関節曲げ空洞監査を実施）")) : "使わない（既定：不要な切断面・曲げ空洞を避けるため Tripo パーツ分解は行わず、全身・髪あり頭差し替え・小物単体＋必要時のみ個別編集生成で進める）"}` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `パーツ生成方針（part-generation.md）: 基本はハイクオリティ前提のため、全身（Tポーズ三面図）・髪ありの頭（頭皮補完で差し替え）・小物単体を基本とし、Tripo パーツ分解は任意設定 ON 時のみ実施、分けたい部位（衣装付きの体・髪なしの頭・飾りシート）や素体は必要時のみ追加する（別段の指示がない限り必要パーツを省略せず、上限・残高不足時のみ勝手に省かず確認・相談すること）` : "",
     (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止・原画ハイライト残存による二重ハイライト防止］・視線±20°対応の広い白目＆眼窩内壁色分け［目頭/目尻＝白目色、上下＝まぶた影色］・元の睫毛と近接する前髪はロック保護して触らず内側の板の目のみくり抜き、睫毛の分離・対称3Dリボン再構築は Step 8-1 へ集約）` : "",
@@ -6324,6 +6356,8 @@ function bindRequestEvents() {
           step8_base_cleared: isStep8BaseCleared(),
           tripoPartSplit: !!state.tripoPartSplit,
           tripoPartSplitNote: state.tripoPartSplitNote || "",
+          exprSheet3dMulti: !!state.exprSheet3dMulti,
+          exprSheetMaps: !!state.exprSheetMaps,
           clothFitModeling: !!state.clothFitModeling,
           clothFitNote: state.clothFitNote || "",
           kanzashiHair: !!state.kanzashiHair,

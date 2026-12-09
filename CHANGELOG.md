@@ -10,6 +10,12 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.5.0] - 2026-12-09
+
+- Step 1・Step 3 の画像生成モデル選択肢およびブリッジ `tripo_rule` に `Gemini API（Nanobanana3）` と `Antigravityで生成する` を追加した（JP/EN 対応）。
+- Step 3 に表情シート強化チェックポイント 2 段階（既定 OFF：①2D アニメ風 3D ベース＋多角度［正面・斜め 45°・真横 90°］、②任意の立体確認用ノーマル／デプス視覚ガイド版※数値マップ直接適用禁止）を追加し、ON 時のみ `expression_sheet_policy` を注入・`plan_summary` へ反映するようにした。
+- Added `Gemini API (Nanobanana3)` and `Generate with Antigravity` image generation options (UI ja/en & `tripo_rule`), and added optional Step 3 expression-sheet checkpoints (default OFF: 2D anime-style 3D base multi-angle + optional visual-reference-only normal/depth guide, emitting `expression_sheet_policy` only when enabled).
+
 ## [1.4.9] - 2026-12-09
 
 - `complete_request` に「検査漏れ物理ブロック」を追加し、監査レポート JSON 内の非空 `warnings` 配列（トップレベル・`mechanical.warnings`）を `ValueError` で拒否するとともに、必須監査ステップ（Step 4-1 `neck-audit` / Step 4-2 `eye-audit` / Step 5 `rig-audit` / Step 6 `lida_hand_rig` / Step 8-1 `shape_key_sweep`＋`eye-audit` / Step 8-2 `shape_key_sweep`）で `audit_evidence` の省略や必須ツール欠落を物理的に拒否するようにした。
