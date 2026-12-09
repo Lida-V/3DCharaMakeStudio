@@ -10,6 +10,12 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.5.6] - 2026-12-10
+
+- 3Dビューア（AngelToon）へ 2D イラスト調ハードセル表現プリセット **`✨ イラスト調(CelInk)`**（`celink`・帯状セルスペキュラ＋フレネル溝インク＋デフォルト輪郭 `outlinePx: 2.0 / outlineDark: 0.78`）を追加し、Step 9 のツール一覧へ `lida_cel_toon.py` を登録した。
+- 新規 3D 生成ルール（`bridge_policies.py` / `3DCharaMakeStudio.html`）へ Smartmesh P2.0（`quad=true`）の部位別 `face_limit` 標準目安（頭部［髪あり］`20,000〜25,000`・全身［体＋衣装］`20,000〜25,000`・小物/下着単体 `3,000〜8,000` クワッド、省略時 `5,000` 回避）を追記し、同梱スキル（`lida_cel_toon.py` および日英参照文書）を `3DCharaMakeSkills-Lida` と同期した。
+- Added the `celink` (`✨ イラスト調(CelInk)`) hard-cel illustration preset with stepped specular and Fresnel crease ink to the WebGL2 3D viewer, registered `lida_cel_toon.py` in Step 9, documented Smartmesh P2.0 per-part `face_limit` targets (`20,000–25,000` head/body, `3,000–8,000` standalone props/underwear), and synced bundled skills with `3DCharaMakeSkills-Lida`.
+
 ## [1.5.5] - 2026-12-09
 
 - Step 3 / Step 4-1 に「Smartmesh 投入用グレースケール 3D クレイ三面図（`#chkGrayscaleClayThreeview`・標準 ON・日英対応）」を追加し、`grayscale_clay_threeview_policy` と `plan_summary.grayscaleClayThreeview` を実装した（形はグレースケール 3D クレイ三面図、色・テクスチャはカラー三面図で分離）。

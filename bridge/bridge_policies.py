@@ -308,6 +308,8 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
             "Antigravityで生成する の場合は Antigravity の画像生成機能（image-generator 等）を使用して直接生成すること）。"
             "3D 生成・オートリグ・再テクスチャは基本 TripoMCP（ユーザー指定があれば InfHeartOS も使用可）。"
             "新規 3D モデル生成は必ず Smartmesh P2.0 かつ Tポーズ（T-pose）。"
+            "Smartmesh P2.0（quad=true）では face_limit を省略すると既定 5,000 クワッドで粗くなるため、"
+            "頭部（髪あり）20,000〜25,000 クワッド・全身（体＋衣装）20,000〜25,000 クワッド・小物/下着単体 3,000〜8,000 クワッドを目安に明示指定すること。"
             "既存モデルの修正・再テクスチャのみなら新規生成不要。"
             "確認待ち後に作業を再開したら最初に report_progress(id=..., waiting_user=false) で working へ戻すこと。"
         )

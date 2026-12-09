@@ -2153,6 +2153,7 @@ footer a:hover{text-decoration:underline}
               <button type="button" class="vpBtn on" data-atpreset="cloth">標準(Cloth)</button>
               <button type="button" class="vpBtn" data-atpreset="skin">肌(Skin)</button>
               <button type="button" class="vpBtn" data-atpreset="hair">髪(Hair)</button>
+              <button type="button" class="vpBtn" data-atpreset="celink" title="2Dイラスト調ハードセル（暖色2段影・帯状ハイライト・濃い色付きインク線）">✨ イラスト調(CelInk)</button>
               <button type="button" id="atResetBtn" class="vpBtn" title="標準(Cloth)の初期値へ戻す">↺ リセット</button>
             </div>
             <div class="vpSliderGrid">
@@ -3560,7 +3561,7 @@ const STEPS = [
     placeholder: "例：変更の入った腕・服や靴だけ必要に応じて部分再貼り替えし、原画の色味や金属・宝石の光沢・口内の暗さを仕上げてください。",
     rule: "<b>必要部位の再貼り替え＆最終材質（<code>tripo-retexture.md</code> / <code>texture-touchup.md</code>）:</b> Step 4（リグ前）で髪・顔・目・上半身・下半身のベース再テクスチャを終えている場合は、メッシュやUVが変化した部位・さらに細部を詰めたい部位のみ<b>必要に応じて再貼り替え</b>ます（解像度確保や滲み防止が必要なら<b>腕・服・足（脚）・靴を分けて個別に貼る</b>ことも可）。髪の再テクスチャUV転写後は形を置き換えずにUVと画像のみ転写し、旧UV層を残さず依存を確認した上で<b>単一UV層へ統一</b>します。<b>Kanzashi</b> で毛束ごとの UV を作った髪を Tripo へ送るときは <b>Smart UV を使わず</b>、元の UV を保ったまま塗ります。<br><b>パック済みテクスチャ先祖返り防止＆極小UV三角形監査:</b> Blender パック済み画像の差し替え時は旧バッファ残存による先祖返りを防ぐため、必ず<b>新規保存→再読込→再パック後の実画素照合</b>を行い、極小UV三角形の滲み・白フリンジ0を確認します。",
     refs: ["tripo-retexture.md", "texture-touchup.md", "accessory-materials.md", "hair-workflow.md", "cross-engine-look.md", "shader-setup.md", "model-tools.md", "generation-feedback.md", "recent-production-lessons.md"],
-    tools: ["lida_retexture_kit.py", "lida_model_audit.py"],
+    tools: ["lida_cel_toon.py", "lida_retexture_kit.py", "lida_model_audit.py"],
     defaultMode: "retexture",
     defaultPart: "衣装・上着・スカート",
     checks: [
@@ -3716,7 +3717,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.5.5";
+const APP_VERSION = "1.5.6";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4178,7 +4179,7 @@ function mergeState(parsed) {
       return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def;
     };
     next.angelToon = {
-      preset: (at.preset === "cloth" || at.preset === "skin" || at.preset === "hair") ? at.preset : "cloth",
+      preset: (at.preset === "cloth" || at.preset === "skin" || at.preset === "hair" || at.preset === "celink") ? at.preset : "cloth",
       outlinePx: clampN(at.outlinePx, 0, 4, 1.4),
       outlineDark: clampN(at.outlineDark, 0, 1, 0.62),
       shift1: clampN(at.shift1, -0.5, 0.6, 0.05),
@@ -5411,7 +5412,7 @@ function buildRequestText() {
 
   const newGen = isNewGenMode(state.tripo.mode);
   const tripoRule = newGen
-    ? `新規3D生成パイプライン条件: モード=${state.tripo.mode}, Smartmesh P2.0=${state.tripo.smartmesh ? "ON（必須）" : "OFF"}, Tポーズ=${state.tripo.tpose ? "ON（必須）" : "OFF"}, 標準順序=Smartmesh P2.0（Tポーズ）→スマートUV（tripo_uv_unwrap）→2Kテクスチャ${state.tripo.mode === "threeview_to_3d" ? "（三面図生成→個別ビュー分割→3D投入まで一括自動実行）" : ""}`
+    ? `新規3D生成パイプライン条件: モード=${state.tripo.mode}, Smartmesh P2.0=${state.tripo.smartmesh ? "ON（必須）" : "OFF"}, Tポーズ=${state.tripo.tpose ? "ON（必須）" : "OFF"}, 標準順序=Smartmesh P2.0（Tポーズ・quad=true）→スマートUV（tripo_uv_unwrap）→2Kテクスチャ, face_limit目安=頭部(髪あり)20,000〜25,000 / 全身(体+衣装)20,000〜25,000 / 小物・下着単体3,000〜8,000クワッド（省略時5,000回避）${state.tripo.mode === "threeview_to_3d" ? "（三面図生成→個別ビュー分割→3D投入まで一括自動実行）" : ""}`
     : (state.tripo.mode === "image_gen"
       ? `実行モード: image_gen（Tripo InfHeartOS で画像・三面図・表情シートのみ作成。新規3D生成ではないため Smartmesh P2.0 / Tポーズ不要）`
       : `実行モード: ${state.tripo.mode}（新規3D生成なしのため Smartmesh P2.0 / Tポーズ指定不要）`);
@@ -7142,6 +7143,8 @@ function createViewer3D() {
   uniform float uAtShift1, uAtSoft1, uAtShift2, uAtSoft2, uAtShadeDepth;
   uniform float uAtTermStr, uAtTermWidth, uAtRimStr, uAtRimWidth, uAtRimBias;
   uniform float uAtBaseLift, uAtBaseSat, uAtKnee;
+  uniform vec3 uAtSpecCol;
+  uniform float uAtSpecStr, uAtSpecThresh, uAtCreaseStr;
   out vec4 oCol;
   float atSmoothstep(float lo, float hi, float x) {
     float d = hi - lo;
@@ -7197,9 +7200,19 @@ function createViewer3D() {
                  * (1.0 - atSmoothstep(uAtShift1, uAtShift1 + uAtTermWidth, NL));
       c = mix(c, c * uAtTermCol, clamp(band * uAtTermStr, 0.0, 1.0));
       float fres = 1.0 - max(dot(N, V), 0.0);
+      if (uAtSpecStr > 0.0) {
+        vec3 H = safeNorm(L + V);
+        float sp = atSmoothstep(uAtSpecThresh - 0.025, uAtSpecThresh + 0.025, max(dot(N, H), 0.0));
+        c += uAtSpecCol * (sp * t1 * uAtSpecStr);
+      }
       float rRim = atSmoothstep((1.0 - uAtRimWidth) - 0.15, (1.0 - uAtRimWidth) + 0.15, fres);
       float rBias = mix(1.0, t1, clamp(uAtRimBias, 0.0, 1.0));
       c += uAtRimCol * clamp(rRim * rBias * uAtRimStr, 0.0, 1.0);
+      if (uAtCreaseStr > 0.0) {
+        float inkEdge = atSmoothstep(0.82, 0.93, fres);
+        vec3 inkCol = baseLin * vec3(0.20, 0.09, 0.08);
+        c = mix(c, inkCol, clamp(inkEdge * uAtCreaseStr, 0.0, 0.85));
+      }
       float hm = max(max(c.r, c.g), c.b);
       float hover = max(hm - uAtKnee, 0.0);
       float hrng = max(1.0 - uAtKnee, 0.001);
@@ -7367,7 +7380,11 @@ function createViewer3D() {
     atLitTint: gl.getUniformLocation(mainProg, "uAtLitTint"),
     atBaseLift: gl.getUniformLocation(mainProg, "uAtBaseLift"),
     atBaseSat: gl.getUniformLocation(mainProg, "uAtBaseSat"),
-    atKnee: gl.getUniformLocation(mainProg, "uAtKnee")
+    atKnee: gl.getUniformLocation(mainProg, "uAtKnee"),
+    atSpecCol: gl.getUniformLocation(mainProg, "uAtSpecCol"),
+    atSpecStr: gl.getUniformLocation(mainProg, "uAtSpecStr"),
+    atSpecThresh: gl.getUniformLocation(mainProg, "uAtSpecThresh"),
+    atCreaseStr: gl.getUniformLocation(mainProg, "uAtCreaseStr")
   };
   const uO = {
     proj: gl.getUniformLocation(outlineProg, "uProj"),
@@ -7413,7 +7430,18 @@ function createViewer3D() {
       tint1: [0.82, 0.82, 0.91], tint2: [0.83, 0.83, 0.90], litTint: [1.04, 1.04, 1.04],
       rimCol: [0.90, 0.93, 1.0], rimStr: 0.12, rimWidth: 0.26, rimBias: 0.4,
       termCol: [1.0, 1.0, 1.0], termStr: 0.0, termWidth: 0.14,
-      baseLift: 0.0, baseSat: 1.0, knee: 0.80
+      baseLift: 0.0, baseSat: 1.0, knee: 0.80,
+      specCol: [1.0, 0.96, 0.85], specStr: 0.0, specThresh: 0.88, creaseStr: 0.0
+    },
+    celink: {
+      label: "✨ イラスト調(CelInk)",
+      shift1: 0.08, soft1: 0.03, shift2: -0.34, soft2: 0.04,
+      tint1: [0.86, 0.64, 0.56], tint2: [0.70, 0.46, 0.42], litTint: [1.03, 1.01, 0.97],
+      rimCol: [1.0, 0.93, 0.76], rimStr: 0.28, rimWidth: 0.24, rimBias: 0.75,
+      termCol: [0.98, 0.72, 0.58], termStr: 0.22, termWidth: 0.06,
+      baseLift: 0.02, baseSat: 1.08, knee: 0.90,
+      specCol: [1.0, 0.94, 0.78], specStr: 0.44, specThresh: 0.86, creaseStr: 0.35,
+      defaultOutlinePx: 2.0, defaultOutlineDark: 0.78
     }
   };
 
@@ -9357,6 +9385,10 @@ function createViewer3D() {
         gl.uniform1f(uM.atBaseLift, atP.baseLift);
         gl.uniform1f(uM.atBaseSat, atP.baseSat);
         gl.uniform1f(uM.atKnee, atP.knee);
+        gl.uniform3fv(uM.atSpecCol, atP.specCol || [1.0, 0.96, 0.85]);
+        gl.uniform1f(uM.atSpecStr, Number(atP.specStr || 0.0));
+        gl.uniform1f(uM.atSpecThresh, Number(atP.specThresh || 0.88));
+        gl.uniform1f(uM.atCreaseStr, Number(atP.creaseStr || 0.0));
       }
 
       if (wireOverlay) {
@@ -9580,6 +9612,8 @@ function createViewer3D() {
       state.angelToon.preset = pName;
       state.angelToon.shift1 = p.shift1;
       state.angelToon.soft1 = p.soft1;
+      if (p.defaultOutlinePx != null) state.angelToon.outlinePx = p.defaultOutlinePx;
+      if (p.defaultOutlineDark != null) state.angelToon.outlineDark = p.defaultOutlineDark;
       syncAngelUI();
       saveLocal();
     };
@@ -9598,7 +9632,8 @@ function createViewer3D() {
     atCopyBtn.onclick = () => {
       const cfg = state.angelToon || { preset: "cloth", outlinePx: 1.4, outlineDark: 0.62, shift1: 0.05, soft1: 0.32, shadeDepth: 1.0, lightYaw: 35 };
       const pLabel = (ANGEL_PRESETS[cfg.preset] && ANGEL_PRESETS[cfg.preset].label) || cfg.preset;
-      const noteLine = `・AngelToon目安（${pLabel}）: 輪郭線=${Number(cfg.outlinePx).toFixed(1)}px / 濃さ=${Math.round(Number(cfg.outlineDark) * 100)}%, 影位置=${Number(cfg.shift1).toFixed(2)} / ぼかし=${Number(cfg.soft1).toFixed(2)} / 濃さ=${Math.round(Number(cfg.shadeDepth) * 100)}%, 光向き=${Math.round(Number(cfg.lightYaw))}°`;
+      const celNote = cfg.preset === "celink" ? "（Blender Step 9 は同梱 lida_cel_toon.py でハードセル＋色付きインク輪郭線を非破壊適用）" : "";
+      const noteLine = `・AngelToon目安（${pLabel}）: 輪郭線=${Number(cfg.outlinePx).toFixed(1)}px / 濃さ=${Math.round(Number(cfg.outlineDark) * 100)}%, 影位置=${Number(cfg.shift1).toFixed(2)} / ぼかし=${Number(cfg.soft1).toFixed(2)} / 濃さ=${Math.round(Number(cfg.shadeDepth) * 100)}%, 光向き=${Math.round(Number(cfg.lightYaw))}°${celNote}`;
       const cur = (state.prompts[9] || "").trim();
       const filtered = cur ? cur.split("\n").filter(ln => !ln.startsWith("・AngelToon目安")).join("\n").trim() : "";
       state.prompts[9] = filtered ? `${filtered}\n${noteLine}` : noteLine;
