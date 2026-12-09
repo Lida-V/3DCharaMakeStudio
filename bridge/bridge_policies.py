@@ -202,6 +202,8 @@ RETOPO_BAKE_POLICY = (
 
 def _build_underwear_audit_policy(plan=None):
     wear = str((plan or {}).get("underwearWear") or "bottom_only").strip() if isinstance(plan, dict) else "bottom_only"
+    img_model = str((plan or {}).get("underwearImageModel") or "").strip() if isinstance(plan, dict) else ""
+    img_desc = ("指定画像生成モデル（%s）" % img_model) if img_model else "Nanobanana3（Gemini API / Antigravity / 外部MCP 等）"
     if wear == "both":
         wear_rule = "着用範囲（underwearWear=both）：上下両方を 3D 化・素体へフィッティングして着せ付けること。"
     else:
@@ -213,7 +215,8 @@ def _build_underwear_audit_policy(plan=None):
         "【下着 3D 生成・着せ付け＆監査ゲート（任意ON時のみ実行）】"
         "生成＆着せ付け（Step 4-2）：キャラの配色・デザインテイストに合わせた単体 3D アセット形式の下着三面図"
         "（FRONT / 3/4 or SIDE / BACK・人体なし・無地明るい背景・カラー＆テクスチャ付き）を "
-        "Nanobanana3（Gemini API / Antigravity / 外部MCP 等）で生成し、TripoMCP で 3D モデル化して素体へフィッティング（lida_cloth_fit.py）すること。"
+        + img_desc
+        + "で生成し、TripoMCP で 3D モデル化して素体へフィッティング（lida_cloth_fit.py）すること。"
         + wear_rule
         + "①素体（腰・臀部・鼠径部・太もも）への食い込み0・過剰浮き0を lida_cloth_fit.py inspect で機械検査すること。"
         "②外衣装（スカート・ボトムス等）への下着突き抜け0を lida_penetration_check.py で確認すること。"

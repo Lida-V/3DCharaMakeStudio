@@ -10,6 +10,12 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.5.4] - 2026-12-09
+
+- Step 4-2 の下着オプション ON 時に画像生成モデル／サービスを選択できる `#underwearImageModelSel`（`plan.underwearImageModel`）を追加し、Bridge の `underwear_fit_audit`・`plan_summary` へ反映した。
+- Step 4-2（下着）・Step 4-3（再テクスチャ）・Step 8（表情シート）・Step 9 で外部 MCP サービス（`#extMcpWrap`）や API キー設定欄（`#gpt26KeyWrap`）を表示し、`design_config` へ正しく送信するよう修正した。
+- Added `#underwearImageModelSel` (`plan.underwearImageModel`) for Step 4-2 underwear generation and enabled external MCP service / API key input fields (`#extMcpWrap` / `#gpt26KeyWrap`) and full `design_config` propagation across Steps 4-2, 4-3, 8, and 9.
+
 ## [1.5.3] - 2026-12-09
 
 - 任意の下着 3D 生成・着せ付け＆監査オプション（`#chkUnderwear`・既定 OFF、着用範囲 `#underwearWearSel`：`bottom_only` 既定／`both` 切替・JP/EN 対応）を追加した。

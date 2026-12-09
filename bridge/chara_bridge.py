@@ -985,6 +985,7 @@ _PLAN_SUMMARY_KEYS = (
     "tripoPartSplit",
     "underwearModeling",
     "underwearWear",
+    "underwearImageModel",
     "retextureImageModel",
     "exprSheet3dMulti",
     "exprSheetMaps",

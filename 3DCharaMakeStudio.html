@@ -1665,7 +1665,7 @@ footer a:hover{text-decoration:underline}
         <div id="qualityBox" class="qualityBox" data-noi18n></div>
 
         <div id="designModelRow" class="designBar" hidden>
-          <label>生成モデル
+          <label id="designModelLabel">生成モデル
             <select id="designModelSel">
               <option value="Midjourney（Tripo InfHeartOS）">Midjourney（Tripo InfHeartOS）</option>
               <option value="Codex（画像生成）">Codex（画像生成）</option>
@@ -1779,6 +1779,17 @@ footer a:hover{text-decoration:underline}
             <select id="underwearWearSel" class="optPill" style="padding:4px 8px;font-size:12px" hidden>
               <option value="bottom_only">下のみ着せる（既定）</option>
               <option value="both">上下両方着せる</option>
+            </select>
+            <select id="underwearImageModelSel" class="optPill" style="padding:4px 8px;font-size:12px" title="下着3D三面図の画像生成モデル／サービス" hidden>
+              <option value="Gemini API（Nanobanana3）">Gemini API（Nanobanana3）</option>
+              <option value="Antigravityで生成する">Antigravityで生成する</option>
+              <option value="外部MCPサービス（Higgsfield等）">外部MCPサービス（Higgsfield等）</option>
+              <option value="GPT-Image 2.6（APIキー）">GPT-Image 2.6（APIキー）</option>
+              <option value="Codex（画像生成）">Codex（画像生成）</option>
+              <option value="GPT-Image 2.6（Tripo InfHeartOS）">GPT-Image 2.6（Tripo InfHeartOS）</option>
+              <option value="NanoBanana Pro（Tripo InfHeartOS）">NanoBanana Pro（Tripo InfHeartOS）</option>
+              <option value="GPT-Image 2.5（Tripo InfHeartOS）">GPT-Image 2.5（Tripo InfHeartOS）</option>
+              <option value="Midjourney（Tripo InfHeartOS）">Midjourney（Tripo InfHeartOS）</option>
             </select>
             <label id="lblKanzashiHair" class="optPill">
               <input id="chkKanzashiHair" type="checkbox">
@@ -3700,7 +3711,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.5.3";
+const APP_VERSION = "1.5.4";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4057,6 +4068,7 @@ function defaultState() {
     clothFitNote: "",
     underwearModeling: false,
     underwearWear: "bottom_only",
+    underwearImageModel: "Gemini API（Nanobanana3）",
     irisShape: "平ら（アニメ・VRM標準）",
     kanzashiHair: false,
     retopoBake: true,
@@ -4131,6 +4143,9 @@ function mergeState(parsed) {
   next.underwearModeling = !!parsed.underwearModeling;
   if (parsed.underwearWear === "bottom_only" || parsed.underwearWear === "both") {
     next.underwearWear = parsed.underwearWear;
+  }
+  if (typeof parsed.underwearImageModel === "string" && parsed.underwearImageModel) {
+    next.underwearImageModel = LEGACY_DESIGN_MODEL[parsed.underwearImageModel] || parsed.underwearImageModel;
   }
   const validIrisShapes = ["平ら（アニメ・VRM標準）", "くぼみ型（立体感・透明感重視）", "ふくらみ（写実寄り・角膜盛り）", "事前比較して選ぶ"];
   if (typeof parsed.irisShape === "string" && validIrisShapes.includes(parsed.irisShape)) {
@@ -4650,22 +4665,40 @@ function renderOutputBox() {
   });
 }
 
-function getActiveDesignConfig(stepId) {
-  const model = stepId === 3
-    ? (state.step3Model || "GPT-Image 2.6（APIキー）")
-    : (state.designModel || "Midjourney（Tripo InfHeartOS）");
-  const isMj = model === "Midjourney（Tripo InfHeartOS）";
-  const isGpt26 = model === "GPT-Image 2.6（APIキー）";
-  const isExtMcp = model === "外部MCPサービス（Higgsfield等）";
+function buildDesignConfigForModel(model) {
+  const m = model || "Midjourney（Tripo InfHeartOS）";
+  const isMj = m === "Midjourney（Tripo InfHeartOS）";
+  const isGpt26 = m === "GPT-Image 2.6（APIキー）";
+  const isExtMcp = m === "外部MCPサービス（Higgsfield等）";
   const sec = secretsStatus.openai_gpt_image_26 || {};
   return {
-    model,
+    model: m,
     params: isMj ? (state.designParams || "").trim() : "",
     mcp_service: isExtMcp ? (state.mcpService || "").trim() : "",
     mcp_note: isExtMcp ? (state.mcpNote || "").trim() : "",
     api_key_provider: isGpt26 ? "openai_gpt_image_26" : "",
     api_key_configured: isGpt26 ? !!sec.configured : false
   };
+}
+
+function getActiveStepImageModel(stepId) {
+  if (stepId === 1) return state.designModel || "Midjourney（Tripo InfHeartOS）";
+  if (stepId === 3) return state.step3Model || "GPT-Image 2.6（APIキー）";
+  if (stepId === 4 && state.step4Sub === "4-2" && state.underwearModeling) {
+    return state.underwearImageModel || "Gemini API（Nanobanana3）";
+  }
+  if ((stepId === 4 && state.step4Sub === "4-3") || stepId === 9) {
+    return state.retexImageModel || "Gemini API（Nanobanana3）";
+  }
+  if (stepId === 8) return state.exprSheetModel || "Gemini API（Nanobanana3）";
+  return "";
+}
+
+function getActiveDesignConfig(stepId) {
+  const model = getActiveStepImageModel(stepId) || (stepId === 3
+    ? (state.step3Model || "GPT-Image 2.6（APIキー）")
+    : (state.designModel || "Midjourney（Tripo InfHeartOS）"));
+  return buildDesignConfigForModel(model);
 }
 
 function renderGpt26Badge() {
@@ -4688,22 +4721,27 @@ function renderGpt26Badge() {
 
 function renderDesignBar() {
   const row = document.getElementById("designModelRow");
+  const lbl = document.getElementById("designModelLabel");
   const isStep1 = state.activeStep === 1;
   const isStep3 = state.activeStep === 3;
-  if (!isStep1 && !isStep3) {
+  const activeModel = getActiveStepImageModel(state.activeStep);
+  const needsAux = activeModel === "Midjourney（Tripo InfHeartOS）"
+    || activeModel === "GPT-Image 2.6（APIキー）"
+    || activeModel === "外部MCPサービス（Higgsfield等）";
+  if (!isStep1 && !isStep3 && !needsAux) {
     row.hidden = true;
     return;
   }
   row.hidden = false;
-  const activeModel = isStep1
-    ? (state.designModel || "Midjourney（Tripo InfHeartOS）")
-    : (state.step3Model || "GPT-Image 2.6（APIキー）");
-  const sel = document.getElementById("designModelSel");
-  sel.value = activeModel;
-  sel.disabled = false;
-  if (isStep3) {
-    const s3Sel = document.getElementById("step3ModelSel");
-    if (s3Sel) s3Sel.value = activeModel;
+  if (lbl) lbl.hidden = !isStep1 && !isStep3;
+  if (isStep1 || isStep3) {
+    const sel = document.getElementById("designModelSel");
+    sel.value = activeModel;
+    sel.disabled = false;
+    if (isStep3) {
+      const s3Sel = document.getElementById("step3ModelSel");
+      if (s3Sel) s3Sel.value = activeModel;
+    }
   }
 
   document.getElementById("designParamsWrap").hidden = activeModel !== "Midjourney（Tripo InfHeartOS）";
@@ -4969,7 +5007,7 @@ const OPTIONAL_TOGGLES = [
   { key: "exprSheet3dMulti",    noteKey: null,                 chkId: "exprSheet3dMultiChk", lblId: "lblExprSheet3dMulti", inpId: null },
   { key: "exprSheetMaps",       noteKey: null,                 chkId: "exprSheetMapsChk",    lblId: "lblExprSheetMaps",    inpId: null },
   { key: "clothFitModeling",    noteKey: "clothFitNote",       chkId: "chkClothFit",        lblId: "lblClothFit",        inpId: "clothFitInput" },
-  { key: "underwearModeling",   noteKey: null,                 chkId: "chkUnderwear",       lblId: "lblUnderwear",       inpId: null, hintId: "underwearWearSel" },
+  { key: "underwearModeling",   noteKey: null,                 chkId: "chkUnderwear",       lblId: "lblUnderwear",       inpId: null, hintId: "underwearWearSel", onToggle: () => { renderOptionToggles(state.activeStep, state.activeStep === 4 ? state.step4Sub : null); renderDesignBar(); } },
   { key: "kanzashiHair",        noteKey: null,                 chkId: "chkKanzashiHair",    lblId: "lblKanzashiHair",    inpId: null },
   { key: "retopoBake",          noteKey: null,                 chkId: "chkRetopoBake",      lblId: "lblRetopoBake",      inpId: null, hintId: "retopoBakeHint" },
   { key: "step4RetexSplitParts",noteKey: "step4RetexNote",     chkId: "chkStep4RetexSplit", lblId: "lblStep4RetexSplit", inpId: "step4RetexNoteInput" },
@@ -5029,6 +5067,11 @@ function renderOptionToggles(stepId, subId) {
   if (underwearWearSel) {
     underwearWearSel.value = state.underwearWear || "bottom_only";
     underwearWearSel.hidden = !state.underwearModeling;
+  }
+  const underwearModelSel = document.getElementById("underwearImageModelSel");
+  if (underwearModelSel) {
+    underwearModelSel.value = state.underwearImageModel || "Gemini API（Nanobanana3）";
+    underwearModelSel.hidden = !state.underwearModeling;
   }
 }
 
@@ -5366,12 +5409,15 @@ function buildRequestText() {
       : `実行モード: ${state.tripo.mode}（新規3D生成なしのため Smartmesh P2.0 / Tポーズ指定不要）`);
 
   const designLines = [];
-  if (s.id === 1 || s.id === 3) {
-    const cfg = getActiveDesignConfig(s.id);
-    if (cfg.model === "GPT-Image 2.6（APIキー）") {
-      designLines.push(`画像生成モデル: GPT-Image 2.6（${cfg.api_key_configured ? "ローカル保存済みAPIキー使用" : "APIキー未設定"}）`);
-    } else {
-      designLines.push(`画像生成モデル: ${cfg.model}`);
+  const activeImgModel = getActiveStepImageModel(s.id);
+  if (activeImgModel) {
+    const cfg = buildDesignConfigForModel(activeImgModel);
+    if (s.id === 1 || s.id === 3) {
+      if (cfg.model === "GPT-Image 2.6（APIキー）") {
+        designLines.push(`画像生成モデル: GPT-Image 2.6（${cfg.api_key_configured ? "ローカル保存済みAPIキー使用" : "APIキー未設定"}）`);
+      } else {
+        designLines.push(`画像生成モデル: ${cfg.model}`);
+      }
     }
     if (cfg.model === "Midjourney（Tripo InfHeartOS）" && cfg.params) {
       designLines.push(`Midjourney パラメータ（プロンプト末尾に含める）: ${cfg.params}`);
@@ -5418,7 +5464,7 @@ function buildRequestText() {
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `パーツ生成方針（part-generation.md）: 基本はハイクオリティ前提のため、全身（Tポーズ三面図）・髪ありの頭（頭皮補完で差し替え）・小物単体を基本とし、Tripo パーツ分解は任意設定 ON 時のみ実施、分けたい部位（衣装付きの体・髪なしの頭・飾りシート）や素体は必要時のみ追加する（別段の指示がない限り必要パーツを省略せず、上限・残高不足時のみ勝手に省かず確認・相談すること）` : "",
     (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止・原画ハイライト残存による二重ハイライト防止］・視線±20°対応の広い白目＆眼窩内壁色分け［目頭/目尻＝白目色、上下＝まぶた影色］・元の睫毛と近接する前髪はロック保護して触らず内側の板の目のみくり抜き、睫毛の分離・対称3Dリボン再構築は Step 8-1 へ集約）` : "",
     (isS4 && sub.id === "4-2") ? `指定箇所の服モデリング＆肌沿わせ（任意）: ${state.clothFitModeling ? ("行う" + (state.clothFitNote ? "（" + state.clothFitNote + "）" : "（part-generation.md エリース方式：肌切り出し／360°光線帯生成／lida_cloth_fit.py push-out & conform）")) : "不要"}` : "",
-    (((isS4 && sub.id === "4-2") || s.id === 5 || s.id === 7) && state.underwearModeling) ? `下着3D生成・着せ付け＆監査（任意ON / 着用範囲=${state.underwearWear === "both" ? "上下両方着せる" : "下のみ着せる（既定）"}）: Nanobanana3 で単体3Dアセット形式の下着三面図を生成→TripoMCP で3D化・素体密着（lida_cloth_fit.py inspect）・外衣装への突き抜け0（lida_penetration_check.py）・外衣装非表示＆着衣の2モード多視点・リグ後の股関節曲げ確認を実施` : "",
+    (((isS4 && sub.id === "4-2") || s.id === 5 || s.id === 7) && state.underwearModeling) ? `下着3D生成・着せ付け＆監査（任意ON / 着用範囲=${state.underwearWear === "both" ? "上下両方着せる" : "下のみ着せる（既定）"} / 画像生成モデル=${state.underwearImageModel || "Gemini API（Nanobanana3）"}）: 指定画像生成モデルで単体3Dアセット形式の下着三面図を生成→TripoMCP で3D化・素体密着（lida_cloth_fit.py inspect）・外衣装への突き抜け0（lida_penetration_check.py）・外衣装非表示＆着衣の2モード多視点・リグ後の股関節曲げ確認を実施` : "",
     (isS4 && sub.id === "4-2") ? `Kanzashi 髪の毛束分け・曲げ調整（任意）: ${state.kanzashiHair ? "行う（hair-workflow.md / リグ・4-3 再テクスチャ前に毛束境界分割・ワイヤー曲げによる干渉回避・LW_StrandUV 保護）" : "不要"}` : "",
     (isS4 && sub.id === "4-2" && state.retopoBake) ? `100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・標準ON）: 必要時のみ外部リポジトリ ${RETOPO_BAKE_REPO_URL} を読み込み（コード本体非同梱）、三角面の100%クワッド化・目/口/関節ループ生成・砂粒UV整理＆Cyclesベイクを実施。必ず原本非破壊＋Before/After 3段階監査ゲート（シルエット・影・UV・動作のいずれかが悪化したら即却下）を通すこと` : "",
     (isS4 && sub.id === "4-3") ? `腕・服・足・靴の分割再テクスチャ（任意）: ${state.step4RetexSplitParts ? ("分けて貼る" + (state.step4RetexNote ? "（" + state.step4RetexNote + "）" : "（標準の髪・顔（皮膚）・上半身・下半身に加え、腕・服・足・靴を個別グループで再テクスチャ／4-2 の4層立体眼球は保持）")) : "標準（髪・顔（皮膚）・上半身・下半身、必要時のみ個別対応／4-2 の4層立体眼球は保持）"}` : "",
@@ -6340,15 +6386,20 @@ function bindOptionToggleEvents() {
       }
       saveLocal();
       renderOptionToggles(state.activeStep, state.activeStep === 4 ? state.step4Sub : (state.activeStep === 8 ? state.step8Sub : null));
+      renderDesignBar();
     };
   }
   const retexModelSel = document.getElementById("retexImageModelSel");
   if (retexModelSel) {
-    retexModelSel.onchange = e => { state.retexImageModel = e.target.value; saveLocal(); };
+    retexModelSel.onchange = e => { state.retexImageModel = e.target.value; saveLocal(); renderDesignBar(); };
   }
   const underwearWearSel = document.getElementById("underwearWearSel");
   if (underwearWearSel) {
     underwearWearSel.onchange = e => { state.underwearWear = e.target.value; saveLocal(); };
+  }
+  const underwearModelSel = document.getElementById("underwearImageModelSel");
+  if (underwearModelSel) {
+    underwearModelSel.onchange = e => { state.underwearImageModel = e.target.value; saveLocal(); renderDesignBar(); };
   }
 }
 
@@ -6434,12 +6485,15 @@ function bindRequestEvents() {
       const isRetexStep = (isS4 && sub.id === "4-3") || s.id === 9;
       const retexModel = state.retexImageModel || "Gemini API（Nanobanana3）";
       const exprModel = state.exprSheetModel || "Gemini API（Nanobanana3）";
+      const underwearModel = state.underwearImageModel || "Gemini API（Nanobanana3）";
       const allowExprMaps = isS8 && EXPR_MAPS_ALLOWED_MODELS.includes(exprModel) && !!state.exprSheetMaps;
       let dcfg = (s.id === 1 || s.id === 3) ? getActiveDesignConfig(s.id) : null;
       if (isRetexStep) {
-        dcfg = { model: retexModel };
-      } else if (isS8 && (state.exprSheet3dMulti || allowExprMaps)) {
-        dcfg = { model: exprModel };
+        dcfg = buildDesignConfigForModel(retexModel);
+      } else if (isS4 && sub.id === "4-2" && state.underwearModeling) {
+        dcfg = buildDesignConfigForModel(underwearModel);
+      } else if (isS8 && (state.exprSheet3dMulti || allowExprMaps || exprModel)) {
+        dcfg = buildDesignConfigForModel(exprModel);
       }
       await api("/api/request", {
         lang: LANG,
@@ -6485,6 +6539,7 @@ function bindRequestEvents() {
           clothFitNote: state.clothFitNote || "",
           underwearModeling: !!state.underwearModeling,
           underwearWear: state.underwearWear || "bottom_only",
+          underwearImageModel: (isS4 && sub.id === "4-2" && state.underwearModeling) ? underwearModel : "",
           kanzashiHair: !!state.kanzashiHair,
           retopoBake: !!state.retopoBake,
           ...(state.retopoBake ? { retopoBakeRepoUrl: RETOPO_BAKE_REPO_URL } : {}),
