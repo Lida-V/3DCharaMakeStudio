@@ -242,18 +242,25 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
     step = int(req.get("step") or 1)
     rtype = str(req.get("type") or "")
     step4_sub = str(plan.get("step4_sub") or "").strip() if isinstance(plan, dict) else ""
-    is_retexture = (rtype == "retexture") or (step == 4 and step4_sub == "4-3")
+    is_retexture = (rtype == "retexture") or (step == 4 and step4_sub == "4-3") or (step == 9)
+    retex_img_model = str(plan.get("retextureImageModel") or "").strip()[:120] if isinstance(plan, dict) else ""
     backend = str((req.get("tripo") or {}).get("backend") or "TripoMCP（既定）")
     needs_infheart = (step in (1, 3)) or is_retexture or (backend == "Tripo InfHeartOS")
     if needs_infheart:
         out["infheart_cli"] = "python bridge/chara_bridge.py infheart <tool> [JSON | @file]"
 
     if is_retexture and backend != "Tripo InfHeartOS":
+        retex_model_note = (
+            ("（今回の 2D 前後参照画像生成には指定モデル「%s」を使用すること）" % retex_img_model)
+            if retex_img_model
+            else ""
+        )
         out["tripo_rule"] = (
             "パーツ分離（髪と顔の分離等）や 4-1/4-2 のモデリング修正で元の三面図と輪郭・構成が変わった組は、"
             "lida_retexture_kit.py export で出したガイド（guide_*_bg.png＋current_*.png＋デザインシート）をもとに "
-            "Tripo InfHeartOS（または指定の画像生成手段）で組ごとの前後参照画像（2D 原画）を作り直し → "
-            "lida_retexture_kit.py fit-refs で外枠合わせ → TripoMCP（tripo_import_model / tripo_texture_model）で 3D 貼り直しを行うこと"
+            "Tripo InfHeartOS（または指定の画像生成手段）で組ごとの前後参照画像（2D 原画）を作り直し"
+            + retex_model_note
+            + " → lida_retexture_kit.py fit-refs で外枠合わせ → TripoMCP（tripo_import_model / tripo_texture_model）で 3D 貼り直しを行うこと"
             "（元の三面図と形・構成が変わっていない組のみ原画をそのまま TripoMCP へ渡してよい）。"
             "4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して保持すること。"
             "既存モデルの貼り直しのため新規 3D 生成（Smartmesh P2.0 / Tポーズ）は不要。"
@@ -282,18 +289,25 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
         out["quality_audit_gates"] = "【必須品質監査ゲート（当該工程）】" + "".join(g["rule"] for g in active_gates)
     if step == 8:
         out["facial_staged_policy"] = FACIAL_STAGED_POLICY
-    if isinstance(plan, dict) and (plan.get("exprSheet3dMulti") is True or plan.get("exprSheetMaps") is True):
-        expr_pol = (
-            "【表情シート 2Dアニメ風3Dベース＋多角度ポリシー（任意ON）】"
-            "表情シートは 2D イラストではなく、採用キャラ基準の 2D アニメ風 3D キャラクターベースで"
-            "多角度（正面・斜め45°・真横90°）で生成すること。"
-        )
-        if plan.get("exprSheetMaps") is True:
-            expr_pol += (
-                "あわせて頬・まぶた等の立体凹凸確認用としてノーマル／デプスガイド版も生成すること"
-                "（※AI 生成マップは幾何数値ではないため、Blender の Normal Map / Displace へ直接適用・ベイクせず造形時の視覚参照のみに用いること）。"
-            )
-        out["expression_sheet_policy"] = expr_pol
+    if step == 8 and isinstance(plan, dict):
+        expr_img_model = str(plan.get("exprSheetImageModel") or "").strip()[:120]
+        expr_3d = plan.get("exprSheet3dMulti") is True
+        expr_maps_allowed = (plan.get("exprSheetMaps") is True) and (expr_img_model == "Gemini API（Nanobanana3）")
+        if expr_3d or expr_maps_allowed or expr_img_model:
+            expr_pol = "【表情シート生成ポリシー（Step 8 専用）】"
+            if expr_3d or expr_maps_allowed:
+                expr_pol += (
+                    "表情シートは 2D イラストではなく、採用キャラ基準の 2D アニメ風 3D キャラクターベースで"
+                    "多角度（正面・斜め45°・真横90°）で生成すること。"
+                )
+            if expr_maps_allowed:
+                expr_pol += (
+                    "あわせて頬・まぶた等の立体凹凸確認用としてノーマル／デプスガイド版も生成すること"
+                    "（※ノーマル／デプスガイド生成は Gemini API（Nanobanana3）専用。AI 生成マップは幾何数値ではないため、Blender の Normal Map / Displace へ直接適用・ベイクせず造形時の視覚参照のみに用いること）。"
+                )
+            if expr_img_model:
+                expr_pol += "表情シートの画像生成には指定モデル「%s」を使用すること。" % expr_img_model
+            out["expression_sheet_policy"] = expr_pol
     if isinstance(plan, dict) and plan.get("retopoBake") is True:
         out["retopo_bake_policy"] = RETOPO_BAKE_POLICY
         if isinstance(retopo_bake_repo, dict):

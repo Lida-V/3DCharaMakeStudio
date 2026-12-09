@@ -1617,23 +1617,32 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertEqual(saved_ev["read_refs"], ["eye-modeling.md"])
 
     def test_expression_sheet_policy_and_new_image_models(self):
-        # Default OFF -> no expression_sheet_policy
-        req_off = chara_bridge.create_request({
+        # Step 3: expression_sheet_policy must NOT be emitted even if flags are set (Step 8 only)
+        req_s3 = chara_bridge.create_request({
             "step": 3,
-            "title": "三面図・表情シート",
+            "title": "三面図",
+            "plan": {"exprSheet3dMulti": True, "exprSheetMaps": True, "exprSheetImageModel": "Gemini API（Nanobanana3）"},
+        })
+        fa_s3 = chara_bridge.for_agent(req_s3, with_plan=False)
+        self.assertNotIn("expression_sheet_policy", fa_s3)
+        self.assertIn("Gemini API（Nanobanana3）", fa_s3["tripo_rule"])
+        self.assertIn("Antigravityで生成する", fa_s3["tripo_rule"])
+        self.assertIn("image-generator", fa_s3["tripo_rule"])
+
+        # Step 8 OFF -> no expression_sheet_policy
+        req_s8_off = chara_bridge.create_request({
+            "step": 8,
+            "title": "表情シートOFF",
             "plan": {"exprSheet3dMulti": False, "exprSheetMaps": False},
         })
-        fa_off = chara_bridge.for_agent(req_off, with_plan=False)
-        self.assertNotIn("expression_sheet_policy", fa_off)
-        self.assertIn("Gemini API（Nanobanana3）", fa_off["tripo_rule"])
-        self.assertIn("Antigravityで生成する", fa_off["tripo_rule"])
-        self.assertIn("image-generator", fa_off["tripo_rule"])
-        self.assertFalse(fa_off["plan_summary"]["exprSheet3dMulti"])
-        self.assertFalse(fa_off["plan_summary"]["exprSheetMaps"])
+        fa_s8_off = chara_bridge.for_agent(req_s8_off, with_plan=False)
+        self.assertNotIn("expression_sheet_policy", fa_s8_off)
+        self.assertFalse(fa_s8_off["plan_summary"]["exprSheet3dMulti"])
+        self.assertFalse(fa_s8_off["plan_summary"]["exprSheetMaps"])
 
-        # exprSheet3dMulti ON only
+        # Step 8 exprSheet3dMulti ON only
         req_multi = chara_bridge.create_request({
-            "step": 3,
+            "step": 8,
             "title": "表情シート3D多角度",
             "plan": {"exprSheet3dMulti": True, "exprSheetMaps": False},
         })
@@ -1645,16 +1654,50 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertTrue(fa_multi["plan_summary"]["exprSheet3dMulti"])
         self.assertFalse(fa_multi["plan_summary"]["exprSheetMaps"])
 
-        # exprSheetMaps ON -> includes normal/depth guide visual-reference-only warning
-        req_maps = chara_bridge.create_request({
-            "step": 3,
-            "title": "表情シート3D多角度＋マップ",
-            "plan": {"exprSheet3dMulti": True, "exprSheetMaps": True},
+        # Step 8 + Gemini API (Nanobanana3) + exprSheetMaps ON -> includes normal/depth guide warning
+        req_maps_nb3 = chara_bridge.create_request({
+            "step": 8,
+            "title": "表情シート3D多角度＋マップ(Nanobanana3)",
+            "plan": {
+                "step8_sub": "8-1",
+                "exprSheet3dMulti": True,
+                "exprSheetMaps": True,
+                "exprSheetImageModel": "Gemini API（Nanobanana3）",
+            },
         })
-        fa_maps = chara_bridge.for_agent(req_maps, with_plan=False)
-        self.assertIn("ノーマル／デプスガイド版", fa_maps["expression_sheet_policy"])
-        self.assertIn("視覚参照のみ", fa_maps["expression_sheet_policy"])
-        self.assertTrue(fa_maps["plan_summary"]["exprSheetMaps"])
+        fa_maps_nb3 = chara_bridge.for_agent(req_maps_nb3, with_plan=False)
+        self.assertEqual(fa_maps_nb3["plan_summary"]["exprSheetImageModel"], "Gemini API（Nanobanana3）")
+        self.assertIn("ノーマル／デプスガイド版", fa_maps_nb3["expression_sheet_policy"])
+        self.assertIn("Gemini API（Nanobanana3）専用", fa_maps_nb3["expression_sheet_policy"])
+        self.assertIn("視覚参照のみ", fa_maps_nb3["expression_sheet_policy"])
+        self.assertTrue(fa_maps_nb3["plan_summary"]["exprSheetMaps"])
+
+        # Step 8 + another model + exprSheetMaps ON -> normal/depth guide must be suppressed
+        req_maps_other = chara_bridge.create_request({
+            "step": 8,
+            "title": "表情シート(別モデル)",
+            "plan": {
+                "step8_sub": "8-1",
+                "exprSheet3dMulti": True,
+                "exprSheetMaps": True,
+                "exprSheetImageModel": "Antigravityで生成する",
+            },
+        })
+        fa_maps_other = chara_bridge.for_agent(req_maps_other, with_plan=False)
+        self.assertIn("expression_sheet_policy", fa_maps_other)
+        self.assertIn("Antigravityで生成する", fa_maps_other["expression_sheet_policy"])
+        self.assertNotIn("ノーマル／デプスガイド版", fa_maps_other["expression_sheet_policy"])
+
+        # Step 4-3 retexture with plan.retextureImageModel
+        req_retex_model = chara_bridge.create_request({
+            "step": 4,
+            "type": "retexture",
+            "title": "4-3 再テクスチャ",
+            "plan": {"step4_sub": "4-3", "retextureImageModel": "Gemini API（Nanobanana3）"},
+        })
+        fa_retex_model = chara_bridge.for_agent(req_retex_model, with_plan=False)
+        self.assertEqual(fa_retex_model["plan_summary"]["retextureImageModel"], "Gemini API（Nanobanana3）")
+        self.assertIn("Gemini API（Nanobanana3）", fa_retex_model["tripo_rule"])
 
     def test_lifecycle_run_wait_t_get_list_plan_summary_and_resume_retry_cleanup(self):
         import io

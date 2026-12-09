@@ -10,6 +10,13 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.5.1] - 2026-12-09
+
+- Step 4-3 および Step 9 に再テクスチャ用 2D 参照画像の生成モデル選択（`#retexImageModelSel` / `plan.retextureImageModel`）を追加し、ブリッジの `tripo_rule` および `plan_summary` へ反映した（JP/EN 対応）。
+- 表情シート強化オプション（`#step3ExprOptBar` / `expression_sheet_policy`）を **Step 8 専用**へ移動し、表情シート用画像生成モデル選択（`#exprSheetModelSel` / `plan.exprSheetImageModel`、既定 `Gemini API（Nanobanana3）`）を追加した。
+- ノーマル／デプスガイド版生成（`exprSheetMaps`）は `Gemini API（Nanobanana3）` 選択時のみ有効（他モデル選択時は UI で自動無効化・ブリッジ側でも抑止）へ制御した。
+- Added Step 4-3/9 retexture 2D image model selector (`#retexImageModelSel` / `plan.retextureImageModel`), moved expression-sheet options exclusively to Step 8 with `#exprSheetModelSel` (`plan.exprSheetImageModel`, default `Gemini API (Nanobanana3)`), and restricted normal/depth visual guide generation strictly to `Gemini API (Nanobanana3)` (UI ja/en & bridge policies).
+
 ## [1.5.0] - 2026-12-09
 
 - Step 1・Step 3 の画像生成モデル選択肢およびブリッジ `tripo_rule` に `Gemini API（Nanobanana3）` と `Antigravityで生成する` を追加した（JP/EN 対応）。

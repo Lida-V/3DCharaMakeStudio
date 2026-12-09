@@ -1728,14 +1728,29 @@ footer a:hover{text-decoration:underline}
 
         <div id="step3ExprOptBar" class="outputBox optOptionBox" hidden>
           <div class="outTitle"><span>🎭 表情シート強化オプション（任意・既定OFF）</span></div>
+          <div class="designBar" style="margin:6px 0 8px">
+            <label>🎨 表情シート用画像生成モデル
+              <select id="exprSheetModelSel">
+                <option value="Gemini API（Nanobanana3）">Gemini API（Nanobanana3）</option>
+                <option value="Antigravityで生成する">Antigravityで生成する</option>
+                <option value="GPT-Image 2.6（APIキー）">GPT-Image 2.6（APIキー）</option>
+                <option value="Codex（画像生成）">Codex（画像生成）</option>
+                <option value="GPT-Image 2.6（Tripo InfHeartOS）">GPT-Image 2.6（Tripo InfHeartOS）</option>
+                <option value="NanoBanana Pro（Tripo InfHeartOS）">NanoBanana Pro（Tripo InfHeartOS）</option>
+                <option value="GPT-Image 2.5（Tripo InfHeartOS）">GPT-Image 2.5（Tripo InfHeartOS）</option>
+                <option value="Midjourney（Tripo InfHeartOS）">Midjourney（Tripo InfHeartOS）</option>
+                <option value="外部MCPサービス（Higgsfield等）">外部MCPサービス（Higgsfield等）</option>
+              </select>
+            </label>
+          </div>
           <div class="outputPills">
             <label id="lblExprSheet3dMulti" class="optPill">
               <input id="exprSheet3dMultiChk" type="checkbox">
               <span>表情シートを 2Dアニメ風3Dベース＋多角度（正面・斜め45°・真横90°）で生成する</span>
             </label>
-            <label id="lblExprSheetMaps" class="optPill">
+            <label id="lblExprSheetMaps" class="optPill" title="※Gemini API（Nanobanana3）選択時のみ有効">
               <input id="exprSheetMapsChk" type="checkbox">
-              <span>（任意・高コスト）立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用・数値マップ直接適用禁止）</span>
+              <span>（任意・高コスト）立体確認用にノーマル／デプスガイド版も併せて生成する（※Gemini API（Nanobanana3）選択時のみ有効・視覚参考用・数値マップ直接適用禁止）</span>
             </label>
           </div>
         </div>
@@ -1780,6 +1795,25 @@ footer a:hover{text-decoration:underline}
             </label>
           </div>
           <input id="step4RetexNoteInput" class="optOptionInput" type="text" placeholder="例：腕と服、足と靴を分けて高精細化／髪は Kanzashi UV のため維持 等" hidden>
+        </div>
+
+        <div id="retexImageModelBar" class="outputBox optOptionBox" hidden>
+          <div class="outTitle"><span>🖼️ 再テクスチャ用 2D 参照画像の生成モデル（Step 4-3 / Step 9）</span></div>
+          <div class="designBar" style="margin:6px 0 2px">
+            <label>🖼️ 再テクスチャ2D参照モデル
+              <select id="retexImageModelSel">
+                <option value="Gemini API（Nanobanana3）">Gemini API（Nanobanana3）</option>
+                <option value="Antigravityで生成する">Antigravityで生成する</option>
+                <option value="GPT-Image 2.6（APIキー）">GPT-Image 2.6（APIキー）</option>
+                <option value="Codex（画像生成）">Codex（画像生成）</option>
+                <option value="GPT-Image 2.6（Tripo InfHeartOS）">GPT-Image 2.6（Tripo InfHeartOS）</option>
+                <option value="NanoBanana Pro（Tripo InfHeartOS）">NanoBanana Pro（Tripo InfHeartOS）</option>
+                <option value="GPT-Image 2.5（Tripo InfHeartOS）">GPT-Image 2.5（Tripo InfHeartOS）</option>
+                <option value="Midjourney（Tripo InfHeartOS）">Midjourney（Tripo InfHeartOS）</option>
+                <option value="外部MCPサービス（Higgsfield等）">外部MCPサービス（Higgsfield等）</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         <div id="nailOptBar" class="outputBox optOptionBox" hidden>
@@ -1882,7 +1916,7 @@ footer a:hover{text-decoration:underline}
               </select>
             </label>
             <label class="field" id="fldStep3Model">
-              <span>画像生成モデル（Step 3 三面図・表情シート用）</span>
+              <span>画像生成モデル（Step 3 三面図・頭髪・小物用）</span>
               <select id="step3ModelSel">
                 <option value="GPT-Image 2.6（APIキー）">GPT-Image 2.6（APIキー）</option>
                 <option value="Codex（画像生成）">Codex（画像生成）</option>
@@ -2505,8 +2539,12 @@ const I18N_TXT = {
   "🧩 Tripo パーツ分け（パーツ分解）オプション（任意・必要なときだけON）": "🧩 Tripo part splitting option (optional, turn on only when needed)",
   "🧩 Tripo のパーツ分け機能（パーツ分解）を使う": "🧩 Use Tripo's part splitting",
   "🎭 表情シート強化オプション（任意・既定OFF）": "🎭 Expression sheet enhancement options (optional, OFF by default)",
+  "🎨 表情シート用画像生成モデル": "🎨 Expression sheet image model",
+  "🖼️ 再テクスチャ用 2D 参照画像の生成モデル（Step 4-3 / Step 9）": "🖼️ 2D reference image model for retexturing (Step 4-3 / Step 9)",
+  "🖼️ 再テクスチャ2D参照モデル": "🖼️ Retexture 2D ref model",
   "表情シートを 2Dアニメ風3Dベース＋多角度（正面・斜め45°・真横90°）で生成する": "Generate expression sheets as 2D anime-style 3D base + multi-angle (front, 45° diagonal, 90° side)",
-  "（任意・高コスト）立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用・数値マップ直接適用禁止）": "(Optional / higher cost) Also generate normal/depth guide views for 3D shape check (visual reference only; never apply directly as numeric maps)",
+  "（任意・高コスト）立体確認用にノーマル／デプスガイド版も併せて生成する（※Gemini API（Nanobanana3）選択時のみ有効・視覚参考用・数値マップ直接適用禁止）": "(Optional / higher cost) Also generate normal/depth guide views for 3D shape check (only available with Gemini API (Nanobanana3); visual reference only; never apply directly as numeric maps)",
+  "※Gemini API（Nanobanana3）選択時のみ有効": "* Only available when Gemini API (Nanobanana3) is selected",
   "例：全身の衣装と肌・頭の髪と顔を Tripo パーツ分解で分ける（既定OFF：不要な切断面・曲げ空洞を避けるため必要時のみON）": "e.g. Split the outfit and skin of the body and the hair and face of the head with Tripo part splitting (off by default to avoid needless cut faces and bend hollows; turn on only when needed)",
   "👗 4-2 モデリング追加オプション（任意・必要なときだけON）": "👗 4-2 extra modeling options (optional, turn on only when needed)",
   "👁️ 虹彩の形": "👁️ Iris shape",
@@ -2579,7 +2617,7 @@ const I18N_TXT = {
   "目・睫毛": "Eyes, lashes",
   "口・口内": "Mouth, inside the mouth",
   "アクセサリー・翼・小物": "Accessories, wings, props",
-  "画像生成モデル（Step 3 三面図・表情シート用）": "Image model (Step 3 turnarounds and expression sheets)",
+  "画像生成モデル（Step 3 三面図・頭髪・小物用）": "Image model (Step 3 turnarounds, hair and accessories)",
   "表情レベル（動きプリセット連動・手動変更可）": "Expression level (follows the motion preset, can be changed)",
   "標準表情（基本母音・瞬き・感情）": "Standard (basic vowels, blinks, emotions)",
   "パーフェクトシンク対応（VRM / ARKit 52種）": "Perfect Sync (VRM / ARKit 52)",
@@ -2776,7 +2814,7 @@ const I18N_TXT = {
   "新規3D生成モードでは": "In new 3D generation,",
   "の両方が必須ルールです。OFFのままでは後工程（オートリグ・関節ウェイト）で破綻しやすくなります。": "are both required. Left OFF, later steps (auto-rig, joint weights) tend to break.",
   "画像生成モード:": "Image generation:",
-  "Step 1 は選択モデル（既定 Midjourney / Tripo InfHeartOS）、Step 3（三面図・頭髪・表情シート）は基本": "Step 1 uses the chosen model (default Midjourney / Tripo InfHeartOS); Step 3 (turnarounds, head and hair, expression sheets) normally uses",
+  "Step 1 は選択モデル（既定 Midjourney / Tripo InfHeartOS）、Step 3（三面図・頭髪・小物）は基本": "Step 1 uses the chosen model (default Midjourney / Tripo InfHeartOS); Step 3 (turnarounds, head/hair, accessories) normally uses",
   "（既定 GPT-Image 2.6 / NanoBanana Pro 等）で作成します。外部APIキーや外部MCPへの切替も可能です。": "(default GPT-Image 2.6 / NanoBanana Pro, etc.). You can also switch to an external API key or an external MCP.",
   "Blender 修正・検査のみ:": "Blender fixes and checks only:",
   "TripoMCP の新規3D生成を行わないため、Smartmesh P2.0 / Tポーズ の指定は": "No new 3D is generated with TripoMCP, so Smartmesh P2.0 / T-pose are",
@@ -3651,7 +3689,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.5.0";
+const APP_VERSION = "1.5.1";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4002,6 +4040,8 @@ function defaultState() {
     tripoPartSplitNote: "",
     exprSheet3dMulti: false,
     exprSheetMaps: false,
+    exprSheetModel: "Gemini API（Nanobanana3）",
+    retexImageModel: "Gemini API（Nanobanana3）",
     clothFitModeling: false,
     clothFitNote: "",
     irisShape: "平ら（アニメ・VRM標準）",
@@ -4067,6 +4107,12 @@ function mergeState(parsed) {
   if (typeof parsed.tripoPartSplitNote === "string") next.tripoPartSplitNote = parsed.tripoPartSplitNote;
   next.exprSheet3dMulti = !!parsed.exprSheet3dMulti;
   next.exprSheetMaps = !!parsed.exprSheetMaps;
+  if (typeof parsed.exprSheetModel === "string" && parsed.exprSheetModel) {
+    next.exprSheetModel = LEGACY_DESIGN_MODEL[parsed.exprSheetModel] || parsed.exprSheetModel;
+  }
+  if (typeof parsed.retexImageModel === "string" && parsed.retexImageModel) {
+    next.retexImageModel = LEGACY_DESIGN_MODEL[parsed.retexImageModel] || parsed.retexImageModel;
+  }
   next.clothFitModeling = !!parsed.clothFitModeling;
   if (typeof parsed.clothFitNote === "string") next.clothFitNote = parsed.clothFitNote;
   const validIrisShapes = ["平ら（アニメ・VRM標準）", "くぼみ型（立体感・透明感重視）", "ふくらみ（写実寄り・角膜盛り）", "事前比較して選ぶ"];
@@ -4876,7 +4922,7 @@ function updateTripoUI() {
 
     if (mode === "image_gen") {
       note.className = "tripoNote info";
-      note.innerHTML = "<b>画像生成モード:</b> Step 1 は選択モデル（既定 Midjourney / Tripo InfHeartOS）、Step 3（三面図・頭髪・表情シート）は基本 <b>Tripo InfHeartOS</b>（既定 GPT-Image 2.6 / NanoBanana Pro 等）で作成します。外部APIキーや外部MCPへの切替も可能です。";
+      note.innerHTML = "<b>画像生成モード:</b> Step 1 は選択モデル（既定 Midjourney / Tripo InfHeartOS）、Step 3（三面図・頭髪・小物）は基本 <b>Tripo InfHeartOS</b>（既定 GPT-Image 2.6 / NanoBanana Pro 等）で作成します。外部APIキーや外部MCPへの切替も可能です。";
     } else if (mode === "blender_only") {
       note.className = "tripoNote ok";
       note.innerHTML = "<b>Blender 修正・検査のみ:</b> TripoMCP の新規3D生成を行わないため、Smartmesh P2.0 / Tポーズ の指定は<b>不要</b>です（クレジット消費なし）。";
@@ -4893,9 +4939,10 @@ function updateTripoUI() {
 const RETOPO_BAKE_REPO_URL = "https://github.com/Lida-V/lida-retopo-bake-Skills";
 const OPTIONAL_BARS = [
   { id: "tripoPartSplitOptBar", show: (sId, subId) => sId === 3 || (sId === 4 && subId === "4-1") },
-  { id: "step3ExprOptBar",      show: (sId) => sId === 3 },
+  { id: "step3ExprOptBar",      show: (sId) => sId === 8 },
   { id: "step4OptBar",          show: (sId, subId) => sId === 4 && subId === "4-2" },
   { id: "step4RetexOptBar",     show: (sId, subId) => sId === 4 && subId === "4-3" },
+  { id: "retexImageModelBar",   show: (sId, subId) => (sId === 4 && subId === "4-3") || sId === 9 },
   { id: "nailOptBar",           show: (sId) => sId === 6 },
   { id: "step8OptBar",          show: (sId) => sId === 8 }
 ];
@@ -4940,6 +4987,25 @@ function renderOptionToggles(stepId, subId) {
   if (winkSel) winkSel.value = state.winkStyle || "gentle";
   const mouthSel = document.getElementById("mouthRigModeSel");
   if (mouthSel) mouthSel.value = state.mouthRigMode || "auto";
+  const exprModel = state.exprSheetModel || "Gemini API（Nanobanana3）";
+  const exprModelSel = document.getElementById("exprSheetModelSel");
+  if (exprModelSel) exprModelSel.value = exprModel;
+  const allowMaps = exprModel === "Gemini API（Nanobanana3）";
+  const mapsChk = document.getElementById("exprSheetMapsChk");
+  const mapsLbl = document.getElementById("lblExprSheetMaps");
+  if (!allowMaps && state.exprSheetMaps) {
+    state.exprSheetMaps = false;
+  }
+  if (mapsChk) {
+    mapsChk.disabled = !allowMaps;
+    if (!allowMaps) mapsChk.checked = false;
+  }
+  if (mapsLbl) {
+    if (!allowMaps) mapsLbl.classList.remove("on");
+    mapsLbl.style.opacity = allowMaps ? "" : "0.52";
+  }
+  const retexModelSel = document.getElementById("retexImageModelSel");
+  if (retexModelSel) retexModelSel.value = state.retexImageModel || "Gemini API（Nanobanana3）";
 }
 
 /** Warnings when the quality goal conflicts with platform/expression/loaded model (array). */
@@ -5320,8 +5386,10 @@ function buildRequestText() {
     (s.id === 3 || s.id === 4 || s.id === 5 || s.id === 9) ? `3D生成バックエンド: ${state.backend3d || "TripoMCP（既定）"}` : "",
     (s.id === 1 || s.id === 3) ? `画像生成方針: 特別な指定がない限り、画像生成は基本 Tripo InfHeartOS（選択モデル）、3D生成・オートリグ・再テクスチャは基本 TripoMCP を使用` : "",
     (state.tripo.mode === "retexture" && state.backend3d !== "Tripo InfHeartOS") ? `再テクスチャ実行方針: パーツ分離や 4-1/4-2 形状修正で元の三面図と輪郭・構成が変わった組は lida_retexture_kit.py export のガイドをもとに Tripo InfHeartOS（または指定画像生成手段）で組ごとの前後 2D 参照画像を作り直し → lida_retexture_kit.py fit-refs で外枠合わせ → TripoMCP（tripo_import_model / tripo_texture_model）で 3D 貼り直しを実施（形が変わっていない組のみ元原画のまま可）。4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して保持` : "",
-    (s.id === 3 && state.exprSheet3dMulti) ? `表情シート強化（任意ON）: 2Dアニメ風3Dキャラクターベース＋多角度（正面・斜め45°・真横90°）で生成する` : "",
-    (s.id === 3 && state.exprSheetMaps) ? `表情シート立体ガイド（任意ON・高コスト）: 立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用のみ・Blender の Normal Map / Displace への数値マップ直接適用禁止）` : "",
+    (isS8 && state.exprSheet3dMulti) ? `表情シート強化（任意ON）: 2Dアニメ風3Dキャラクターベース＋多角度（正面・斜め45°・真横90°）で生成する` : "",
+    (isS8 && (state.exprSheetModel || "Gemini API（Nanobanana3）") === "Gemini API（Nanobanana3）" && state.exprSheetMaps) ? `表情シート立体ガイド（任意ON・Gemini API（Nanobanana3）専用・高コスト）: 立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用のみ・Blender の Normal Map / Displace への数値マップ直接適用禁止）` : "",
+    isS8 ? `表情シート用画像生成モデル: ${state.exprSheetModel || "Gemini API（Nanobanana3）"}` : "",
+    ((isS4 && sub.id === "4-3") || s.id === 9) ? `再テクスチャ用 2D 参照画像の生成モデル: ${state.retexImageModel || "Gemini API（Nanobanana3）"}` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `Tripo パーツ分け機能（任意）: ${state.tripoPartSplit ? ("使う" + (state.tripoPartSplitNote ? "（" + state.tripoPartSplitNote + "）" : "（Tripo パーツ分解で部位分けし、分割境界は mesh-repair-completion.md に従いリグ前溶接・重ね代＋リグ後5関節曲げ空洞監査を実施）")) : "使わない（既定：不要な切断面・曲げ空洞を避けるため Tripo パーツ分解は行わず、全身・髪あり頭差し替え・小物単体＋必要時のみ個別編集生成で進める）"}` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `パーツ生成方針（part-generation.md）: 基本はハイクオリティ前提のため、全身（Tポーズ三面図）・髪ありの頭（頭皮補完で差し替え）・小物単体を基本とし、Tripo パーツ分解は任意設定 ON 時のみ実施、分けたい部位（衣装付きの体・髪なしの頭・飾りシート）や素体は必要時のみ追加する（別段の指示がない限り必要パーツを省略せず、上限・残高不足時のみ勝手に省かず確認・相談すること）` : "",
     (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止・原画ハイライト残存による二重ハイライト防止］・視線±20°対応の広い白目＆眼窩内壁色分け［目頭/目尻＝白目色、上下＝まぶた影色］・元の睫毛と近接する前髪はロック保護して触らず内側の板の目のみくり抜き、睫毛の分離・対称3Dリボン再構築は Step 8-1 へ集約）` : "",
@@ -6238,6 +6306,21 @@ function bindOptionToggleEvents() {
   if (mouthSel) {
     mouthSel.onchange = e => { state.mouthRigMode = e.target.value; saveLocal(); };
   }
+  const exprModelSel = document.getElementById("exprSheetModelSel");
+  if (exprModelSel) {
+    exprModelSel.onchange = e => {
+      state.exprSheetModel = e.target.value;
+      if (state.exprSheetModel !== "Gemini API（Nanobanana3）") {
+        state.exprSheetMaps = false;
+      }
+      saveLocal();
+      renderOptionToggles(state.activeStep, state.activeStep === 4 ? state.step4Sub : (state.activeStep === 8 ? state.step8Sub : null));
+    };
+  }
+  const retexModelSel = document.getElementById("retexImageModelSel");
+  if (retexModelSel) {
+    retexModelSel.onchange = e => { state.retexImageModel = e.target.value; saveLocal(); };
+  }
 }
 
 function bindViewerNavEvents() {
@@ -6319,7 +6402,16 @@ function bindRequestEvents() {
       const limMcp = (state.tripo.creditLimitMcp === "" || state.tripo.creditLimitMcp == null) ? null : Number(state.tripo.creditLimitMcp);
       const estObj = computeMcpEstimate(s.id, state.tripo.mode, state.backend3d, state.tripo.part, state.tripo.estParts);
       const estMcp = estObj ? estObj.credits : null;
-      const dcfg = (s.id === 1 || s.id === 3) ? getActiveDesignConfig(s.id) : null;
+      const isRetexStep = (isS4 && sub.id === "4-3") || s.id === 9;
+      const retexModel = state.retexImageModel || "Gemini API（Nanobanana3）";
+      const exprModel = state.exprSheetModel || "Gemini API（Nanobanana3）";
+      const allowExprMaps = isS8 && exprModel === "Gemini API（Nanobanana3）" && !!state.exprSheetMaps;
+      let dcfg = (s.id === 1 || s.id === 3) ? getActiveDesignConfig(s.id) : null;
+      if (isRetexStep) {
+        dcfg = { model: retexModel };
+      } else if (isS8 && (state.exprSheet3dMulti || allowExprMaps)) {
+        dcfg = { model: exprModel };
+      }
       await api("/api/request", {
         lang: LANG,
         step: s.id,
@@ -6356,8 +6448,10 @@ function bindRequestEvents() {
           step8_base_cleared: isStep8BaseCleared(),
           tripoPartSplit: !!state.tripoPartSplit,
           tripoPartSplitNote: state.tripoPartSplitNote || "",
-          exprSheet3dMulti: !!state.exprSheet3dMulti,
-          exprSheetMaps: !!state.exprSheetMaps,
+          exprSheet3dMulti: isS8 && !!state.exprSheet3dMulti,
+          exprSheetMaps: allowExprMaps,
+          exprSheetImageModel: isS8 ? exprModel : "",
+          retextureImageModel: isRetexStep ? retexModel : "",
           clothFitModeling: !!state.clothFitModeling,
           clothFitNote: state.clothFitNote || "",
           kanzashiHair: !!state.kanzashiHair,

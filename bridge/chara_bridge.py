@@ -983,8 +983,10 @@ _PLAN_SUMMARY_KEYS = (
     "mouthRigMode",
     "retopoBake",
     "tripoPartSplit",
+    "retextureImageModel",
     "exprSheet3dMulti",
     "exprSheetMaps",
+    "exprSheetImageModel",
     "qualityProfile",
     "goal",
 )
