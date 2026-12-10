@@ -2121,11 +2121,21 @@ class TestEnglishUI(unittest.TestCase):
 class TestVersion(unittest.TestCase):
     """VERSION, the app constant and the changelog stay in step."""
 
+    def test_version_change_levels(self):
+        import runpy
+        bump = runpy.run_path(str(ROOT / "tools/bump_version.py"))["next_version"]
+        self.assertEqual(bump("1.5.6", "bugfix"), "1.5.6.1")
+        for change, expected in [("bugfix", "1.5.6.2"), ("revision", "1.5.7.0"),
+                                 ("feature", "1.6.0.0"), ("major", "2.0.0.0")]:
+            self.assertEqual(bump("1.5.6.1", change), expected)
+        with self.assertRaises(ValueError):
+            bump("1.5.6.1", "1.5.7")
+
     def test_version_matches_everywhere(self):
         import re
 
         ver = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        self.assertRegex(ver, r"^\d+\.\d+\.\d+$")
+        self.assertRegex(ver, r"^\d+\.\d+\.\d+\.\d+$")
         self.assertEqual(chara_bridge.VERSION, ver)
         html = (ROOT / "3DCharaMakeStudio.html").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r'const APP_VERSION = "([^"]*)";', html), [ver])

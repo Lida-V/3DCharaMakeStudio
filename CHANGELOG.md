@@ -1,16 +1,19 @@
 # 変更履歴 / Changelog
 
-版の番号は `MAJOR.MINOR.PATCH` です。今の版は [VERSION](VERSION) にあり、アプリの見出しの横にも出ます。
-Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](VERSION) and is shown next to the app title.
+現在の版は [VERSION](VERSION) とアプリの見出しで確認できます。変更の種類に応じて該当する番号を1つ上げ、それより右は0に戻します。旧版の3桁表記は第4番号を0として扱います。
 
-- MAJOR：依頼の形やデータの置き場が変わり、前の版のデータや手順がそのままでは使えないとき / breaking changes to requests or data
-- MINOR：機能を足したとき / new features
-- PATCH：直しだけのとき / fixes only
+| 変更内容 / Change | 位置 / Position | コマンド引数 / Argument | 1.5.6.1 からの例 / Example |
+| --- | --- | --- | --- |
+| 大幅な改修 / Major overhaul | 1 | `major` | 2.0.0.0 |
+| 機能追加 / New feature | 2 | `feature` | 1.6.0.0 |
+| 機能修正 / Feature revision | 3 | `revision` | 1.5.7.0 |
+| 不具合修正 / Bug fix | 4 | `bugfix` | 1.5.6.2 |
 
-版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
-To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
+`python tools/bump_version.py bugfix` の末尾にある `bugfix` を表の引数に置き換えて実行し、変更履歴を記入してコミットした後、`vX.Y.Z.W` タグを付けます。
 
-## [1.5.7] - 2026-12-10
+Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
+
+## [1.5.6.1] - 2026-12-10
 
 - Codex と Claude Code の切り替え時に、待ち受け中や作業中の表示に前回の接続名が残る問題を修正した。
 - 制作フォルダから起動したときに、別のプロジェクトが開く問題を修正した。別のプロジェクトが起動中の場合は空きポートを使い、古いタブからの誤保存も防ぐ。
