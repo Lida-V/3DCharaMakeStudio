@@ -52,17 +52,24 @@ MOTION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 RETOPO_BAKE_REPO_URL = "https://github.com/Lida-V/lida-retopo-bake-Skills"
 
 
+def select_workspace(cwd, explicit=None):
+    """Resolve the launch folder once, before any project files are accessed."""
+    if explicit:
+        return Path(explicit).expanduser().resolve()
+    cwd = cwd.resolve()
+    app = _CB.ROOT.resolve()
+    parent = app.parent
+    markers = (".chara_studio", "01_design", "02_model_final", "05_tripo")
+    if cwd != app and app not in cwd.parents and cwd.parent != cwd and cwd != Path.home():
+        return cwd
+    if not (parent / "3DCharaMakeSkills-Lida").is_dir() and any((parent / m).is_dir() for m in markers):
+        return parent
+    configured = _CB._settings().get("workspace_dir")
+    return Path(configured).expanduser().resolve() if configured else _CB.DATA / "workspace"
+
+
 def workspace_root():
-    """作業フォルダ：設定 → 隣のフォルダが標準の作業フォルダならそこ → アプリの data/workspace。
-    アプリを単体で置いたとき（ダウンロードフォルダ等）に、親フォルダ全体を探しに行かないようにする。"""
-    s = _CB._settings().get("workspace_dir")
-    if s:
-        return Path(s)
-    parent = _CB.ROOT.parent
-    if not (parent / "3DCharaMakeSkills-Lida").is_dir():
-        if any((parent / top).is_dir() for top in ("01_design", "02_model_final", "05_tripo")):
-            return parent
-    return _CB.DATA / "workspace"
+    return _CB.SESSION_WORKSPACE or select_workspace(_CB.ROOT)
 
 
 SAMPLE_MODELS = (("fighter", "Fighter-Reference-r1.vrm"),)

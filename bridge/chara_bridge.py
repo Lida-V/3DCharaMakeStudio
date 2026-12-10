@@ -2,7 +2,7 @@
 (Python standard library only / 追加インストールなし)
 
   python chara_bridge.py serve [--port 8766] [--open]
-      Serve the app at http://127.0.0.1:8766/ (this PC only). Requests are stored in data/requests/.
+      Serve the app at http://127.0.0.1:8766/ (this PC only). Use --workspace DIR to override the session folder.
   python chara_bridge.py mcp [--port 8766]
       MCP server (stdio) for agents.
   python chara_bridge.py wait [--timeout sec]
@@ -41,6 +41,7 @@ ROOT = HERE.parent
 APP = ROOT / "3DCharaMakeStudio.html"
 GUIDE_JA = ROOT / "docs" / "AGENT_GUIDE.ja.md"
 DEFAULT_PORT = 8766
+SESSION_WORKSPACE = None
 
 DATA = ROOT / "data"
 REQS = DATA / "requests"
@@ -142,8 +143,6 @@ run_infheart = _infheart.run_infheart
 Handler = _http.Handler
 OneOwnerServer = _http.OneOwnerServer
 ping = _http.ping
-port_owner = _http.port_owner
-replace_old = _http.replace_old
 load_or_create_token = _http.load_or_create_token
 start_http = _http.start_http
 
@@ -722,7 +721,8 @@ def load_connection_state():
     seen = _agent_seen_sec()
     hb = _read_wait_hb()
     wait_active = hb is not None
-    has_working = any(r.get("status") in ("working", "waiting_user") for r in all_reqs())
+    working = [r for r in all_reqs() if r.get("status") in ("working", "waiting_user")]
+    has_working = bool(working)
     agent_state = "working" if has_working else "listening" if wait_active else "stopped"
     h = _load_health()
     ih = infheart_status()
@@ -735,7 +735,13 @@ def load_connection_state():
         if not note:
             note = "InfHeartOS 接続済"
     agent_name = str(h.get("agent_name") or "")
-    is_codex = bool("codex" in agent_name.lower() or h.get("is_codex") or (hb and hb.get("is_codex")))
+    # A worker outlives its wait heartbeat. Never infer its identity from the HTTP server.
+    worker = next((r["worker_name"] for r in working if r.get("worker_name")), "")
+    if worker:
+        agent_name = worker
+    elif (hb and hb.get("is_codex")) or h.get("is_codex"):
+        agent_name = "Codex"
+    is_codex = "codex" in agent_name.lower()
     return {
         "agent_seen_sec": seen,
         "wait_active": wait_active,
@@ -1084,19 +1090,33 @@ def t_guide(_a):
 
 
 def t_open(a):
-    url = "http://127.0.0.1:%d/" % Handler.port
-    if (ping(Handler.port) or {}).get("stamp") != STAMP:
-        subprocess.Popen(
-            [sys.executable, str(Path(__file__)), "serve", "--port", str(Handler.port)],
+    port, running = _http.select_port(Handler.port or DEFAULT_PORT)
+    url = "http://127.0.0.1:%d/" % port
+    if not running:
+        child = subprocess.Popen(
+            [sys.executable, str(Path(__file__)), "serve", "--port", str(port), "--workspace", str(workspace_root()), "--exact-port"],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
         )
-        time.sleep(3)
+        for _ in range(60):
+            time.sleep(0.1)
+            if _http.matches_workspace(port):
+                break
+            if child.poll() is not None:
+                raise RuntimeError("作業フォルダのブリッジを起動できませんでした")
+        else:
+            raise TimeoutError("作業フォルダのブリッジが応答しません")
     if a.get("open_browser", True):
         webbrowser.open(url)
     return {"url": url, "note": "Requests can be sent from the buttons of 3D Chara Make Studio."}
+
+
+def _record_worker(req):
+    name = "Codex" if _detect_codex_env() else _load_health().get("agent_name")
+    if name:
+        req["worker_name"] = name
 
 
 def t_wait(a):
@@ -1116,6 +1136,7 @@ def t_wait(a):
                 else:
                     req["status"] = "working"
                     add_message(req, "エージェントが受け取りました")
+                _record_worker(req)
                 save_req(req)
                 return {
                     "request": for_agent(req, with_plan=True),
@@ -1155,6 +1176,7 @@ def t_get(a):
 
 def t_progress(a):
     req = load_req(a.get("id"))
+    _record_worker(req)
     add_message(req, a.get("message", ""))
     waiting = bool(a.get("waiting_user", False))
     if waiting:
@@ -1170,6 +1192,7 @@ def t_progress(a):
 
 def t_confirm(a):
     req = load_req(a.get("id"))
+    _record_worker(req)
     req["status"] = "waiting_user"
     add_message(req, a.get("message") or "確認をお待ちしています")
     save_req(req)
@@ -1276,9 +1299,12 @@ def t_connection(a):
     h["tripo_state"] = st
     if "tripo_note" in a:
         h["tripo_note"] = str(a.get("tripo_note") or "")[:300]
-    if "agent_name" in a:
-        h["agent_name"] = str(a.get("agent_name") or "")[:80]
-    h["is_codex"] = bool("codex" in str(h.get("agent_name") or "").lower() or _detect_codex_env())
+    name = str(a.get("agent_name") or "").strip()[:80]
+    if not name and _detect_codex_env():
+        name = "Codex"
+    if name or "agent_name" in a:
+        h["agent_name"] = name
+    h["is_codex"] = "codex" in str(h.get("agent_name") or "").lower()
     h["checked_at"] = time.time()
     write_json(HEALTH, h)
     if a.get("credits") is not None:
@@ -1718,9 +1744,25 @@ def run_tool(args):
 
 
 def main():
+    global SESSION_WORKSPACE, HEALTH, WAIT_HB, TOKEN_FILE
     args = sys.argv[1:]
+    explicit = None
+    if "--workspace" in args:
+        i = args.index("--workspace")
+        explicit = args[i + 1]
+        del args[i:i + 2]
+    SESSION_WORKSPACE = _workspace.select_workspace(Path.cwd(), explicit)
+    # A tab left open on a reused port must not write into a different project.
+    TOKEN_FILE = DATA / (".bridge_token." + _http._workspace_id())
+    HEALTH = SESSION_WORKSPACE / ".chara_studio" / "health.json"
+    WAIT_HB = SESSION_WORKSPACE / ".chara_studio" / "wait_heartbeat.json"
     mode = args[0] if args else "serve"
-    port = int(args[args.index("--port") + 1]) if "--port" in args else DEFAULT_PORT
+    port = DEFAULT_PORT
+    if "--port" in args:
+        i = args.index("--port")
+        port = int(args[i + 1])
+        del args[i:i + 2]
+    Handler.port = port
     DATA.mkdir(parents=True, exist_ok=True)
     if mode == "tool":
         return run_tool(args[1:])
@@ -1736,16 +1778,16 @@ def main():
             print("同梱の参照モデルを作業フォルダへ置きました: %s" % ", ".join(seeded))
     except OSError as e:
         log("参照モデルを作業フォルダへ置けませんでした: %s" % e)
-    srv = start_http(port)
+    log("作業フォルダ:", workspace_root())
+    if "--exact-port" in args:
+        running = False
+    else:
+        port, running = _http.select_port(port)
+    srv = None if running else start_http(port)
     url = "http://127.0.0.1:%d/" % port
-    if not srv and replace_old(port):
-        for _ in range(20):
-            time.sleep(0.5)
-            srv = start_http(port)
-            if srv:
-                break
-    if not srv:
-        log("port %d は使用中です: %s" % (port, url))
+    if not srv and not running and not _http.matches_workspace(port):
+        log("ブリッジを起動できません:", url)
+        return 1
     if "--open" in args:
         webbrowser.open(url)
     if not srv:

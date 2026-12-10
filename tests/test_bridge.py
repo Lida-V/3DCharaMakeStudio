@@ -2,11 +2,14 @@
 
 import base64
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -138,6 +141,61 @@ class TestHTTPBridge(_IsolatedDataMixin, unittest.TestCase):
         self.assertEqual(data["app"], "3d-chara-make-studio")
         self.assertIn("stamp", data)
         self.assertIn("pid", data)
+        self.assertEqual(data["workspaceId"], chara_bridge._http._workspace_id())
+
+    def test_launch_from_new_folder_avoids_other_project(self):
+        # The first bridge is already listening. Start a second process from an empty folder.
+        folder = Path(self._tmpdir.name) / "新しい キャラ"
+        folder.mkdir()
+        app = folder.parent / "app"
+        shutil.copytree(BRIDGE_DIR, app / "bridge", ignore=shutil.ignore_patterns("__pycache__"))
+        chara_bridge.write_json(app / "data/settings.json", {"workspace_dir": str(folder.parent / "old")})
+        base = [sys.executable, str(app / "bridge/chara_bridge.py")]
+        log = folder.parent / "server.log"
+        with log.open("wb") as output:
+            child = subprocess.Popen(base + ["serve", "--port", str(self.port)], cwd=folder,
+                                     stderr=output, stdout=subprocess.DEVNULL)
+        try:
+            for _ in range(100):
+                lines = log.read_bytes().splitlines()
+                urls = [line.split()[-1] for line in lines if b"app: http://" in line]
+                if urls or child.poll() is not None:
+                    break
+                time.sleep(0.05)
+            self.assertTrue(urls, lines)
+            url = urls[0].decode("ascii")
+            port = urllib.parse.urlparse(url).port
+            self.assertNotEqual(port, self.port)
+            info = chara_bridge.ping(port)
+            self.assertEqual(info["pid"], child.pid)
+            with patch.object(chara_bridge, "SESSION_WORKSPACE", folder):
+                self.assertEqual(info["workspaceId"], chara_bridge._http._workspace_id())
+            self.assertEqual(chara_bridge.ping(self.port)["pid"], chara_bridge.os.getpid())
+            result = subprocess.check_output(base + ["tool", "open_app", '{"open_browser":false}',
+                                                     "--port", str(self.port)], cwd=folder)
+            self.assertEqual(json.loads(result)["url"], url)
+            self.assertTrue((folder / ".chara_studio/seen.json").is_file())
+            self.assertFalse((folder.parent / "old").exists())
+            previous = folder.parent / "別プロジェクト"
+            previous.mkdir()
+            subprocess.check_call(base + ["tool", "report_connection_status", '{"agent_name":"Codex"}',
+                                          "--workspace", str(previous)], cwd=folder, stdout=subprocess.DEVNULL)
+            self.assertTrue((previous / ".chara_studio/health.json").is_file())
+            self.assertFalse((folder / ".chara_studio/health.json").exists())
+            with patch.object(chara_bridge, "SESSION_WORKSPACE", previous):
+                previous_id = chara_bridge._http._workspace_id()
+            self.assertNotEqual(info["workspaceId"], previous_id)
+            old_token = app / "data" / (".bridge_token." + previous_id)
+            old_token.write_text("previous-session-token", encoding="utf-8")
+            request = urllib.request.Request(url + "api/project", data=b'{"state":{}}',
+                                             headers={"X-Bridge-Token": old_token.read_text()})
+            with self.assertRaises(urllib.error.HTTPError) as error:
+                self.opener.open(request, timeout=3)
+            self.assertEqual(error.exception.code, 403)
+            self.assertFalse((folder / ".chara_studio/project.json").exists())
+        finally:
+            child.terminate()
+            child.wait(timeout=5)
 
     def test_workspace_id_injection_and_isolation(self):
         import re
@@ -605,6 +663,36 @@ class TestHTTPBridge(_IsolatedDataMixin, unittest.TestCase):
 class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
     def setUp(self):
         self._isolate_data()
+
+    @patch.object(chara_bridge, "_detect_codex_env", return_value=True)
+    def test_codex_replaces_stale_agent_during_wait_and_work(self, detect):
+        chara_bridge.t_connection({"agent_name": "Antigravity", "tripo_state": "ready"})
+        chara_bridge._touch_wait_hb()
+        listening = chara_bridge.load_connection_state()
+        self.assertEqual(listening["agent_state"], "listening")
+        self.assertEqual(listening["agent_name"], "Codex")
+        self.assertTrue(listening["is_codex"])
+
+        req = chara_bridge.create_request({"step": 3, "title": "接続確認"})
+        chara_bridge.t_wait({"timeout_seconds": 0})
+        detect.return_value = False  # HTTP server runs outside Codex
+        working = chara_bridge.load_connection_state()
+        self.assertFalse(working["wait_active"])
+        self.assertEqual(working["agent_state"], "working")
+        self.assertEqual(working["agent_name"], "Codex")
+        self.assertTrue(working["is_codex"])
+        self.assertEqual(working["tripo_state"], "ready")
+        chara_bridge.t_fail({"id": req["id"], "reason": "test"})
+        self.assertFalse(chara_bridge.load_connection_state()["is_codex"])
+
+    @patch.object(chara_bridge, "_detect_codex_env", return_value=True)
+    def test_codex_cli_progress_and_unnamed_report(self, detect):
+        chara_bridge.t_connection({"agent_name": "Antigravity"})
+        req = chara_bridge.create_request({"step": 3, "title": "CLI"})
+        chara_bridge.t_progress({"id": req["id"], "message": "開始"})
+        self.assertEqual(chara_bridge.load_connection_state()["agent_name"], "Codex")
+        chara_bridge.t_connection({"tripo_state": "ready"})
+        self.assertEqual(chara_bridge._load_health()["agent_name"], "Codex")
 
     def test_mcp_tool_lifecycle(self):
         # t_guide

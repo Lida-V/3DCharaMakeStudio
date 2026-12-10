@@ -131,7 +131,7 @@ The skill from `3DCharaMakeSkills-Lida` 1.16.0 is bundled in `skills/lida-avatar
 2. The adjacent folder `../3DCharaMakeSkills-Lida/skills/lida-avatar-workflow`
 3. Bundled: `./skills/lida-avatar-workflow`
 
-Without settings, the workspace is the app's `data/workspace/` (if `01_design`, `02_model_final`, or `05_tripo` sits next to the app, that parent folder is used instead). To set the Skills, Blender, or workspace locations, create `data/settings.json`:
+Start the bridge from a project folder outside the app to use that folder, even when empty. Starting inside the app uses an adjacent project with `.chara_studio`, `01_design`, `02_model_final`, or `05_tripo`, then `workspace_dir`, then `data/workspace/`. Pass `--workspace DIR` to override the selection for one session. To set the Skills, Blender, or workspace locations, create `data/settings.json`:
 
 ```json
 {
@@ -144,7 +144,7 @@ Without settings, the workspace is the app's `data/workspace/` (if `01_design`, 
 
 ## Privacy and safety
 
-- The bridge listens on `127.0.0.1:8766` (this PC only). Shared app settings, connection status, and credit records are stored in the app's `data/` folder, while per-character progress, request history, and reference images are stored in `<workspace>/.chara_studio/` (all excluded from git). At startup, MCP settings are checked only for the presence of a server named `tripo`; tokens and secrets are not read.
+- The bridge prefers `127.0.0.1:8766` and uses another local port when a different project is running. Shared app settings and credit records are stored in the app's `data/` folder, while per-character progress, agent status, request history, and reference images are stored in `<workspace>/.chara_studio/` (all excluded from git). At startup, MCP settings are checked only for the presence of a server named `tripo`; tokens and secrets are not read.
 - External API keys (for GPT-Image 2.6 and others) are never stored in the browser's `localStorage`, in request text, or in `request.json`; they are kept only in the local `data/secrets.json` (not tracked by git). The screen and `/api/state` show only the last four characters.
 - Folder registration only counts files with supported extensions. Requests include the folder path so the agent can read it.
 - Opening the HTML directly (`file://`) and through the bridge (`http://127.0.0.1:8766/`) use separate browser autosave storage. When switching between them, carry the JSON over with "💾 保存" (save) and "📂 開く" (open) in the header.

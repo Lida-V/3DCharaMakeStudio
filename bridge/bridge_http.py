@@ -4,7 +4,6 @@ import json
 import os
 import secrets
 import socket
-import subprocess
 import threading
 import time
 import urllib.error
@@ -72,7 +71,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, html.replace("</head>", inject, 1), "text/html; charset=utf-8")
         if u.path == "/api/ping":
             return self._send(
-                200, {"app": "3d-chara-make-studio", "version": _CB.VERSION, "stamp": _CB.STAMP, "pid": os.getpid()}
+                200,
+                {"app": "3d-chara-make-studio", "version": _CB.VERSION, "stamp": _CB.STAMP,
+                 "pid": os.getpid(), "workspaceId": _workspace_id()},
             )
         if u.path == "/api/state":
             if not self._token_ok():
@@ -238,47 +239,25 @@ def ping(port):
         return None
 
 
-def port_owner(port):
-    if os.name != "nt":
-        return []
-    ps = (
-        "Get-NetTCPConnection -LocalPort %d -State Listen -ErrorAction SilentlyContinue | ForEach-Object { "
-        "$p = Get-CimInstance Win32_Process -Filter \"ProcessId=$($_.OwningProcess)\"; "
-        "[Console]::Out.WriteLine(\"$($_.OwningProcess)`t$($p.CommandLine)\") }"
-    ) % port
-    try:
-        out = subprocess.run(
-            ["powershell", "-NoProfile", "-Command", ps],
-            capture_output=True,
-            timeout=20,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        ).stdout.decode("utf-8", "replace")
-        rows = []
-        for ln in out.splitlines():
-            pid, _, cmd = ln.partition("\t")
-            if pid.strip().isdigit() and int(pid) != os.getpid():
-                rows.append((int(pid), cmd))
-        return rows
-    except Exception:  # noqa: BLE001
-        return []
+def matches_workspace(port):
+    info = ping(port) or {}
+    return info.get("stamp") == _CB.STAMP and info.get("workspaceId") == _workspace_id()
 
 
-def replace_old(port):
-    info = ping(port)
-    if info is None or info.get("stamp") == _CB.STAMP:
-        return False
-    done = False
-    for pid, cmd in port_owner(port):
-        if "chara_bridge" not in cmd:
-            continue
-        _CB.log("古い版のブリッジ（プロセス %d）を止めて入れ替えます。" % pid)
-        subprocess.run(
-            ["taskkill", "/PID", str(pid), "/F"],
-            capture_output=True,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
-        done = True
-    return done
+def select_port(preferred):
+    """Reuse only a matching bridge. Leave other sessions running."""
+    for port in range(preferred, min(preferred + 32, 65536)):
+        with socket.socket() as probe:
+            if os.name == "nt":
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            try:
+                probe.bind(("127.0.0.1", port))
+            except OSError:
+                if matches_workspace(port):
+                    return port, True
+            else:
+                return probe.getsockname()[1], False
+    raise OSError("利用可能なブリッジのポートがありません")
 
 
 class OneOwnerServer(ThreadingHTTPServer):
