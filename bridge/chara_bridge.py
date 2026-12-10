@@ -42,6 +42,7 @@ APP = ROOT / "3DCharaMakeStudio.html"
 GUIDE_JA = ROOT / "docs" / "AGENT_GUIDE.ja.md"
 DEFAULT_PORT = 8766
 SESSION_WORKSPACE = None
+_MCP_AGENT = ""
 
 DATA = ROOT / "data"
 REQS = DATA / "requests"
@@ -678,9 +679,31 @@ def _detect_codex_env():
     return False
 
 
+def _client_agent(info):
+    # Keep only recognized products, never arbitrary client metadata.
+    if not isinstance(info, dict):
+        return ""
+    name = re.sub(r"[-_ ]", "", str(info.get("name") or "").lower())
+    if name in ("claudecode", "claudecodecli"):
+        return "Claude Code"
+    if name in ("codex", "codexcli", "codexmcpclient"):
+        return "Codex"
+    return ""
+
+
+def _current_agent():
+    if _MCP_AGENT:
+        return _MCP_AGENT
+    if os.environ.get("CLAUDECODE") == "1" or os.environ.get("CLAUDE_CODE_ENTRYPOINT"):
+        return "Claude Code"
+    return "Codex" if _detect_codex_env() else ""
+
+
 def _touch_wait_hb():
     try:
-        write_json(WAIT_HB, {"t": time.time(), "pid": os.getpid(), "is_codex": _detect_codex_env()})
+        name = _current_agent()
+        write_json(WAIT_HB, {"t": time.time(), "pid": os.getpid(),
+                             "agent_name": name, "is_codex": name == "Codex"})
     except Exception:  # noqa: BLE001
         pass
 
@@ -739,6 +762,8 @@ def load_connection_state():
     worker = next((r["worker_name"] for r in working if r.get("worker_name")), "")
     if worker:
         agent_name = worker
+    elif hb and hb.get("agent_name"):
+        agent_name = hb["agent_name"]
     elif (hb and hb.get("is_codex")) or h.get("is_codex"):
         agent_name = "Codex"
     is_codex = "codex" in agent_name.lower()
@@ -1114,7 +1139,7 @@ def t_open(a):
 
 
 def _record_worker(req):
-    name = "Codex" if _detect_codex_env() else _load_health().get("agent_name")
+    name = _current_agent() or _load_health().get("agent_name")
     if name:
         req["worker_name"] = name
 
@@ -1300,8 +1325,8 @@ def t_connection(a):
     if "tripo_note" in a:
         h["tripo_note"] = str(a.get("tripo_note") or "")[:300]
     name = str(a.get("agent_name") or "").strip()[:80]
-    if not name and _detect_codex_env():
-        name = "Codex"
+    if not name:
+        name = _current_agent()
     if name or "agent_name" in a:
         h["agent_name"] = name
     h["is_codex"] = "codex" in str(h.get("agent_name") or "").lower()
@@ -1642,6 +1667,7 @@ TOOLS = [
 
 
 def run_mcp(port):
+    global _MCP_AGENT
     Handler.port = port
     out = sys.stdout.buffer
 
@@ -1662,6 +1688,7 @@ def run_mcp(port):
             continue
         try:
             if method == "initialize":
+                _MCP_AGENT = _client_agent(params.get("clientInfo"))
                 res = {
                     "protocolVersion": params.get("protocolVersion") or "2025-06-18",
                     "capabilities": {"tools": {}},

@@ -10,6 +10,13 @@ Version numbers follow `MAJOR.MINOR.PATCH`. The current version is in [VERSION](
 版を上げるときは `python tools/bump_version.py X.Y.Z` を実行し、この表に中身を書いてからコミットし、`vX.Y.Z` のタグを付けます。
 To release, run `python tools/bump_version.py X.Y.Z`, fill in this file, commit, then tag `vX.Y.Z`.
 
+## [1.5.7] - 2026-12-10
+
+- Codex と Claude Code の切り替え時に、待ち受け中や作業中の表示に前回の接続名が残る問題を修正した。
+- 制作フォルダから起動したときに、別のプロジェクトが開く問題を修正した。別のプロジェクトが起動中の場合は空きポートを使い、古いタブからの誤保存も防ぐ。
+- Fixed stale agent names when switching between Codex and Claude Code during request handling and standby.
+- Fixed project selection when launching from a production folder. Concurrent projects use separate ports, and stale tabs cannot save to another project.
+
 ## [1.5.6] - 2026-12-10
 
 - 3Dビューア（AngelToon）へ 2D イラスト調ハードセル表現プリセット **`✨ イラスト調(CelInk)`**（`celink`・帯状セルスペキュラ＋フレネル溝インク＋デフォルト輪郭 `outlinePx: 2.0 / outlineDark: 0.78`）を追加し、Step 9 のツール一覧へ `lida_cel_toon.py` を登録した。

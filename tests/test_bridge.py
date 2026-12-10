@@ -2,6 +2,7 @@
 
 import base64
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -664,6 +665,48 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
     def setUp(self):
         self._isolate_data()
 
+    @patch.dict(os.environ, {"CLAUDECODE": "1", "CODEX_THREAD_ID": "inherited"})
+    def test_claude_wait_pickup_and_progress_replace_codex(self):
+        chara_bridge.t_connection({"agent_name": "Codex", "tripo_state": "ready"})
+        chara_bridge._touch_wait_hb()
+        listening = chara_bridge.load_connection_state()
+        self.assertEqual(listening["agent_name"], "Claude Code")
+        self.assertFalse(listening["is_codex"])
+        self.assertEqual(listening["agent_state"], "listening")
+        req = chara_bridge.create_request({"step": 3, "title": "交代"})
+        chara_bridge.t_wait({"timeout_seconds": 0})
+        self.assertFalse(chara_bridge.WAIT_HB.exists())
+        for action in (None, chara_bridge.t_progress, chara_bridge.t_confirm):
+            if action:
+                action({"id": req["id"], "message": "確認"})
+            state = chara_bridge.load_connection_state()
+            self.assertEqual(state["agent_name"], "Claude Code")
+            self.assertFalse(state["is_codex"])
+        chara_bridge.t_connection({"tripo_state": "ready"})
+        self.assertEqual(chara_bridge._load_health()["agent_name"], "Claude Code")
+        self.assertFalse(chara_bridge._load_health()["is_codex"])
+
+    def test_mcp_client_name_overrides_inherited_environment(self):
+        folder = Path(self._tmpdir.name)
+        health = folder / ".chara_studio/health.json"
+        chara_bridge.write_json(health, {"agent_name": "Codex", "is_codex": True})
+        for client, expected in [("claude-code", "Claude Code"), ("codex_cli", "Codex")]:
+            messages = [
+                {"id": 1, "method": "initialize", "params": {"clientInfo": {"name": client}}},
+                {"id": 2, "method": "tools/call", "params": {"name": "report_connection_status",
+                                                            "arguments": {"tripo_state": "ready"}}},
+            ]
+            raw = subprocess.check_output(
+                [sys.executable, str(BRIDGE_DIR / "chara_bridge.py"), "mcp"], cwd=folder,
+                input="".join(json.dumps(dict(m, jsonrpc="2.0")) + "\n" for m in messages).encode(),
+                env=dict(os.environ, CLAUDECODE="0" if client == "claude-code" else "1",
+                         CLAUDE_CODE_ENTRYPOINT="", CODEX_THREAD_ID="inherited"), timeout=10)
+            result = json.loads(raw.splitlines()[-1])["result"]["content"][0]["text"]
+            state = json.loads(result)["connection"]
+            self.assertEqual(state["agent_name"], expected)
+            self.assertEqual(state["is_codex"], expected == "Codex")
+
+    @patch.dict(os.environ, {"CLAUDECODE": "", "CLAUDE_CODE_ENTRYPOINT": ""})
     @patch.object(chara_bridge, "_detect_codex_env", return_value=True)
     def test_codex_replaces_stale_agent_during_wait_and_work(self, detect):
         chara_bridge.t_connection({"agent_name": "Antigravity", "tripo_state": "ready"})
@@ -685,6 +728,7 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         chara_bridge.t_fail({"id": req["id"], "reason": "test"})
         self.assertFalse(chara_bridge.load_connection_state()["is_codex"])
 
+    @patch.dict(os.environ, {"CLAUDECODE": "", "CLAUDE_CODE_ENTRYPOINT": ""})
     @patch.object(chara_bridge, "_detect_codex_env", return_value=True)
     def test_codex_cli_progress_and_unnamed_report(self, detect):
         chara_bridge.t_connection({"agent_name": "Antigravity"})
