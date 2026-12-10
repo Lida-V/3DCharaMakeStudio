@@ -24,7 +24,7 @@ Starting the app, the 10 steps and sending requests to an agent, hair fixes with
 - **Automatic settings from motion and quality**: choose a motion level and a quality target at the start, and the plan, diagnostics, and depth of rig and penetration fixes for each step are adjusted.
 - **3D view**: rotate the models you made (`.glb` / `.vrm`) and check toon shading, expressions, hand poses, and motions on the spot.
 - **An 8-item diagnostic board**: tracks mesh, chin, penetration, material, bones, hands, eyes, and expressions as unchecked / needed / not needed / on hold / done, updated automatically from the agent's reports.
-- **Safe by default**: extra instructions are not run as-is; the agent first assesses their effect on later steps and confirms your intent. Credit limits and cleanup of unused data also wait for your approval.
+- **Generation and approval**: generation within the request proceeds without preapproval. The agent stops and reports insufficient balance or a specified limit. Deleting unused files still requires approval.
 
 ## Getting started
 
@@ -109,10 +109,10 @@ The 28 motions and the sword shape are bundled in [motions/](motions/README.md) 
 <details>
 <summary>Images = Tripo InfHeartOS / 3D = TripoMCP, in detail</summary>
 
-- **Images (Steps 1 and 3)**: Step 1 defaults to `Midjourney（Tripo InfHeartOS）`. Step 3 defaults to `GPT-Image 2.6（APIキー）` and can be switched to `Codex（画像生成）`, `GPT-Image 2.6 / 2.5（Tripo InfHeartOS）`, `NanoBanana Pro（Tripo InfHeartOS）`, or an external MCP service (Higgsfield and others). When the connected agent is Codex, `Codex（画像生成）` is chosen automatically for Steps 1 and 3.
+- **Image model**: each image stage inherits the previous model, parameters, external MCP service and notes. Override them per stage or select “Use previous image settings” to resume inheritance. The initial default is Midjourney (Tripo InfHeartOS), or Codex when connected. The 3D backend is independent.
 - **Step 3 flow**: from the chosen concept, make a formal character design sheet (plain background, front/back/side, costume structure, accessory breakdown, palette), then generate 3D in this order: (1) full body (T-pose front plus turnarounds), (2) the head with hair (down to a short neck) to replace the head, (3) accessories one at a time from single images. Images that pass inspection go to 3D one after another, and each result is returned to the app as it is ready. Images below the bar are regenerated up to twice per target before the app waits for your confirmation. Tripo part splitting is off by default (to avoid unneeded cut surfaces).
 - **3D (Steps 3–5 and 9)**: TripoMCP by default (switchable to Tripo InfHeartOS in the detailed settings). New 3D uses **Smartmesh P2.0 (T-pose) → smart UV → 2K texture**, followed by a base retexture before rigging, auto-rig, a stretch check in poses, the finger rig, and secondary motion; Step 9 retextures only the changed parts.
-- **Credit limits**: set separately for Tripo InfHeartOS and TripoMCP. New TripoMCP 3D is estimated at about 130 credits per part (Smartmesh 100 + UV 20 + texture 10), and the screen warns when the limit or balance may not be enough.
+- **Credit limits**: Tripo InfHeartOS and TripoMCP have independent limits. Leaving a field blank means unlimited for that service. Zero prevents spending. Estimates do not set limits.
 
 </details>
 

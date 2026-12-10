@@ -1665,7 +1665,7 @@ footer a:hover{text-decoration:underline}
         <div id="qualityBox" class="qualityBox" data-noi18n></div>
 
         <div id="designModelRow" class="designBar" hidden>
-          <label id="designModelLabel">生成モデル
+          <label id="designModelLabel">画像生成モデル
             <select id="designModelSel">
               <option value="Midjourney（Tripo InfHeartOS）">Midjourney（Tripo InfHeartOS）</option>
               <option value="Codex（画像生成）">Codex（画像生成）</option>
@@ -1678,6 +1678,8 @@ footer a:hover{text-decoration:underline}
               <option value="外部MCPサービス（Higgsfield等）">外部MCPサービス（Higgsfield等）</option>
             </select>
           </label>
+          <span id="imageSource" class="badge info" data-noi18n></span>
+          <button id="inheritImage" type="button" class="ghost" hidden>前の画像設定に戻す</button>
           <span id="designParamsWrap" class="paramWrap">
             <input id="designParams" type="text" placeholder="パラメータ（空でなし）">
             <button id="clearParamsBtn" type="button" class="ghost" title="パラメータを消す">✕</button>
@@ -1689,8 +1691,8 @@ footer a:hover{text-decoration:underline}
             <span id="gpt26KeyBadge" class="badge">未設定</span>
           </span>
           <span id="extMcpWrap" class="paramWrap" hidden>
-            <input id="mcpServiceInput" class="textIn" type="text" placeholder="サービス/MCP名（例: Higgsfield）" style="max-width:190px">
-            <input id="mcpNoteInput" class="textIn" type="text" placeholder="連携メモ/モデル指定（例: キャラ立ち絵・アニメ調）">
+            <input aria-label="MCP service" id="mcpServiceInput" class="textIn" type="text" placeholder="サービス/MCP名（例: Higgsfield）" style="max-width:190px">
+            <input aria-label="MCP model and notes" id="mcpNoteInput" class="textIn" type="text" placeholder="連携メモ/モデル指定（例: キャラ立ち絵・アニメ調）">
           </span>
         </div>
 
@@ -1732,21 +1734,6 @@ footer a:hover{text-decoration:underline}
 
         <div id="step3ExprOptBar" class="outputBox optOptionBox" hidden>
           <div class="outTitle"><span>🎭 表情シート強化オプション（任意・既定OFF）</span></div>
-          <div class="designBar" style="margin:6px 0 8px">
-            <label>🎨 表情シート用画像生成モデル
-              <select id="exprSheetModelSel">
-                <option value="Gemini API（Nanobanana3）">Gemini API（Nanobanana3）</option>
-                <option value="Antigravityで生成する">Antigravityで生成する</option>
-                <option value="GPT-Image 2.6（APIキー）">GPT-Image 2.6（APIキー）</option>
-                <option value="Codex（画像生成）">Codex（画像生成）</option>
-                <option value="GPT-Image 2.6（Tripo InfHeartOS）">GPT-Image 2.6（Tripo InfHeartOS）</option>
-                <option value="NanoBanana Pro（Tripo InfHeartOS）">NanoBanana Pro（Tripo InfHeartOS）</option>
-                <option value="GPT-Image 2.5（Tripo InfHeartOS）">GPT-Image 2.5（Tripo InfHeartOS）</option>
-                <option value="Midjourney（Tripo InfHeartOS）">Midjourney（Tripo InfHeartOS）</option>
-                <option value="外部MCPサービス（Higgsfield等）">外部MCPサービス（Higgsfield等）</option>
-              </select>
-            </label>
-          </div>
           <div class="outputPills">
             <label id="lblExprSheet3dMulti" class="optPill">
               <input id="exprSheet3dMultiChk" type="checkbox">
@@ -1784,17 +1771,6 @@ footer a:hover{text-decoration:underline}
               <option value="bottom_only">下のみ着せる（既定）</option>
               <option value="both">上下両方着せる</option>
             </select>
-            <select id="underwearImageModelSel" class="optPill" style="padding:4px 8px;font-size:12px" title="下着3D三面図の画像生成モデル／サービス" hidden>
-              <option value="Gemini API（Nanobanana3）">Gemini API（Nanobanana3）</option>
-              <option value="Antigravityで生成する">Antigravityで生成する</option>
-              <option value="外部MCPサービス（Higgsfield等）">外部MCPサービス（Higgsfield等）</option>
-              <option value="GPT-Image 2.6（APIキー）">GPT-Image 2.6（APIキー）</option>
-              <option value="Codex（画像生成）">Codex（画像生成）</option>
-              <option value="GPT-Image 2.6（Tripo InfHeartOS）">GPT-Image 2.6（Tripo InfHeartOS）</option>
-              <option value="NanoBanana Pro（Tripo InfHeartOS）">NanoBanana Pro（Tripo InfHeartOS）</option>
-              <option value="GPT-Image 2.5（Tripo InfHeartOS）">GPT-Image 2.5（Tripo InfHeartOS）</option>
-              <option value="Midjourney（Tripo InfHeartOS）">Midjourney（Tripo InfHeartOS）</option>
-            </select>
             <label id="lblKanzashiHair" class="optPill">
               <input id="chkKanzashiHair" type="checkbox">
               <span>💇‍♀️ Kanzashi で髪の毛束分け・曲げ調整も行う</span>
@@ -1818,25 +1794,6 @@ footer a:hover{text-decoration:underline}
             </label>
           </div>
           <input id="step4RetexNoteInput" class="optOptionInput" type="text" placeholder="例：腕と服、足と靴を分けて高精細化／髪は Kanzashi UV のため維持 等" hidden>
-        </div>
-
-        <div id="retexImageModelBar" class="outputBox optOptionBox" hidden>
-          <div class="outTitle"><span>🖼️ 再テクスチャ用 2D 参照画像の生成モデル（Step 4-3 / Step 9）</span></div>
-          <div class="designBar" style="margin:6px 0 2px">
-            <label>🖼️ 再テクスチャ2D参照モデル
-              <select id="retexImageModelSel">
-                <option value="Gemini API（Nanobanana3）">Gemini API（Nanobanana3）</option>
-                <option value="Antigravityで生成する">Antigravityで生成する</option>
-                <option value="GPT-Image 2.6（APIキー）">GPT-Image 2.6（APIキー）</option>
-                <option value="Codex（画像生成）">Codex（画像生成）</option>
-                <option value="GPT-Image 2.6（Tripo InfHeartOS）">GPT-Image 2.6（Tripo InfHeartOS）</option>
-                <option value="NanoBanana Pro（Tripo InfHeartOS）">NanoBanana Pro（Tripo InfHeartOS）</option>
-                <option value="GPT-Image 2.5（Tripo InfHeartOS）">GPT-Image 2.5（Tripo InfHeartOS）</option>
-                <option value="Midjourney（Tripo InfHeartOS）">Midjourney（Tripo InfHeartOS）</option>
-                <option value="外部MCPサービス（Higgsfield等）">外部MCPサービス（Higgsfield等）</option>
-              </select>
-            </label>
-          </div>
         </div>
 
         <div id="nailOptBar" class="outputBox optOptionBox" hidden>
@@ -1909,7 +1866,7 @@ footer a:hover{text-decoration:underline}
               <span>実行モード</span>
               <select id="tripoMode">
                 <option value="threeview_to_3d">一括：三面図生成 → 分割 → 3D投入（Smartmesh → SmartUV → 2Kテクスチャ）</option>
-                <option value="image_gen">Tripo InfHeartOS: 画像・三面図・表情シート生成のみ</option>
+                <option value="image_gen">選択モデルで画像・三面図・表情シート生成のみ</option>
                 <option value="image_to_model">TripoMCP: 画像から新規3D生成（Smartmesh → SmartUV → 2Kテクスチャ）</option>
                 <option value="multiview_to_model">TripoMCP: 三面図から新規3D生成（Smartmesh → SmartUV → 2Kテクスチャ）</option>
                 <option value="autorig">TripoMCP: オートリグ (VRM 1.0骨格導入)</option>
@@ -1938,20 +1895,6 @@ footer a:hover{text-decoration:underline}
                 <option value="アクセサリー・翼・小物">アクセサリー・翼・小物</option>
               </select>
             </label>
-            <label class="field" id="fldStep3Model">
-              <span>画像生成モデル（Step 3 三面図・頭髪・小物用）</span>
-              <select id="step3ModelSel">
-                <option value="GPT-Image 2.6（APIキー）">GPT-Image 2.6（APIキー）</option>
-                <option value="Codex（画像生成）">Codex（画像生成）</option>
-                <option value="GPT-Image 2.6（Tripo InfHeartOS）">GPT-Image 2.6（Tripo InfHeartOS）</option>
-                <option value="NanoBanana Pro（Tripo InfHeartOS）">NanoBanana Pro（Tripo InfHeartOS）</option>
-                <option value="GPT-Image 2.5（Tripo InfHeartOS）">GPT-Image 2.5（Tripo InfHeartOS）</option>
-                <option value="Midjourney（Tripo InfHeartOS）">Midjourney（Tripo InfHeartOS）</option>
-                <option value="Gemini API（Nanobanana3）">Gemini API（Nanobanana3）</option>
-                <option value="Antigravityで生成する">Antigravityで生成する</option>
-                <option value="外部MCPサービス（Higgsfield等）">外部MCPサービス（Higgsfield等）</option>
-              </select>
-            </label>
             <label class="field" id="fldExpr">
               <span>表情レベル（動きプリセット連動・手動変更可）</span>
               <select id="exprSel">
@@ -1970,17 +1913,18 @@ footer a:hover{text-decoration:underline}
             </label>
             <label class="field" id="fldCreditInfheart">
               <span>Tripo InfHeartOS クレジット上限</span>
-              <input type="number" id="creditLimitInfheart" min="0" step="10" placeholder="未設定">
+              <input type="number" id="creditLimitInfheart" min="0" step="10" placeholder="空欄は上限なし">
             </label>
             <label class="field" id="fldCreditMcp">
               <span>TripoMCP クレジット上限</span>
-              <input type="number" id="creditLimitMcp" min="0" step="10" placeholder="未設定">
+              <input type="number" id="creditLimitMcp" min="0" step="10" placeholder="空欄は上限なし">
             </label>
             <label class="field" id="fldEstParts">
               <span>想定パーツ数（既定: 全身3 / 単体1）</span>
               <input type="number" id="estPartsCount" min="1" max="30" step="1" placeholder="自動（3）">
             </label>
           </div>
+          <div id="creditHint" class="tripoNote info">空欄は上限なし。生成前の承認は不要です。0 は消費不可です。</div>
           <div class="checks" id="checksRow">
             <label id="lblSmartmesh" class="locked">
               <input type="checkbox" id="chkSmartmesh" checked>
@@ -2339,7 +2283,7 @@ const STEP_EN = {
     desc: "From the chosen concept illustration, make a character design sheet and a full-body turnaround, then build the base 3D from the full body, a head with hair (swapped in, scalp filled) and single accessories. Tripo part splitting and extra parts or a bare body are added only when turned on.",
     cta: "🚀 Request turnaround → 3D in one go",
     placeholder: "e.g. Generate the accessories together with the outfit / also add Tripo part splitting and a bare body for outfit swaps",
-    rule: "<b>Default one-go pipeline:</b> Unless told otherwise, images are made with <b>GPT-Image 2.6 (API key)</b>, split into separate views, and sent as <b>Smartmesh P2.0 (T-pose) → Smart UV → 2K texture</b> (about 130 cr per part: Smartmesh 100 + UV 20 + 2K 10).<br><b>Generation flow and image checks (<code>part-generation.md</code>):</b> First make and check a <b>character design sheet</b> from the chosen concept, then work in three lines: ① <b>full body (T-pose turnaround)</b>, ② <b>head with hair (short neck, no outfit) swapped in with the scalp filled</b>, ③ <b>single accessories generated from their own images</b>. (<b>Tripo part splitting is off by default</b> to avoid needless cut faces and hollows when bending; turn it on above, or add a hairless head, a clothed body, a bare body or an accessory sheet only when needed. When used, welding before rigging, overlap margins and a bend-hollow check are required. Backgrounds are a plain light color, never transparent.) Do not add accessories that are not on the design sheet; images that fail the checks are regenerated automatically (up to 2 times), and passing images go to 3D in parallel.<br><b>Parts policy:</b> Aim for high quality: unless told otherwise, generate every part the design needs (you can ask in the memo to generate them together or leave some out; only when the limit or balance runs short, ask the user instead of dropping parts).<br><b>Important:</b> Never feed a whole overview sheet as one head input; always split it into separate views before 3D generation.",
+    rule: "<b>Default one-go pipeline:</b> Images use the previous image model and MCP settings unless changed, split into separate views, and sent as <b>Smartmesh P2.0 (T-pose) → Smart UV → 2K texture</b> (about 130 cr per part: Smartmesh 100 + UV 20 + 2K 10).<br><b>Generation flow and image checks (<code>part-generation.md</code>):</b> First make and check a <b>character design sheet</b> from the chosen concept, then work in three lines: ① <b>full body (T-pose turnaround)</b>, ② <b>head with hair (short neck, no outfit) swapped in with the scalp filled</b>, ③ <b>single accessories generated from their own images</b>. (<b>Tripo part splitting is off by default</b> to avoid needless cut faces and hollows when bending; turn it on above, or add a hairless head, a clothed body, a bare body or an accessory sheet only when needed. When used, welding before rigging, overlap margins and a bend-hollow check are required. Backgrounds are a plain light color, never transparent.) Do not add accessories that are not on the design sheet; images that fail the checks are regenerated automatically (up to 2 times), and passing images go to 3D in parallel.<br><b>Parts policy:</b> Aim for high quality: unless told otherwise, generate every part the design needs (you can ask in the memo to generate them together or leave some out; only when the limit or balance runs short, ask the user instead of dropping parts).<br><b>Important:</b> Never feed a whole overview sheet as one head input; always split it into separate views before 3D generation.",
     checks: [
       "Made and confirmed a character design sheet from the chosen concept that shows the back, outfit layers and the accessory list",
       "Gathered the needed source images (full-body turnaround, head with hair, single accessories) and cut them per view",
@@ -2540,7 +2484,11 @@ const I18N_TXT = {
   "◀ 前の工程": "◀ Previous step",
   "次の工程 ▶": "Next step ▶",
   "✦ 自動設定中…": "✦ Setting automatically…",
-  "生成モデル": "Model",
+  "画像生成モデル": "Image model",
+  "画像生成モデルと外部MCP設定は次の画像工程へ引き継がれます。": "Image model and MCP settings carry over to later image steps.",
+  "前の画像設定に戻す": "Use previous image settings",
+  "空欄は上限なし": "Blank = unlimited",
+  "空欄は上限なし。生成前の承認は不要です。0 は消費不可です。": "Blank means unlimited. No approval before generation. Zero prevents spending.",
   "パラメータ（空でなし）": "Parameters (blank for none)",
   "パラメータを消す": "Clear parameters",
   "GPT-Image 2.6 APIキー（ローカル安全保存）": "GPT-Image 2.6 API key (stored locally)",
@@ -2622,7 +2570,7 @@ const I18N_TXT = {
   "自動設定済": "Set automatically",
   "実行モード": "Run mode",
   "一括：三面図生成 → 分割 → 3D投入（Smartmesh → SmartUV → 2Kテクスチャ）": "All in one: turnaround → split → 3D (Smartmesh → SmartUV → 2K texture)",
-  "Tripo InfHeartOS: 画像・三面図・表情シート生成のみ": "Tripo InfHeartOS: images, turnarounds and expression sheets only",
+  "選択モデルで画像・三面図・表情シート生成のみ": "Selected model for images, turnarounds and expression sheets only",
   "TripoMCP: 画像から新規3D生成（Smartmesh → SmartUV → 2Kテクスチャ）": "TripoMCP: new 3D from an image (Smartmesh → SmartUV → 2K texture)",
   "TripoMCP: 三面図から新規3D生成（Smartmesh → SmartUV → 2Kテクスチャ）": "TripoMCP: new 3D from a turnaround (Smartmesh → SmartUV → 2K texture)",
   "TripoMCP: オートリグ (VRM 1.0骨格導入)": "TripoMCP: auto-rig (VRM 1.0 skeleton)",
@@ -2854,14 +2802,14 @@ const I18N_TXT = {
   "既存モデルへ VRM 1.0 骨格を入れる工程のため、新規3D生成の Smartmesh P2.0 / Tポーズ 設定は": "This step adds a VRM 1.0 skeleton to an existing model, so the Smartmesh P2.0 / T-pose settings for new 3D are",
   "です（送信FBXは150MB以内）。": "(the FBX sent must be under 150 MB).",
   "三面図→分割→3D一括（Smartmesh→SmartUV→2K）": "Turnaround → split → 3D in one go (Smartmesh → SmartUV → 2K)",
-  "Tripo InfHeartOS 画像生成のみ": "Tripo InfHeartOS images only",
+  "選択モデルで画像生成のみ": "Images only with the selected model",
   "Smartmesh P2.0(Tポーズ)→SmartUV→2K": "Smartmesh P2.0 (T-pose) → SmartUV → 2K",
   "三面図3D（Smartmesh→SmartUV→2K）": "Turnaround to 3D (Smartmesh → SmartUV → 2K)",
   "オートリグ（VRM 1.0）": "Auto-rig (VRM 1.0)",
   "再テクスチャ": "Retexture",
   "Blender 修正・検査": "Blender fixes and checks",
   "詳細設定：Tripo InfHeartOS クレジット上限": "Settings: Tripo InfHeartOS credit limit",
-  "詳細設定：実行モード・画像生成モデル・3Dバックエンド・想定パーツ数・クレジット上限": "Settings: run mode, image model, 3D backend, expected parts, credit limits",
+  "詳細設定：実行モード・3Dバックエンド・想定パーツ数・クレジット上限": "Settings: run mode, image model, 3D backend, expected parts, credit limits",
   "詳細設定：実行モード・3Dバックエンド・対象部位・想定パーツ数・Smartmesh / Tポーズ・クレジット上限": "Settings: run mode, 3D backend, target part, expected parts, Smartmesh / T-pose, credit limits",
   "詳細設定：実行モード・3Dバックエンド・クレジット上限": "Settings: run mode, 3D backend, credit limits",
   "詳細設定：対象部位": "Settings: target part",
@@ -3437,7 +3385,7 @@ const STEPS = [
     desc: "採用したコンセプトイラストから『キャラクターデザインシート』と全身三面図を作り、基本は全身＋髪ありの頭（差し替え＆頭皮補完）・小物単体でベース 3D を作成します（Tripo パーツ分け［分解］や分けたい部位・素体は任意設定ON時のみ追加）。",
     cta: "🚀 三面図生成〜3D投入を一括依頼する",
     placeholder: "例：小物は分けずに衣装と一体で生成したい／着せ替え用に Tripo パーツ分けや素体も追加したい など",
-    rule: "<b>一括パイプライン既定:</b> 特別な指定がない限り、画像は <b>GPT-Image 2.6（APIキー）</b> で生成し、個別ビューへ分割した上で <b>Smartmesh P2.0（Tポーズ）→ スマートUV → 2Kテクスチャ</b>（1パーツ目安 130 cr：Smartmesh 100 + UV 20 + 2K 10）で投入します。<br><b>基本生成フロー＆画像監査ルール（<code>part-generation.md</code>）:</b> 最初に採用コンセプトから<b>『キャラクターデザインシート』</b>を作成・監査し、基本は ①<b>全身（Tポーズ三面図）</b>、②<b>髪ありの頭（短い首まで・衣装なし）＋頭皮補完で差し替え</b>、③<b>小物単体画像から生成</b>の 3 系統で進めます（<b>Tripo パーツ分け機能［パーツ分解］は不要な切断面・曲げ空洞を避けるため既定 OFF の任意設定</b>。上のチェックを ON にしたときや髪なしの頭・衣装付きの体・素体・飾りシートが必要なときだけ任意追加。使用時はリグ前溶接・重ね代＋曲げ空洞監査を必須実施。背景は無地の明るい色指定・透過禁止）。デザインシートに無い飾りは足さず、基準を満たさない画像は自動で再生成（最大 2 回）し、合格画像から順次並行で 3D 化します。<br><b>パーツ生成方針:</b> 基本はハイクオリティ前提のため、別段の指示がない限りデザイン上必要なパーツを省略せず生成します（一体生成・省略したい場合はメモ欄で指定可。上限・残高不足時のみ勝手に省かずユーザーへ相談）。<br><b>重要:</b> 一覧シートをそのまま1つの頭部生成入力にせず、必ず個別ビューへ分割してから3D生成へ渡します。",
+    rule: "<b>一括パイプライン既定:</b> 画像は前の工程から引き継いだモデル・MCP設定（変更可）で生成し、個別ビューへ分割した上で <b>Smartmesh P2.0（Tポーズ）→ スマートUV → 2Kテクスチャ</b>（1パーツ目安 130 cr：Smartmesh 100 + UV 20 + 2K 10）で投入します。<br><b>基本生成フロー＆画像監査ルール（<code>part-generation.md</code>）:</b> 最初に採用コンセプトから<b>『キャラクターデザインシート』</b>を作成・監査し、基本は ①<b>全身（Tポーズ三面図）</b>、②<b>髪ありの頭（短い首まで・衣装なし）＋頭皮補完で差し替え</b>、③<b>小物単体画像から生成</b>の 3 系統で進めます（<b>Tripo パーツ分け機能［パーツ分解］は不要な切断面・曲げ空洞を避けるため既定 OFF の任意設定</b>。上のチェックを ON にしたときや髪なしの頭・衣装付きの体・素体・飾りシートが必要なときだけ任意追加。使用時はリグ前溶接・重ね代＋曲げ空洞監査を必須実施。背景は無地の明るい色指定・透過禁止）。デザインシートに無い飾りは足さず、基準を満たさない画像は自動で再生成（最大 2 回）し、合格画像から順次並行で 3D 化します。<br><b>パーツ生成方針:</b> 基本はハイクオリティ前提のため、別段の指示がない限りデザイン上必要なパーツを省略せず生成します（一体生成・省略したい場合はメモ欄で指定可。上限・残高不足時のみ勝手に省かずユーザーへ相談）。<br><b>重要:</b> 一覧シートをそのまま1つの頭部生成入力にせず、必ず個別ビューへ分割してから3D生成へ渡します。",
     refs: ["input-materials.md", "multiangle-threeview.md", "part-generation.md", "expression-sheets.md", "hand-shape.md"],
     tools: [],
     defaultMode: "threeview_to_3d",
@@ -3633,7 +3581,7 @@ const STEP4_SUBS = [
     cta: "🚀 4-3 ベース再テクスチャを依頼する",
     placeholder: "例：リグ前に髪・顔（皮膚）・上半身・下半身をベース再テクスチャし（4-2 の眼球は保持）、形状が変わった組は InfHeartOS 等で 2D 参照を作り直して fit-refs → TripoMCP で貼り直してください",
     defaultMode: "retexture",
-    rule: "<b>重複防止＆4-2 眼球保持ルール（再テクスチャ専用工程）:</b> 4-3 は再テクスチャ専用です。4 層立体眼球の構築や顎・服のモデリングは <b>4-2 で完了している前提</b>とし、4-3 では形状モデリングや眼球再構築を重複実行せず、<b>4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して上書きせず保持</b>します。<br><b>2D 参照再生成（InfHeartOS）→ fit-refs → 3D 貼り直し（TripoMCP）（<code>tripo-retexture.md</code> / <code>lida_retexture_kit.py</code>）:</b> 対象は <b>髪・顔（皮膚）・上半身・下半身</b> です。パーツ分離（髪と顔の分離等）や 4-1/4-2 の形状修正で元の三面図と輪郭・見える面が変わった組は、<code>lida_retexture_kit.py export</code> で出したガイド（<code>guide_*_bg.png</code>＋<code>current_*.png</code>＋デザインシート）をもとに <b>Tripo InfHeartOS（または指定の画像生成手段）で組ごとの前後参照画像（2D 原画）を作り直し → <code>lida_retexture_kit.py fit-refs</code> で外枠合わせ → TripoMCP（<code>tripo_import_model</code> / <code>tripo_texture_model</code>）で 3D 貼り直し</b> を行います（元の三面図と形・構成が変わっていない組のみ原画をそのまま TripoMCP へ渡して可）。<br><b>パック済みテクスチャ先祖返り防止＆極小UV三角形監査（<code>texture-touchup.md</code>）:</b> Blender パック済み画像の差し替え時は旧バッファ残存による先祖返りを防ぐため、必ず<b>新規保存→再読込→再パック後の実画素照合</b>を行い、極小UV三角形の滲み・白フリンジ0を確認します。<br><b>部位分割（任意オプション ON 時）:</b> 解像度確保や色滲み防止・靴の細部表現が必要なら <b>腕・服・足（脚）・靴を分けて個別に貼る</b>ことも可能です。Kanzashi で毛束 UV（<code>LW_StrandUV</code>）を作った髪は Smart UV をやり直さず維持します。骨格や表情で形が変わった部分だけ後の Step 9 で必要な部位を再貼り替えします。",
+    rule: "<b>重複防止＆4-2 眼球保持ルール（再テクスチャ専用工程）:</b> 4-3 は再テクスチャ専用です。4 層立体眼球の構築や顎・服のモデリングは <b>4-2 で完了している前提</b>とし、4-3 では形状モデリングや眼球再構築を重複実行せず、<b>4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して上書きせず保持</b>します。<br><b>2D 参照再生成（InfHeartOS）→ fit-refs → 3D 貼り直し（TripoMCP）（<code>tripo-retexture.md</code> / <code>lida_retexture_kit.py</code>）:</b> 対象は <b>髪・顔（皮膚）・上半身・下半身</b> です。パーツ分離（髪と顔の分離等）や 4-1/4-2 の形状修正で元の三面図と輪郭・見える面が変わった組は、<code>lida_retexture_kit.py export</code> で出したガイド（<code>guide_*_bg.png</code>＋<code>current_*.png</code>＋デザインシート）をもとに <b>選択した画像生成モデルで組ごとの前後参照画像（2D 原画）を作り直し → <code>lida_retexture_kit.py fit-refs</code> で外枠合わせ → TripoMCP（<code>tripo_import_model</code> / <code>tripo_texture_model</code>）で 3D 貼り直し</b> を行います（元の三面図と形・構成が変わっていない組のみ原画をそのまま TripoMCP へ渡して可）。<br><b>パック済みテクスチャ先祖返り防止＆極小UV三角形監査（<code>texture-touchup.md</code>）:</b> Blender パック済み画像の差し替え時は旧バッファ残存による先祖返りを防ぐため、必ず<b>新規保存→再読込→再パック後の実画素照合</b>を行い、極小UV三角形の滲み・白フリンジ0を確認します。<br><b>部位分割（任意オプション ON 時）:</b> 解像度確保や色滲み防止・靴の細部表現が必要なら <b>腕・服・足（脚）・靴を分けて個別に貼る</b>ことも可能です。Kanzashi で毛束 UV（<code>LW_StrandUV</code>）を作った髪は Smart UV をやり直さず維持します。骨格や表情で形が変わった部分だけ後の Step 9 で必要な部位を再貼り替えします。",
     refs: ["tripo-retexture.md", "texture-touchup.md", "hair-workflow.md", "model-tools.md", "recent-production-lessons.md"],
     tools: ["lida_retexture_kit.py"],
     checkIndices: [8]
@@ -3702,7 +3650,7 @@ function getManualStepKey(stepId) {
 
 const MODE_LABELS = {
   threeview_to_3d: "三面図→分割→3D一括（Smartmesh→SmartUV→2K）",
-  image_gen: "Tripo InfHeartOS 画像生成のみ",
+  image_gen: "選択モデルで画像生成のみ",
   image_to_model: "Smartmesh P2.0(Tポーズ)→SmartUV→2K",
   multiview_to_model: "三面図3D（Smartmesh→SmartUV→2K）",
   autorig: "オートリグ（VRM 1.0）",
@@ -3717,7 +3665,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.5.6.2";
+const APP_VERSION = "1.5.7.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4043,6 +3991,8 @@ function getAutoStepConfig(stepId, motion, quality) {
   };
 }
 
+const IMAGE_STAGES = ["1", "3", "4-1", "4-2", "4-3", "5", "6", "7", "8-1", "8-2", "9"];
+
 function defaultState() {
   const motion = "配信・アバター標準";
   const quality = "実用標準（全身＋表情＋破綻なし）";
@@ -4052,9 +4002,8 @@ function defaultState() {
     expression: MOTION_PRESETS[motion].expr,
     quality,
     designModel: "Midjourney（Tripo InfHeartOS）",
-    step3Model: "GPT-Image 2.6（APIキー）",
+    imageOverrides: {},
     userPickedDesignModel: false,
-    userPickedStep3Model: false,
     backend3d: "TripoMCP（既定）",
     designParams: "--ar 16:9 --niji 8",
     designParamsCleared: false,
@@ -4069,13 +4018,10 @@ function defaultState() {
     grayscaleClayThreeview: true,
     exprSheet3dMulti: false,
     exprSheetMaps: false,
-    exprSheetModel: "Gemini API（Nanobanana3）",
-    retexImageModel: "Gemini API（Nanobanana3）",
     clothFitModeling: false,
     clothFitNote: "",
     underwearModeling: false,
     underwearWear: "bottom_only",
-    underwearImageModel: "Gemini API（Nanobanana3）",
     irisShape: "平ら（アニメ・VRM標準）",
     kanzashiHair: false,
     retopoBake: true,
@@ -4092,7 +4038,7 @@ function defaultState() {
     checks: {},
     prompts: {},
     manual: { steps: {}, diag: false, expr: false },
-    tripo: { mode: "image_gen", part: "全身（衣装付きの体＋頭＋飾り）", smartmesh: true, tpose: true, creditLimit: "", creditLimitInfheart: "", creditLimitMcp: "", estParts: "" },
+    tripo: { mode: "image_gen", part: "全身（衣装付きの体＋頭＋飾り）", smartmesh: true, tpose: true, creditLimitInfheart: "", creditLimitMcp: "", estParts: "" },
     diag: buildAutoDiag(motion, quality),
     refs: [],
     dismissedRefHashes: [],
@@ -4105,7 +4051,7 @@ let state = defaultState();
 function mergeState(parsed) {
   const base = defaultState();
   if (!parsed || typeof parsed !== "object") return base;
-  const next = Object.assign(base, parsed);
+  const next = Object.assign({}, base, parsed);
   if (!parsed.motion && parsed.usage) {
     next.motion = LEGACY_USAGE_TO_MOTION[parsed.usage] || base.motion;
   }
@@ -4118,11 +4064,30 @@ function mergeState(parsed) {
   if (typeof parsed.designModel === "string") {
     next.designModel = LEGACY_DESIGN_MODEL[parsed.designModel] || parsed.designModel;
   }
-  if (typeof parsed.step3Model === "string") {
-    next.step3Model = LEGACY_DESIGN_MODEL[parsed.step3Model] || parsed.step3Model;
-  }
   next.userPickedDesignModel = !!parsed.userPickedDesignModel;
-  next.userPickedStep3Model = !!parsed.userPickedStep3Model;
+  next.imageOverrides = {};
+  if (parsed.imageOverrides && typeof parsed.imageOverrides === "object") {
+    for (const key of IMAGE_STAGES) {
+      const fields = parsed.imageOverrides[key];
+      if (!fields || typeof fields !== "object") continue;
+      const clean = {};
+      for (const k of ["model", "params", "service", "note"]) {
+        if (typeof fields[k] === "string") clean[k] = fields[k];
+      }
+      if (Object.keys(clean).length) next.imageOverrides[key] = clean;
+    }
+  } else {
+    // Preserve old manual choices without treating factory defaults as overrides.
+    for (const [key, field] of [["3","step3Model"],["4-2","underwearImageModel"],["4-3","retexImageModel"],["8-1","exprSheetModel"]]) {
+      const value = parsed[field];
+      if (typeof value !== "string" || !value) continue;
+      if (key === "3" ? !parsed.userPickedStep3Model && ["GPT-Image 2.6（APIキー）","Codex（画像生成）"].includes(value)
+                      : value === "Gemini API（Nanobanana3）") continue;
+      next.imageOverrides[key] = {model: LEGACY_DESIGN_MODEL[value] || value};
+    }
+    if (next.imageOverrides["4-3"]) next.imageOverrides["9"] = {...next.imageOverrides["4-3"]};
+  }
+  for (const k of ["step3Model","underwearImageModel","exprSheetModel","retexImageModel","userPickedStep3Model"]) delete next[k];
   if (typeof parsed.backend3d === "string") {
     next.backend3d = parsed.backend3d === "InfHeartOS" ? "Tripo InfHeartOS" : parsed.backend3d;
   }
@@ -4140,20 +4105,11 @@ function mergeState(parsed) {
   next.grayscaleClayThreeview = typeof parsed.grayscaleClayThreeview === "boolean" ? parsed.grayscaleClayThreeview : base.grayscaleClayThreeview;
   next.exprSheet3dMulti = !!parsed.exprSheet3dMulti;
   next.exprSheetMaps = !!parsed.exprSheetMaps;
-  if (typeof parsed.exprSheetModel === "string" && parsed.exprSheetModel) {
-    next.exprSheetModel = LEGACY_DESIGN_MODEL[parsed.exprSheetModel] || parsed.exprSheetModel;
-  }
-  if (typeof parsed.retexImageModel === "string" && parsed.retexImageModel) {
-    next.retexImageModel = LEGACY_DESIGN_MODEL[parsed.retexImageModel] || parsed.retexImageModel;
-  }
   next.clothFitModeling = !!parsed.clothFitModeling;
   if (typeof parsed.clothFitNote === "string") next.clothFitNote = parsed.clothFitNote;
   next.underwearModeling = !!parsed.underwearModeling;
   if (parsed.underwearWear === "bottom_only" || parsed.underwearWear === "both") {
     next.underwearWear = parsed.underwearWear;
-  }
-  if (typeof parsed.underwearImageModel === "string" && parsed.underwearImageModel) {
-    next.underwearImageModel = LEGACY_DESIGN_MODEL[parsed.underwearImageModel] || parsed.underwearImageModel;
   }
   const validIrisShapes = ["平ら（アニメ・VRM標準）", "くぼみ型（立体感・透明感重視）", "ふくらみ（写実寄り・角膜盛り）", "事前比較して選ぶ"];
   if (typeof parsed.irisShape === "string" && validIrisShapes.includes(parsed.irisShape)) {
@@ -4201,10 +4157,10 @@ function mergeState(parsed) {
   if (next.tripo.part === "全身（素体・衣装一式）") {
     next.tripo.part = "全身（衣装付きの体＋頭＋飾り）";
   }
-  if (next.tripo.creditLimit !== "" && next.tripo.creditLimit != null) {
-    if (next.tripo.creditLimitMcp === "" || next.tripo.creditLimitMcp == null) next.tripo.creditLimitMcp = next.tripo.creditLimit;
-    if (next.tripo.creditLimitInfheart === "" || next.tripo.creditLimitInfheart == null) next.tripo.creditLimitInfheart = next.tripo.creditLimit;
+  if (parsed.tripo && typeof parsed.tripo === "object" && !("creditLimitMcp" in parsed.tripo) && !("creditLimitInfheart" in parsed.tripo)) {
+    next.tripo.creditLimitMcp = next.tripo.creditLimitInfheart = parsed.tripo.creditLimit ?? "";
   }
+  delete next.tripo.creditLimit;
   next.diag = Object.assign(buildAutoDiag(next.motion, next.quality), parsed.diag || {});
   next.checks = parsed.checks && typeof parsed.checks === "object" ? parsed.checks : {};
   next.prompts = parsed.prompts && typeof parsed.prompts === "object" ? parsed.prompts : {};
@@ -4227,9 +4183,8 @@ function applyAutoSettings(force = false) {
   if (force) {
     const isCodex = !!(lastConnData && lastConnData.is_codex);
     state.designModel = isCodex ? "Codex（画像生成）" : "Midjourney（Tripo InfHeartOS）";
-    state.step3Model = isCodex ? "Codex（画像生成）" : "GPT-Image 2.6（APIキー）";
+    state.imageOverrides = {};
     state.userPickedDesignModel = false;
-    state.userPickedStep3Model = false;
     state.backend3d = "TripoMCP（既定）";
     state.designParams = "--ar 16:9 --niji 8";
     state.designParamsCleared = false;
@@ -4673,40 +4628,57 @@ function renderOutputBox() {
   });
 }
 
-function buildDesignConfigForModel(model) {
-  const m = model || "Midjourney（Tripo InfHeartOS）";
-  const isMj = m === "Midjourney（Tripo InfHeartOS）";
-  const isGpt26 = m === "GPT-Image 2.6（APIキー）";
-  const isExtMcp = m === "外部MCPサービス（Higgsfield等）";
-  const sec = secretsStatus.openai_gpt_image_26 || {};
+function usesImages(step) {
+  return [1, 3, 4, 8, 9].includes(step)
+    || ([5, 7].includes(step) && state.underwearModeling)
+    || (step === 6 && state.nailDesign)
+    || (step === state.activeStep && ["image_gen","threeview_to_3d","retexture"].includes(state.tripo.mode));
+}
+
+function imageSettings(step = state.activeStep) {
+  const key = String(getPromptKey(step));
+  const values = {model: state.designModel, params: state.designParams ?? "", service: state.mcpService ?? "", note: state.mcpNote ?? "", source: "1"};
+  for (const id of IMAGE_STAGES) {
+    const overrides = state.imageOverrides[id];
+    if (overrides) Object.assign(values, overrides, {source: id});
+    if (id === key) break;
+  }
+  return values;
+}
+
+function changeImageSetting(field, value) {
+  const key = String(getPromptKey(state.activeStep));
+  (state.imageOverrides[key] ||= {})[field] = value;
+  if (key === "1" && field === "model") state.userPickedDesignModel = true;
+  if (state.activeStep === 8 && !EXPR_MAPS_ALLOWED_MODELS.includes(imageSettings().model)) state.exprSheetMaps = false;
+  saveLocal();
+  renderDesignBar();
+  updateTripoUI();
+}
+
+function getActiveStepImageModel(step) {
+  return usesImages(step) ? imageSettings(step).model : "";
+}
+
+function getActiveDesignConfig(step) {
+  if (!usesImages(step)) return null;
+  const {model, params, service, note} = imageSettings(step);
+  const external = model === "外部MCPサービス（Higgsfield等）";
+  const key = model === "GPT-Image 2.6（APIキー）";
   return {
-    model: m,
-    params: isMj ? (state.designParams || "").trim() : "",
-    mcp_service: isExtMcp ? (state.mcpService || "").trim() : "",
-    mcp_note: isExtMcp ? (state.mcpNote || "").trim() : "",
-    api_key_provider: isGpt26 ? "openai_gpt_image_26" : "",
-    api_key_configured: isGpt26 ? !!sec.configured : false
+    model,
+    params: model === "Midjourney（Tripo InfHeartOS）" ? params.trim() : "",
+    mcp_service: external ? service.trim() : "",
+    mcp_note: external ? note.trim() : "",
+    api_key_provider: key ? "openai_gpt_image_26" : "",
+    api_key_configured: key && !!secretsStatus.openai_gpt_image_26?.configured
   };
 }
 
-function getActiveStepImageModel(stepId) {
-  if (stepId === 1) return state.designModel || "Midjourney（Tripo InfHeartOS）";
-  if (stepId === 3) return state.step3Model || "GPT-Image 2.6（APIキー）";
-  if (stepId === 4 && state.step4Sub === "4-2" && state.underwearModeling) {
-    return state.underwearImageModel || "Gemini API（Nanobanana3）";
-  }
-  if ((stepId === 4 && state.step4Sub === "4-3") || stepId === 9) {
-    return state.retexImageModel || "Gemini API（Nanobanana3）";
-  }
-  if (stepId === 8) return state.exprSheetModel || "Gemini API（Nanobanana3）";
-  return "";
-}
-
-function getActiveDesignConfig(stepId) {
-  const model = getActiveStepImageModel(stepId) || (stepId === 3
-    ? (state.step3Model || "GPT-Image 2.6（APIキー）")
-    : (state.designModel || "Midjourney（Tripo InfHeartOS）"));
-  return buildDesignConfigForModel(model);
+function creditLimit(value) {
+  if (value == null || String(value).trim() === "") return null;
+  const limit = Number(value);
+  return Number.isFinite(limit) ? Math.max(0, limit) : 0;
 }
 
 function renderGpt26Badge() {
@@ -4729,42 +4701,29 @@ function renderGpt26Badge() {
 
 function renderDesignBar() {
   const row = document.getElementById("designModelRow");
-  const lbl = document.getElementById("designModelLabel");
-  const isStep1 = state.activeStep === 1;
-  const isStep3 = state.activeStep === 3;
   const activeModel = getActiveStepImageModel(state.activeStep);
-  const needsAux = activeModel === "Midjourney（Tripo InfHeartOS）"
-    || activeModel === "GPT-Image 2.6（APIキー）"
-    || activeModel === "外部MCPサービス（Higgsfield等）";
-  if (!isStep1 && !isStep3 && !needsAux) {
-    row.hidden = true;
-    return;
-  }
-  row.hidden = false;
-  if (lbl) lbl.hidden = !isStep1 && !isStep3;
-  if (isStep1 || isStep3) {
-    const sel = document.getElementById("designModelSel");
-    sel.value = activeModel;
-    sel.disabled = false;
-    if (isStep3) {
-      const s3Sel = document.getElementById("step3ModelSel");
-      if (s3Sel) s3Sel.value = activeModel;
-    }
-  }
-
+  row.hidden = !activeModel;
+  if (!activeModel) return;
+  const key = String(getPromptKey(state.activeStep));
+  const settings = imageSettings();
+  document.getElementById("designModelSel").value = activeModel;
+  document.getElementById("inheritImage").hidden = key === "1" || !state.imageOverrides[key];
+  document.getElementById("imageSource").textContent = key === settings.source
+    ? (LANG === "en" ? "Applies to later steps" : "次の工程に引き継ぎ")
+    : (LANG === "en" ? "From Step " : "引き継ぎ元 Step ") + settings.source;
   document.getElementById("designParamsWrap").hidden = activeModel !== "Midjourney（Tripo InfHeartOS）";
-  document.getElementById("designParams").value = state.designParams ?? "";
+  document.getElementById("designParams").value = settings.params;
   document.getElementById("gpt26KeyWrap").hidden = activeModel !== "GPT-Image 2.6（APIキー）";
   document.getElementById("extMcpWrap").hidden = activeModel !== "外部MCPサービス（Higgsfield等）";
-  document.getElementById("mcpServiceInput").value = state.mcpService || "";
-  document.getElementById("mcpNoteInput").value = state.mcpNote || "";
+  document.getElementById("mcpServiceInput").value = settings.service;
+  document.getElementById("mcpNoteInput").value = settings.note;
   renderGpt26Badge();
 }
 
 const STEP_DETAIL_RULES = {
   1: { title: "詳細設定：Tripo InfHeartOS クレジット上限", fields: ["creditInfheart"], checks: false, note: false },
   2: null,
-  3: { title: "詳細設定：実行モード・画像生成モデル・3Dバックエンド・想定パーツ数・クレジット上限", fields: ["mode", "step3Model", "backend3d", "estParts", "creditInfheart", "creditMcp"], checks: true, note: true },
+  3: { title: "詳細設定：実行モード・3Dバックエンド・想定パーツ数・クレジット上限", fields: ["mode", "backend3d", "estParts", "creditInfheart", "creditMcp"], checks: true, note: true },
   4: { title: "詳細設定：実行モード・3Dバックエンド・対象部位・想定パーツ数・Smartmesh / Tポーズ・クレジット上限", fields: ["mode", "part", "backend3d", "estParts", "creditMcp"], checks: true, note: true },
   5: { title: "詳細設定：実行モード・3Dバックエンド・クレジット上限", fields: ["mode", "backend3d", "creditMcp"], checks: false, note: true },
   6: { title: "詳細設定：対象部位", fields: ["part"], checks: false, note: false },
@@ -4864,8 +4823,7 @@ function renderCreditEstimate() {
     return;
   }
   box.hidden = false;
-  const limMcpRaw = state.tripo.creditLimitMcp;
-  const limMcp = (limMcpRaw !== "" && limMcpRaw != null && !Number.isNaN(Number(limMcpRaw))) ? Number(limMcpRaw) : null;
+  const limMcp = creditLimit(state.tripo.creditLimitMcp);
   const mcpBal = (latestCredits && latestCredits.mcp_balance != null) ? Number(latestCredits.mcp_balance) : null;
   const warns = [];
   if (limMcp !== null && limMcp < est.credits) {
@@ -4895,12 +4853,13 @@ function syncDetailSettingsVisibility(sId, newGen) {
   const useInfheart3d = (state.backend3d === "Tripo InfHeartOS") && fset.has("creditMcp");
   document.getElementById("fldMode").hidden = !fset.has("mode");
   document.getElementById("fldPart").hidden = !fset.has("part");
-  document.getElementById("fldStep3Model").hidden = !fset.has("step3Model");
   document.getElementById("fldExpr").hidden = !fset.has("expr");
   document.getElementById("fldBackend3d").hidden = !fset.has("backend3d");
   document.getElementById("fldEstParts").hidden = !fset.has("estParts");
-  document.getElementById("fldCreditInfheart").hidden = !(fset.has("creditInfheart") || useInfheart3d);
-  document.getElementById("fldCreditMcp").hidden = !fset.has("creditMcp");
+  const imageStep = usesImages(sId);
+  document.getElementById("fldCreditInfheart").hidden = !(imageStep || useInfheart3d || fset.has("creditInfheart"));
+  document.getElementById("creditHint").hidden = !(imageStep || fset.has("creditMcp"));
+  document.getElementById("fldCreditMcp").hidden = !(fset.has("creditMcp") || (sId === 7 && state.underwearModeling));
   document.getElementById("checksRow").hidden = !(rule.checks && newGen);
   document.getElementById("tripoModeNote").hidden = !rule.note;
 }
@@ -4910,7 +4869,7 @@ function updateTripoUI() {
   const mode = state.tripo.mode || "image_gen";
   const newGen = isNewGenMode(mode);
   syncDetailSettingsVisibility(sId, newGen);
-  const isManual = !!state.manual.steps[getManualStepKey(sId)] || !!state.manual.expr;
+  const isManual = !!state.manual.steps[getManualStepKey(sId)] || !!state.manual.expr || !!state.imageOverrides[getPromptKey(sId)];
   const chkSm = document.getElementById("chkSmartmesh");
   const chkTp = document.getElementById("chkTPose");
   const lblSm = document.getElementById("lblSmartmesh");
@@ -4927,19 +4886,18 @@ function updateTripoUI() {
   chkSm.checked = state.tripo.smartmesh !== false;
   chkTp.checked = state.tripo.tpose !== false;
   document.getElementById("exprSel").value = state.expression || "標準表情（基本母音・瞬き・感情）";
-  document.getElementById("step3ModelSel").value = state.step3Model || "GPT-Image 2.6（APIキー）";
   document.getElementById("backend3dSel").value = state.backend3d || "TripoMCP（既定）";
 
-  if (sId === 1 || sId === 3) {
+  if (usesImages(sId)) {
     const cfg = getActiveDesignConfig(sId);
     if (cfg.model === "Midjourney（Tripo InfHeartOS）") {
-      autoSum.innerHTML = `✨ <b>自動設定：</b>Midjourney（Tripo InfHeartOS）${cfg.params ? " " + esc(cfg.params) : ""}`;
+      autoSum.innerHTML = `✨ <b>選択中：</b>Midjourney（Tripo InfHeartOS）${cfg.params ? " " + esc(cfg.params) : ""}`;
     } else if (cfg.model === "GPT-Image 2.6（APIキー）") {
       autoSum.innerHTML = `✨ <b>選択中：</b>GPT-Image 2.6（${cfg.api_key_configured ? "ローカルAPIキー済" : "APIキー未設定"}）`;
     } else if (cfg.model === "外部MCPサービス（Higgsfield等）") {
       autoSum.innerHTML = `✨ <b>外部MCP：</b>${esc(cfg.mcp_service || "外部MCPサービス")}`;
     } else {
-      autoSum.innerHTML = `✨ <b>自動設定：</b>${esc(cfg.model)}`;
+      autoSum.innerHTML = `✨ <b>選択中：</b>${esc(cfg.model)}`;
     }
   } else {
     const modeLbl = MODE_LABELS[mode] || mode;
@@ -4985,7 +4943,11 @@ function updateTripoUI() {
 
     if (mode === "image_gen") {
       note.className = "tripoNote info";
-      note.innerHTML = "<b>画像生成モード:</b> Step 1 は選択モデル（既定 Midjourney / Tripo InfHeartOS）、Step 3（三面図・頭髪・小物）は基本 <b>Tripo InfHeartOS</b>（既定 GPT-Image 2.6 / NanoBanana Pro 等）で作成します。外部APIキーや外部MCPへの切替も可能です。";
+      note.innerHTML = "<b>画像生成モード:</b> 画像生成モデルと外部MCP設定は次の画像工程へ引き継がれます。";
+    } else if (mode === "blender_only" && usesImages(sId)) {
+      note.className = "tripoNote info";
+      note.textContent = LANG === "en" ? "Image generation uses the selected model. Image credits may apply."
+        : "画像が必要な場合は選択したモデルを使用し、画像生成のクレジットがかかることがあります。";
     } else if (mode === "blender_only") {
       note.className = "tripoNote ok";
       note.innerHTML = "<b>Blender 修正・検査のみ:</b> TripoMCP の新規3D生成を行わないため、Smartmesh P2.0 / Tポーズ の指定は<b>不要</b>です（クレジット消費なし）。";
@@ -5006,7 +4968,6 @@ const OPTIONAL_BARS = [
   { id: "step3ExprOptBar",      show: (sId) => sId === 8 },
   { id: "step4OptBar",          show: (sId, subId) => sId === 4 && subId === "4-2" },
   { id: "step4RetexOptBar",     show: (sId, subId) => sId === 4 && subId === "4-3" },
-  { id: "retexImageModelBar",   show: (sId, subId) => (sId === 4 && subId === "4-3") || sId === 9 },
   { id: "nailOptBar",           show: (sId) => sId === 6 },
   { id: "step8OptBar",          show: (sId) => sId === 8 }
 ];
@@ -5053,13 +5014,11 @@ function renderOptionToggles(stepId, subId) {
   if (winkSel) winkSel.value = state.winkStyle || "gentle";
   const mouthSel = document.getElementById("mouthRigModeSel");
   if (mouthSel) mouthSel.value = state.mouthRigMode || "auto";
-  const exprModel = state.exprSheetModel || "Gemini API（Nanobanana3）";
-  const exprModelSel = document.getElementById("exprSheetModelSel");
-  if (exprModelSel) exprModelSel.value = exprModel;
+  const exprModel = imageSettings(8).model;
   const allowMaps = EXPR_MAPS_ALLOWED_MODELS.includes(exprModel);
   const mapsChk = document.getElementById("exprSheetMapsChk");
   const mapsLbl = document.getElementById("lblExprSheetMaps");
-  if (!allowMaps && state.exprSheetMaps) {
+  if (stepId === 8 && !allowMaps && state.exprSheetMaps) {
     state.exprSheetMaps = false;
   }
   if (mapsChk) {
@@ -5070,17 +5029,10 @@ function renderOptionToggles(stepId, subId) {
     if (!allowMaps) mapsLbl.classList.remove("on");
     mapsLbl.style.opacity = allowMaps ? "" : "0.52";
   }
-  const retexModelSel = document.getElementById("retexImageModelSel");
-  if (retexModelSel) retexModelSel.value = state.retexImageModel || "Gemini API（Nanobanana3）";
   const underwearWearSel = document.getElementById("underwearWearSel");
   if (underwearWearSel) {
     underwearWearSel.value = state.underwearWear || "bottom_only";
     underwearWearSel.hidden = !state.underwearModeling;
-  }
-  const underwearModelSel = document.getElementById("underwearImageModelSel");
-  if (underwearModelSel) {
-    underwearModelSel.value = state.underwearImageModel || "Gemini API（Nanobanana3）";
-    underwearModelSel.hidden = !state.underwearModeling;
   }
 }
 
@@ -5414,19 +5366,17 @@ function buildRequestText() {
   const tripoRule = newGen
     ? `新規3D生成パイプライン条件: モード=${state.tripo.mode}, Smartmesh P2.0=${state.tripo.smartmesh ? "ON（必須）" : "OFF"}, Tポーズ=${state.tripo.tpose ? "ON（必須）" : "OFF"}, 標準順序=Smartmesh P2.0（Tポーズ・quad=true）→スマートUV（tripo_uv_unwrap）→2Kテクスチャ, face_limit目安=頭部(髪あり)20,000〜25,000 / 全身(体+衣装)20,000〜25,000 / 小物・下着単体3,000〜8,000クワッド（省略時5,000回避）${state.tripo.mode === "threeview_to_3d" ? "（三面図生成→個別ビュー分割→3D投入まで一括自動実行）" : ""}`
     : (state.tripo.mode === "image_gen"
-      ? `実行モード: image_gen（Tripo InfHeartOS で画像・三面図・表情シートのみ作成。新規3D生成ではないため Smartmesh P2.0 / Tポーズ不要）`
+      ? `実行モード: image_gen（選択モデルで画像・三面図・表情シートのみ作成。新規3D生成ではないため Smartmesh P2.0 / Tポーズ不要）`
       : `実行モード: ${state.tripo.mode}（新規3D生成なしのため Smartmesh P2.0 / Tポーズ指定不要）`);
 
   const designLines = [];
   const activeImgModel = getActiveStepImageModel(s.id);
   if (activeImgModel) {
-    const cfg = buildDesignConfigForModel(activeImgModel);
-    if (s.id === 1 || s.id === 3) {
-      if (cfg.model === "GPT-Image 2.6（APIキー）") {
-        designLines.push(`画像生成モデル: GPT-Image 2.6（${cfg.api_key_configured ? "ローカル保存済みAPIキー使用" : "APIキー未設定"}）`);
-      } else {
-        designLines.push(`画像生成モデル: ${cfg.model}`);
-      }
+    const cfg = getActiveDesignConfig(s.id);
+    if (cfg.model === "GPT-Image 2.6（APIキー）") {
+      designLines.push(`画像生成モデル: GPT-Image 2.6（${cfg.api_key_configured ? "ローカル保存済みAPIキー使用" : "APIキー未設定"}）`);
+    } else {
+      designLines.push(`画像生成モデル: ${cfg.model}`);
     }
     if (cfg.model === "Midjourney（Tripo InfHeartOS）" && cfg.params) {
       designLines.push(`Midjourney パラメータ（プロンプト末尾に含める）: ${cfg.params}`);
@@ -5463,18 +5413,18 @@ function buildRequestText() {
     `対象部位: ${state.tripo.part}`,
     step8PolicyLine,
     (s.id === 3 || s.id === 4 || s.id === 5 || s.id === 9) ? `3D生成バックエンド: ${state.backend3d || "TripoMCP（既定）"}` : "",
-    (s.id === 1 || s.id === 3) ? `画像生成方針: 特別な指定がない限り、画像生成は基本 Tripo InfHeartOS（選択モデル）、3D生成・オートリグ・再テクスチャは基本 TripoMCP を使用` : "",
-    (state.tripo.mode === "retexture" && state.backend3d !== "Tripo InfHeartOS") ? `再テクスチャ実行方針: パーツ分離や 4-1/4-2 形状修正で元の三面図と輪郭・構成が変わった組は lida_retexture_kit.py export のガイドをもとに Tripo InfHeartOS（または指定画像生成手段）で組ごとの前後 2D 参照画像を作り直し → lida_retexture_kit.py fit-refs で外枠合わせ → TripoMCP（tripo_import_model / tripo_texture_model）で 3D 貼り直しを実施（形が変わっていない組のみ元原画のまま可）。4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して保持` : "",
+    activeImgModel ? "画像が必要な場合は選択モデルと指定MCPを使用。3Dバックエンドは別設定。生成前の追加承認は不要。" : "",
+    (state.tripo.mode === "retexture" && state.backend3d !== "Tripo InfHeartOS") ? `再テクスチャ実行方針: パーツ分離や 4-1/4-2 形状修正で元の三面図と輪郭・構成が変わった組は lida_retexture_kit.py export のガイドをもとに 選択した画像生成モデルで組ごとの前後 2D 参照画像を作り直し → lida_retexture_kit.py fit-refs で外枠合わせ → TripoMCP（tripo_import_model / tripo_texture_model）で 3D 貼り直しを実施（形が変わっていない組のみ元原画のまま可）。4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して保持` : "",
     (isS8 && state.exprSheet3dMulti) ? `表情シート強化（任意ON）: 2Dアニメ風3Dキャラクターベース＋多角度（正面・斜め45°・真横90°）で生成する` : "",
-    (isS8 && EXPR_MAPS_ALLOWED_MODELS.includes(state.exprSheetModel || "Gemini API（Nanobanana3）") && state.exprSheetMaps) ? `表情シート立体ガイド（任意ON・Gemini API（Nanobanana3）/ Antigravity / 外部MCPサービス専用・高コスト）: 立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用のみ・Blender の Normal Map / Displace への数値マップ直接適用禁止）` : "",
-    isS8 ? `表情シート用画像生成モデル: ${state.exprSheetModel || "Gemini API（Nanobanana3）"}` : "",
-    ((isS4 && sub.id === "4-3") || s.id === 9) ? `再テクスチャ用 2D 参照画像の生成モデル: ${state.retexImageModel || "Gemini API（Nanobanana3）"}` : "",
+    (isS8 && EXPR_MAPS_ALLOWED_MODELS.includes(activeImgModel) && state.exprSheetMaps) ? `表情シート立体ガイド（任意ON・Gemini API（Nanobanana3）/ Antigravity / 外部MCPサービス専用・高コスト）: 立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用のみ・Blender の Normal Map / Displace への数値マップ直接適用禁止）` : "",
+    isS8 ? `表情シート用画像生成モデル: ${activeImgModel}` : "",
+    ((isS4 && sub.id === "4-3") || s.id === 9) ? `再テクスチャ用 2D 参照画像の生成モデル: ${activeImgModel}` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `グレースケール3Dクレイ三面図（Smartmesh投入用・標準ON）: ${state.grayscaleClayThreeview ? "使う（カラー三面図［色・デザイン正本］とは別に、同位置・同縮尺で滑らかなグレースケール3Dクレイ三面図を別途生成し、Smartmesh P2.0 3Dメッシュ生成へはグレースケール3D画像を投入。後のテクスチャ貼り直しはカラー三面図を参照）" : "使わない（カラー三面図をそのまま Smartmesh へ投入）"}` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `Tripo パーツ分け機能（任意）: ${state.tripoPartSplit ? ("使う" + (state.tripoPartSplitNote ? "（" + state.tripoPartSplitNote + "）" : "（Tripo パーツ分解で部位分けし、分割境界は mesh-repair-completion.md に従いリグ前溶接・重ね代＋リグ後5関節曲げ空洞監査を実施）")) : "使わない（既定：不要な切断面・曲げ空洞を避けるため Tripo パーツ分解は行わず、全身・髪あり頭差し替え・小物単体＋必要時のみ個別編集生成で進める）"}` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `パーツ生成方針（part-generation.md）: 基本はハイクオリティ前提のため、全身（Tポーズ三面図）・髪ありの頭（頭皮補完で差し替え）・小物単体を基本とし、Tripo パーツ分解は任意設定 ON 時のみ実施、分けたい部位（衣装付きの体・髪なしの頭・飾りシート）や素体は必要時のみ追加する（別段の指示がない限り必要パーツを省略せず、上限・残高不足時のみ勝手に省かず確認・相談すること）` : "",
     (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止・原画ハイライト残存による二重ハイライト防止］・視線±20°対応の広い白目＆眼窩内壁色分け［目頭/目尻＝白目色、上下＝まぶた影色］・元の睫毛と近接する前髪はロック保護して触らず内側の板の目のみくり抜き、睫毛の分離・対称3Dリボン再構築は Step 8-1 へ集約）` : "",
     (isS4 && sub.id === "4-2") ? `指定箇所の服モデリング＆肌沿わせ（任意）: ${state.clothFitModeling ? ("行う" + (state.clothFitNote ? "（" + state.clothFitNote + "）" : "（part-generation.md エリース方式：肌切り出し／360°光線帯生成／lida_cloth_fit.py push-out & conform）")) : "不要"}` : "",
-    (((isS4 && sub.id === "4-2") || s.id === 5 || s.id === 7) && state.underwearModeling) ? `下着3D生成・着せ付け＆監査（任意ON / 着用範囲=${state.underwearWear === "both" ? "上下両方着せる" : "下のみ着せる（既定）"} / 画像生成モデル=${state.underwearImageModel || "Gemini API（Nanobanana3）"}）: 指定画像生成モデルで単体3Dアセット形式の下着三面図を生成→TripoMCP で3D化・素体密着（lida_cloth_fit.py inspect）・外衣装への突き抜け0（lida_penetration_check.py）・外衣装非表示＆着衣の2モード多視点・リグ後の股関節曲げ確認を実施` : "",
+    (((isS4 && sub.id === "4-2") || s.id === 5 || s.id === 7) && state.underwearModeling) ? `下着3D生成・着せ付け＆監査（任意ON / 着用範囲=${state.underwearWear === "both" ? "上下両方着せる" : "下のみ着せる（既定）"} / 画像生成モデル=${activeImgModel}）: 指定画像生成モデルで単体3Dアセット形式の下着三面図を生成→TripoMCP で3D化・素体密着（lida_cloth_fit.py inspect）・外衣装への突き抜け0（lida_penetration_check.py）・外衣装非表示＆着衣の2モード多視点・リグ後の股関節曲げ確認を実施` : "",
     (isS4 && sub.id === "4-2") ? `Kanzashi 髪の毛束分け・曲げ調整（任意）: ${state.kanzashiHair ? "行う（hair-workflow.md / リグ・4-3 再テクスチャ前に毛束境界分割・ワイヤー曲げによる干渉回避・LW_StrandUV 保護）" : "不要"}` : "",
     (isS4 && sub.id === "4-2" && state.retopoBake) ? `100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・標準ON）: 必要時のみ外部リポジトリ ${RETOPO_BAKE_REPO_URL} を読み込み（コード本体非同梱）、三角面の100%クワッド化・目/口/関節ループ生成・砂粒UV整理＆Cyclesベイクを実施。必ず原本非破壊＋Before/After 3段階監査ゲート（シルエット・影・UV・動作のいずれかが悪化したら即却下）を通すこと` : "",
     (isS4 && sub.id === "4-3") ? `腕・服・足・靴の分割再テクスチャ（任意）: ${state.step4RetexSplitParts ? ("分けて貼る" + (state.step4RetexNote ? "（" + state.step4RetexNote + "）" : "（標準の髪・顔（皮膚）・上半身・下半身に加え、腕・服・足・靴を個別グループで再テクスチャ／4-2 の4層立体眼球は保持）")) : "標準（髪・顔（皮膚）・上半身・下半身、必要時のみ個別対応／4-2 の4層立体眼球は保持）"}` : "",
@@ -5482,8 +5432,9 @@ function buildRequestText() {
     s.id === 6 ? `ネイルデザイン（任意）: ${state.nailDesign ? ("入れる" + (state.nailDesignNote ? "（" + state.nailDesignNote + "）" : "（衣装・キャラに合うデザインを提案・適用）")) : "不要"}` : "",
     isS8 ? `Step 8 事前選択: 片目閉じ=${({ gentle: "穏やかな閉じ目（通常瞬き準拠）", smile: "笑い目（にっこり弧）", compare: "事前比較して決定" }[state.winkStyle || "gentle"] || state.winkStyle)} / 口開閉方式=${({ jaw_fixed: "顎固定シェイプキー", bone_hybrid: "顎・唇ボーン併用（局所細分化）", auto: "用途に合わせる" }[state.mouthRigMode || "auto"] || state.mouthRigMode)}` : "",
     tripoRule,
-    state.tripo.creditLimitInfheart ? `Tripo InfHeartOS クレジット上限: ${state.tripo.creditLimitInfheart}` : "",
-    state.tripo.creditLimitMcp ? `TripoMCP クレジット上限: ${state.tripo.creditLimitMcp}` : "",
+    `Tripo InfHeartOS クレジット上限: ${creditLimit(state.tripo.creditLimitInfheart) ?? "上限なし"}`,
+    `TripoMCP クレジット上限: ${creditLimit(state.tripo.creditLimitMcp) ?? "上限なし"}`,
+    "依頼範囲の生成は事前承認不要。明示上限や残高を超える処理は実行せず報告する。",
     (() => {
       const est = computeMcpEstimate(s.id, state.tripo.mode, state.backend3d, state.tripo.part, state.tripo.estParts);
       return est ? `TripoMCP 制作見込みクレジット: 約 ${est.credits} cr（${est.desc}）` : "";
@@ -5644,13 +5595,10 @@ function applyCodexAutoModel(conn) {
     state.designModel = "Codex（画像生成）";
     changed = true;
   }
-  if (!state.userPickedStep3Model && state.step3Model !== "Codex（画像生成）") {
-    state.step3Model = "Codex（画像生成）";
-    changed = true;
-  }
   if (changed) {
     saveLocal();
     renderDesignBar();
+    renderOptionToggles(state.activeStep, getPromptKey(state.activeStep));
     updateTripoUI();
   }
 }
@@ -6079,24 +6027,14 @@ function bindHeaderEvents() {
     renderActiveStep();
   };
   document.getElementById("designModelSel").onchange = e => {
-    if (state.activeStep === 3) {
-      state.step3Model = e.target.value;
-      state.userPickedStep3Model = true;
-      const s3Sel = document.getElementById("step3ModelSel");
-      if (s3Sel) s3Sel.value = e.target.value;
-    } else {
-      state.designModel = e.target.value;
-      state.userPickedDesignModel = true;
-    }
-    saveLocal();
-    renderDesignBar();
-    updateTripoUI();
+    changeImageSetting("model", e.target.value);
+    renderOptionToggles(state.activeStep, getPromptKey(state.activeStep));
   };
-  document.getElementById("step3ModelSel").onchange = e => {
-    state.step3Model = e.target.value;
-    state.userPickedStep3Model = true;
+  document.getElementById("inheritImage").onclick = () => {
+    delete state.imageOverrides[getPromptKey(state.activeStep)];
     saveLocal();
     renderDesignBar();
+    renderOptionToggles(state.activeStep, getPromptKey(state.activeStep));
     updateTripoUI();
   };
   document.getElementById("backend3dSel").onchange = e => {
@@ -6105,29 +6043,10 @@ function bindHeaderEvents() {
     updateTripoUI();
     renderCreditEstimate();
   };
-  document.getElementById("designParams").oninput = e => {
-    state.designParams = e.target.value;
-    state.designParamsCleared = e.target.value.trim() === "";
-    saveLocal();
-    updateTripoUI();
-  };
-  document.getElementById("clearParamsBtn").onclick = () => {
-    state.designParams = "";
-    state.designParamsCleared = true;
-    document.getElementById("designParams").value = "";
-    saveLocal();
-    updateTripoUI();
-    toast("Midjourney パラメータをクリアしました");
-  };
-  document.getElementById("mcpServiceInput").oninput = e => {
-    state.mcpService = e.target.value;
-    saveLocal();
-    updateTripoUI();
-  };
-  document.getElementById("mcpNoteInput").oninput = e => {
-    state.mcpNote = e.target.value;
-    saveLocal();
-  };
+  document.getElementById("designParams").oninput = e => changeImageSetting("params", e.target.value);
+  document.getElementById("clearParamsBtn").onclick = () => changeImageSetting("params", "");
+  document.getElementById("mcpServiceInput").oninput = e => changeImageSetting("service", e.target.value);
+  document.getElementById("mcpNoteInput").oninput = e => changeImageSetting("note", e.target.value);
   document.getElementById("saveGpt26KeyBtn").onclick = async () => {
     if (!BRIDGE) { toast("start-bridge.cmd から開くとローカルへ安全に保存できます"); return; }
     const inp = document.getElementById("gpt26KeyInput");
@@ -6253,6 +6172,7 @@ function bindStepDetailEvents() {
   };
   document.getElementById("tripoMode").onchange = e => {
     state.tripo.mode = e.target.value;
+    renderDesignBar();
     state.manual.steps[getManualStepKey(state.activeStep)] = true;
     saveLocal();
     updateTripoUI();
@@ -6294,7 +6214,6 @@ function bindStepDetailEvents() {
   };
   document.getElementById("creditLimitMcp").oninput = e => {
     state.tripo.creditLimitMcp = e.target.value;
-    state.tripo.creditLimit = e.target.value;
     saveLocal();
     renderCreditEstimate();
   };
@@ -6369,6 +6288,7 @@ function bindOptionToggleEvents() {
         if (hint) hint.hidden = !state[t.key];
         saveLocal();
         if (t.onToggle) t.onToggle();
+        if (t.key === "nailDesign" || t.key === "underwearModeling") { renderDesignBar(); updateTripoUI(); }
       };
     }
     if (inp && t.noteKey) {
@@ -6387,29 +6307,9 @@ function bindOptionToggleEvents() {
   if (mouthSel) {
     mouthSel.onchange = e => { state.mouthRigMode = e.target.value; saveLocal(); };
   }
-  const exprModelSel = document.getElementById("exprSheetModelSel");
-  if (exprModelSel) {
-    exprModelSel.onchange = e => {
-      state.exprSheetModel = e.target.value;
-      if (!EXPR_MAPS_ALLOWED_MODELS.includes(state.exprSheetModel)) {
-        state.exprSheetMaps = false;
-      }
-      saveLocal();
-      renderOptionToggles(state.activeStep, state.activeStep === 4 ? state.step4Sub : (state.activeStep === 8 ? state.step8Sub : null));
-      renderDesignBar();
-    };
-  }
-  const retexModelSel = document.getElementById("retexImageModelSel");
-  if (retexModelSel) {
-    retexModelSel.onchange = e => { state.retexImageModel = e.target.value; saveLocal(); renderDesignBar(); };
-  }
   const underwearWearSel = document.getElementById("underwearWearSel");
   if (underwearWearSel) {
     underwearWearSel.onchange = e => { state.underwearWear = e.target.value; saveLocal(); };
-  }
-  const underwearModelSel = document.getElementById("underwearImageModelSel");
-  if (underwearModelSel) {
-    underwearModelSel.onchange = e => { state.underwearImageModel = e.target.value; saveLocal(); renderDesignBar(); };
   }
 }
 
@@ -6488,23 +6388,14 @@ function bindRequestEvents() {
       return;
     }
     try {
-      const limIh = (state.tripo.creditLimitInfheart === "" || state.tripo.creditLimitInfheart == null) ? null : Number(state.tripo.creditLimitInfheart);
-      const limMcp = (state.tripo.creditLimitMcp === "" || state.tripo.creditLimitMcp == null) ? null : Number(state.tripo.creditLimitMcp);
+      const limIh = creditLimit(state.tripo.creditLimitInfheart);
+      const limMcp = creditLimit(state.tripo.creditLimitMcp);
       const estObj = computeMcpEstimate(s.id, state.tripo.mode, state.backend3d, state.tripo.part, state.tripo.estParts);
       const estMcp = estObj ? estObj.credits : null;
       const isRetexStep = (isS4 && sub.id === "4-3") || s.id === 9;
-      const retexModel = state.retexImageModel || "Gemini API（Nanobanana3）";
-      const exprModel = state.exprSheetModel || "Gemini API（Nanobanana3）";
-      const underwearModel = state.underwearImageModel || "Gemini API（Nanobanana3）";
-      const allowExprMaps = isS8 && EXPR_MAPS_ALLOWED_MODELS.includes(exprModel) && !!state.exprSheetMaps;
-      let dcfg = (s.id === 1 || s.id === 3) ? getActiveDesignConfig(s.id) : null;
-      if (isRetexStep) {
-        dcfg = buildDesignConfigForModel(retexModel);
-      } else if (isS4 && sub.id === "4-2" && state.underwearModeling) {
-        dcfg = buildDesignConfigForModel(underwearModel);
-      } else if (isS8 && (state.exprSheet3dMulti || allowExprMaps || exprModel)) {
-        dcfg = buildDesignConfigForModel(exprModel);
-      }
+      const dcfg = getActiveDesignConfig(s.id);
+      const imageModel = dcfg?.model || "";
+      const allowExprMaps = isS8 && EXPR_MAPS_ALLOWED_MODELS.includes(imageModel) && !!state.exprSheetMaps;
       await api("/api/request", {
         lang: LANG,
         step: s.id,
@@ -6513,7 +6404,7 @@ function bindRequestEvents() {
         character_name: state.charaName,
         text,
         prompt: curPrompt,
-        credit_limit: limMcp !== null ? limMcp : limIh,
+        credit_limit: null,
         credit_limit_infheart: limIh,
         credit_limit_mcp: limMcp,
         estimated_mcp_credits: estMcp,
@@ -6530,6 +6421,7 @@ function bindRequestEvents() {
           quality: state.quality,
           activeStep: s.id,
           step4Sub: isS4 ? sub.id : null,
+          step4_sub: isS4 ? sub.id : null,
           step4SubTitle: isS4 ? sub.title : null,
           step4_sub_check_indices: isS4 ? sub.checkIndices : null,
           refs: sub ? (sub.refs || s.refs) : s.refs,
@@ -6544,13 +6436,13 @@ function bindRequestEvents() {
           grayscaleClayThreeview: !!state.grayscaleClayThreeview,
           exprSheet3dMulti: isS8 && !!state.exprSheet3dMulti,
           exprSheetMaps: allowExprMaps,
-          exprSheetImageModel: isS8 ? exprModel : "",
-          retextureImageModel: isRetexStep ? retexModel : "",
+          exprSheetImageModel: isS8 ? imageModel : "",
+          retextureImageModel: (isRetexStep || state.tripo.mode === "retexture") ? imageModel : "",
           clothFitModeling: !!state.clothFitModeling,
           clothFitNote: state.clothFitNote || "",
           underwearModeling: !!state.underwearModeling,
           underwearWear: state.underwearWear || "bottom_only",
-          underwearImageModel: (isS4 && sub.id === "4-2" && state.underwearModeling) ? underwearModel : "",
+          underwearImageModel: (state.underwearModeling && ((isS4 && sub.id === "4-2") || [5, 7].includes(s.id))) ? imageModel : "",
           kanzashiHair: !!state.kanzashiHair,
           retopoBake: !!state.retopoBake,
           ...(state.retopoBake ? { retopoBakeRepoUrl: RETOPO_BAKE_REPO_URL } : {}),

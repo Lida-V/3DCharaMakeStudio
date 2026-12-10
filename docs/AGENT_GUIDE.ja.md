@@ -14,7 +14,7 @@
 - 言葉は依頼の `lang`（`ja` / `en`）に合わせます。
 - 進捗は `report_progress`（1 行）、検品画像や動画・成果物は `add_result`（画像・動画および 150MB 以下の `.glb` / `.vrm` モデルはアプリ右欄のギャラリー／3D プレビューアーに表示）、完了時は `complete_request`、実施不可のときは `fail_request` で理由を返します。
 - 工程のチェック項目を完了したときや 8 項目診断を更新したときは、**`update_project_progress`（または `complete_request` の `checked_indices` / `check_all` / `diag_updates`）を呼んでアプリのチェックリストと 8 項目診断ボードを自動更新**します。
-- クレジット確認・デザイン案の採否・代替手段の確認・未確定の材質変更など、**利用者の返答や承認を待つときは、必ず `request_user_confirmation`（または `report_progress` の `waiting_user: true`）を呼ぶ**こと。アプリ側が「確認待ち（`waiting_user`）」のゴールド発光と通知音で利用者へ知らせます。承認を得て作業を再開するときは `report_progress`（`waiting_user: false`）を呼ぶと自動で作業中へ戻ります。
+- 明示上限・残高不足や採用案の判断など利用者の返答が必要な場合は `request_user_confirmation` を使います。依頼範囲内の画像・3D生成は事前承認不要です。再開時は `report_progress`（`waiting_user: false`）で作業中に戻します。
 
 ### 依頼に含まれる主な情報
 
@@ -110,12 +110,12 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
 
 ## 1. 必ず守る共通ルール
 
-### 1.1 役割分担と生成ルール（画像＝Tripo InfHeartOS 基本／3D＝TripoMCP 基本）
+### 1.1 画像生成の指定と3Dバックエンド
 
-- **画像生成（Step 1 / Step 3）の既定と切替**:
-  - **`Codex（画像生成）`（Codex 接続時は自動優先）**: エージェントが Codex 環境から接続するか、`report_connection_status` で `agent_name: "Codex"` を報告すると、Step 1 / Step 3 の画像生成モデルが自動で **`Codex（画像生成）`** 優先になる（手動で他モデルへ切替可）。`design_config.model` が `Codex（画像生成）` の場合は Codex 側の画像生成機能で直接生成する。
+- **画像を扱うすべての工程**で `design_config.model` を優先します。Step 1・3、4-1のクレイ三面図、4-2・5・7の下着用画像、6のネイル用画像、8の表情シート、4-3・9の再テクスチャ参照画像、画像生成モードに共通です。前の画像工程からモデル・パラメータ・MCP名・連携メモを引き継ぎ、個別指定した項目だけを上書きします。画像が不要なときに設定だけを理由に生成しません。
+  - Codex 接続時の初期値は `Codex（画像生成）` です。手動設定と引き継いだ内容を優先します。外部MCP選択時は `mcp_service` と `mcp_note` を読み、指定されたサービス・モデルで処理します。3Dバックエンドの指定と混同しないでください。
   - `Midjourney（Tripo InfHeartOS）`：**Step 1（キャラデザイン決め）の通常既定**。末尾パラメータ既定 `--ar 16:9 --niji 8`（編集・消去可、空のときは付与しない。`Midjourney v8.2` 等で `--niji` 非対応エラーの場合は `--niji` を外してアニメ調プロンプト＋`aspect_ratio` 指定）。
-  - `GPT-Image 2.6（APIキー）`：**Step 3（三面図・頭髪・パーツ準備）の通常既定**。アプリからローカル専用の `data/secrets.json`（Git 除外、`external_auth.secrets_file`）へ保存された API キーを参照して実行する（**生 API キーはログ・進捗・結果・Git へ絶対出力しない**）。
+  - `GPT-Image 2.6（APIキー）` を選択した場合はローカルの `data/secrets.json` を参照します。生のキーは依頼・ログ・進捗・結果・Git に出力しません。
   - `GPT-Image 2.6（Tripo InfHeartOS）`（`GPT-Image-2.6-Sunburst` / `Flare`）・`NanoBanana Pro（Tripo InfHeartOS）`・`GPT-Image 2.5（Tripo InfHeartOS）`、および `外部 MCP サービス（Higgsfield 等）`（`design_config.mcp_service` / `mcp_note` に従って該当 MCP ツールで連携）へも切替可能。
 - **3D 生成・オートリグ・再テクスチャ（Step 3〜5 / 9）＝基本 TripoMCP（`Tripo InfHeartOS` 選択可）**:
   - 既定は **`TripoMCP（既定）`**（`tripo.backend`）を使用する。ユーザーが詳細設定で **`Tripo InfHeartOS`** を選んだ場合は Tripo InfHeartOS を使用する。
@@ -134,7 +134,7 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
 - **Tripo クレジットを消費する生成（新規 3D 生成・オートリグ・再テクスチャ・画像生成）を行う前に、残高と消費見込みを確認します。**
 - クレジット上限は **Tripo InfHeartOS 側（`credit_limit_infheart`）** と **TripoMCP 側（`credit_limit_mcp`）** に分けて管理します（未設定は `null`。Tripo InfHeartOS 側の画像生成クレジットと TripoMCP 側の 3D 生成クレジットを混同しないこと）。
 - TripoMCP の制作見込みクレジット目安（実績レート未記録時）：**新規 3D 生成 1 パーツ ＝ 約 `130` cr（Smartmesh `100` cr ＋ UV `20` cr ＋ テクスチャ 2K `10` cr）**、再テクスチャ目安 ＝ 約 `30` cr（UV `20` ＋ 2K `10`）。
-- 特に TripoMCP 側では、依頼に含まれる**制作見込み必要クレジット（`estimated_mcp_credits`）**と `credit_limit_mcp`・残高を比較し、**上限や残高を超える・不足する恐れがある場合は生成を実行せず停止し、`request_user_confirmation` で利用者へ確認**します。上限が未設定の場合も、課金処理の前に「何を何点、およそ何クレジット消費するか」を伝えて了承を得ます。
+- **空欄（null）はサービスごとに上限なし、0 は消費不可**です。指定範囲内の生成は事前承認なしで開始し、上限の空欄や見込み額の提示だけを理由に確認待ちにしません。明示上限・実残高を超える場合は実行せず、必要額と未実施分を報告します。
 - 生成の前後に残高を確認し、毎回 `report_credits` に **`backend`（`infheart` / `mcp`）** を指定して（`id`, `balance`, `used`, `backend`, `kind`=`image` / `sheet` / `model` / `autorig` / `retexture`, `count`, `model`）別々に集計・上限比較します。
 - 返り値の `budget.left` を確認し、**次の処理の見込み消費を足して上限を超える場合は生成を実行せず停止**し、未実施の項目と必要クレジット見込みを報告します。
 
@@ -218,7 +218,7 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
   - 基準未達の画像は 3D 化へ進まず、原因（プロンプト・参照画像）を修正して**自動で再生成**する（クレジット上限・残高の範囲内で **1 対象あたり最大 2 回まで自動リトライ**。それでも未達または上限超過の場合は `request_user_confirmation` で利用者へ相談する）。
 - **完了した画像から順次並行で進めるパイプライン**: 全画像が揃うまで直列で待たず、監査に合格した画像から即座に後続（編集生成・個別ビュー分割・TripoMCP 3D 投入・任意ON時のみのパーツ分解）を並行開始する（例：デザインシート合格後に `全身三面図`・`髪ありの頭`・`小物単体画像` を順次／並行生成 → 合格した対象から即座に 3D 投入を開始）。完成した画像や 3D モデルも揃うのを待たず、その都度 **`add_result`** で順次アプリへ返却する。
 - **画像生成＆一括投入の既定ルール**:
-  - 三面図・パーツ画像の生成は通常 **`GPT-Image 2.6（APIキー）`** が既定（Codex 接続時は **`Codex（画像生成）`** が自動優先。詳細設定で `Codex（画像生成）` / `GPT-Image 2.6（Tripo InfHeartOS）` / `NanoBanana Pro（Tripo InfHeartOS）` / `GPT-Image 2.5（Tripo InfHeartOS）` / `Midjourney（Tripo InfHeartOS）` / `外部MCPサービス` へ切替可）。
+  - 三面図・パーツ画像・クレイ三面図には該当工程の `design_config` を使います。モデル、外部MCP名、連携メモ、パラメータは前の画像工程の設定が既定です。
   - モードが `threeview_to_3d` の場合は、**キャラクターデザインシート自動確定 → 全身三面図・髪ありの頭・小物単体生成＆並行監査（必要時は最大 2 回自動再生成） → 合格画像から順次・並行で個別ビュー分割／3D 投入（Smartmesh P2.0［Tポーズ］→ スマートUV → 2Kテクスチャ）**（Tripo パーツ分解は `plan.tripoPartSplit` が ON のときのみ追加実行）まで自動でまとめて実行する（TripoMCP 側の制作見込みクレジット［1 パーツ約 130 cr、基本 3 パーツ約 390 cr・小物なし最低 2 パーツ約 260 cr〜］と上限・残高を事前に確認する）。画像生成のみで止めたい場合は `image_gen` を選ぶ。
 - **注意点**: 一覧シートをそのまま 1 つの頭部生成入力にしない。必ず個別ビュー画像へ分割してから 3D 参考生成へ渡す。各参照画像に役割を付ける。
 - **参照資料**: `part-generation.md`, `input-materials.md`, `multiangle-threeview.md`, `expression-sheets.md`, `hand-shape.md`

@@ -411,7 +411,9 @@ def create_request(body):
         "tripo": body.get("tripo") if isinstance(body.get("tripo"), dict) else {},
         "design_config": _clean_design_config(body.get("design_config")),
     }
-    req["credit_limit"] = _opt_float(body.get("credit_limit"))
+    # The old common cap applies only to requests without per-service fields.
+    separate = "credit_limit_mcp" in body or "credit_limit_infheart" in body
+    req["credit_limit"] = None if separate else _opt_float(body.get("credit_limit"))
     req["credit_limit_infheart"] = _opt_float(body.get("credit_limit_infheart"))
     req["credit_limit_mcp"] = _opt_float(body.get("credit_limit_mcp"))
     req["estimated_mcp_credits"] = _opt_float(body.get("estimated_mcp_credits"))
@@ -421,6 +423,12 @@ def create_request(body):
 
     plan = body.get("plan")
     if isinstance(plan, dict):
+        plan = dict(plan)
+        if plan.get("step4Sub") and not plan.get("step4_sub"):
+            plan["step4_sub"] = plan["step4Sub"]
+        if "design_config" in plan or req["design_config"]:
+            req["design_config"] = req["design_config"] or _clean_design_config(plan.get("design_config"))
+            plan["design_config"] = req["design_config"]
         write_json(d / "plan.json", plan)
         req["files"]["plan"] = str(d / "plan.json")
 
@@ -1350,13 +1358,13 @@ def t_credits(a):
             if backend == "infheart":
                 req["credits_used_infheart"] = round(float(req.get("credits_used_infheart") or 0) + used, 2)
                 used_for_lim = req["credits_used_infheart"]
-                lim = req.get("credit_limit_infheart") if req.get("credit_limit_infheart") is not None else req.get("credit_limit")
+                lim = req.get("credit_limit_infheart")
                 lim_label = "Tripo InfHeartOS"
                 noted_key = "limit_noted_infheart"
             elif backend == "mcp":
                 req["credits_used_mcp"] = round(float(req.get("credits_used_mcp") or 0) + used, 2)
                 used_for_lim = req["credits_used_mcp"]
-                lim = req.get("credit_limit_mcp") if req.get("credit_limit_mcp") is not None else req.get("credit_limit")
+                lim = req.get("credit_limit_mcp")
                 lim_label = "TripoMCP"
                 noted_key = "limit_noted_mcp"
             else:
@@ -1364,6 +1372,9 @@ def t_credits(a):
                 lim = req.get("credit_limit")
                 lim_label = "Tripo"
                 noted_key = "limit_noted"
+            if req.get("credit_limit_mcp") is None and req.get("credit_limit_infheart") is None:
+                lim = req.get("credit_limit")
+                used_for_lim, lim_label, noted_key = req["credits_used"], "Tripo", "limit_noted"
             if lim is not None:
                 left = round(lim - used_for_lim, 2)
                 budget = {

@@ -233,7 +233,7 @@ INSTRUCTIONS = (
     "Receive requests with wait_for_request (or get_request), read get_workflow_guide, the detected SKILL.md, "
     "and every file listed in skill_reference_paths before editing; follow the step-scoped active_audit_gates "
     "and policies returned in each request payload as the canonical rules. "
-    "Image generation defaults to Tripo InfHeartOS unless specified otherwise; "
+    "Use design_config for all image generation. Blank credit limits mean unlimited, with no pre-generation approval. "
     "3D generation / autorig / retexture defaults to TripoMCP (new 3D generation requires Smartmesh P2.0 + T-pose). "
     "Pause via request_user_confirmation only when user notes carry technical risks/conflicts or credit/retry limits are exceeded; "
     "return progress, results, audit_evidence, and completion via report_progress / add_result / update_project_progress / complete_request."
@@ -280,7 +280,21 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
     is_retexture = (rtype == "retexture") or (step == 4 and step4_sub == "4-3") or (step == 9)
     retex_img_model = str(plan.get("retextureImageModel") or "").strip()[:120] if isinstance(plan, dict) else ""
     backend = str((req.get("tripo") or {}).get("backend") or "TripoMCP（既定）")
-    needs_infheart = (step in (1, 3)) or is_retexture or (backend == "Tripo InfHeartOS")
+    config = req.get("design_config") or (plan.get("design_config") if isinstance(plan, dict) else None) or {}
+    if not isinstance(config, dict):
+        config = {}
+    image_model = str(config.get("model") or "").strip()
+    if image_model:
+        route = "画像生成には「%s」を使用。3Dバックエンドとは別設定。別サービスへの自動変更は禁止。" % image_model
+        if "外部MCP" in image_model:
+            route += " 外部MCPサービス名: %s / モデル・連携メモ: %s" % (
+                config.get("mcp_service") or "未指定", config.get("mcp_note") or "なし")
+        if config.get("params"):
+            route += " 生成パラメータ: %s" % config["params"]
+        out["image_generation_rule"] = route
+    needs_infheart = backend == "Tripo InfHeartOS" or (
+        "InfHeartOS" in image_model if image_model else step in (1, 3) or is_retexture
+    )
     if needs_infheart:
         out["infheart_cli"] = "python bridge/chara_bridge.py infheart <tool> [JSON | @file]"
 
@@ -303,7 +317,7 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
         )
     else:
         out["tripo_rule"] = (
-            "画像生成は基本 Tripo InfHeartOS（Midjourney / GPT-Image 2.5 / NanoBanana Pro 等）またはユーザー指定手段"
+            "画像生成は design_config の指定を優先。指定なしの場合のみ Tripo InfHeartOS を使用"
             "（design_config.model が Codex（画像生成）の場合は Codex 側の画像生成機能、"
             "Gemini API（Nanobanana3）の場合は Gemini API（Nanobanana3）、"
             "Antigravityで生成する の場合は Antigravity の画像生成機能（image-generator 等）を使用して直接生成すること）。"
@@ -315,6 +329,8 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
             "確認待ち後に作業を再開したら最初に report_progress(id=..., waiting_user=false) で working へ戻すこと。"
         )
 
+    if image_model:
+        out["tripo_rule"] = out["image_generation_rule"] + out["tripo_rule"]
     if step in (3, 4, 5, 7, 9) or rtype in ("multiview_to_model", "retexture", "autorig"):
         out["parts_policy"] = PARTS_POLICY
     out["instruction_review_policy"] = INSTRUCTION_REVIEW_POLICY
@@ -373,20 +389,19 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
         if isinstance(retopo_bake_repo, dict):
             out["retopo_bake_repo"] = retopo_bake_repo
 
-    rule_parts = []
-    if req.get("credit_limit_infheart") is not None:
-        rule_parts.append("Tripo InfHeartOS 上限: %s クレジット" % req["credit_limit_infheart"])
-    if req.get("credit_limit_mcp") is not None:
-        rule_parts.append("TripoMCP 上限: %s クレジット" % req["credit_limit_mcp"])
-    if not rule_parts and req.get("credit_limit") is not None:
-        rule_parts.append("Tripo 共通上限: %s クレジット" % req["credit_limit"])
+    ih, mcp = req.get("credit_limit_infheart"), req.get("credit_limit_mcp")
+    if ih is None and mcp is None and req.get("credit_limit") is not None:
+        rule_parts = ["Tripo 共通上限: %s クレジット" % req["credit_limit"]]
+    else:
+        rule_parts = [label + " 上限: " + ("上限なし" if cap is None else "%s クレジット" % cap)
+                      for label, cap in (("Tripo InfHeartOS", ih), ("TripoMCP", mcp))]
     if req.get("estimated_mcp_credits") is not None:
         rule_parts.append("TripoMCP 制作見込み: 約 %s クレジット" % req["estimated_mcp_credits"])
-    if rule_parts:
-        out["credit_rule"] = (
-            " / ".join(rule_parts)
-            + "。見込みクレジットが上限や残高を超える場合は生成前に止めて request_user_confirmation でユーザーへ確認すること。"
-        )
+    out["credit_rule"] = (
+        " / ".join(rule_parts)
+        + "。空欄は上限なし。依頼範囲の生成は事前承認不要。0 は消費不可。"
+        "明示した上限または実残高を超える処理は実行せず、必要額と未実施分を報告する。"
+    )
 
     qp = req.get("quality_profile")
     if isinstance(qp, dict) and qp.get("id"):

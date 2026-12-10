@@ -13,6 +13,12 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [1.5.7.0] - 2026-12-11
+
+- 画像生成モデル・パラメータ・外部MCP名・連携メモを後続の画像工程へ引き継ぎ、工程別の変更と解除に対応。画面・依頼文・ブリッジで同じ指定を使用。
+- Tripo InfHeartOS と TripoMCP の上限を分離。空欄は上限なし、0 は消費不可。依頼範囲内の生成は事前承認不要。
+- Image settings carry forward across stages with per-stage overrides. Blank credit limits are unlimited per service. Generation within the request requires no additional approval.
+
 ## [1.5.6.2] - 2026-12-11
 
 - 同じ制作フォルダで複数のエージェントが受注・更新できた問題を修正。担当が替わると旧担当の待ち受けを停止する。

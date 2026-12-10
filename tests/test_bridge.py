@@ -894,7 +894,9 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         self.assertIn("Antigravityで生成する", detail["tripo_rule"])
         self.assertIn("image-generator", detail["tripo_rule"])
         self.assertNotIn("expression_sheet_policy", detail)
-        self.assertIn("infheart_cli", detail)
+        self.assertNotIn("infheart_cli", detail)
+        self.assertIn("Higgsfield", detail["image_generation_rule"])
+        self.assertIn("アニメ調立ち絵", detail["image_generation_rule"])
         self.assertIn("TripoMCP", chara_bridge.INSTRUCTIONS)
         self.assertIn("Smartmesh P2.0", chara_bridge.INSTRUCTIONS)
         self.assertIn("credit_rule", detail)
@@ -1827,6 +1829,42 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         saved_ev = chara_bridge.load_req(req_ev["id"])
         self.assertEqual(saved_ev["audit_evidence"][0]["tool"], "eye-audit")
         self.assertEqual(saved_ev["read_refs"], ["eye-modeling.md"])
+
+    def test_image_settings_reach_agent_and_do_not_require_unselected_services(self):
+        config = {"model": "外部MCPサービス（Higgsfield等）", "mcp_service": "Studio MCP",
+                  "mcp_note": "model-X", "api_key": "must-not-persist"}
+        for step in (1, 3, 4, 5, 6, 7, 8, 9):
+            plan = {"design_config": config}
+            if step == 4:
+                plan["step4Sub"] = "4-1"
+            req = chara_bridge.create_request({"step": step, "plan": plan})
+            detail = chara_bridge.for_agent(req, with_plan=True)
+            self.assertEqual(detail["design_config"], detail["plan"]["design_config"])
+            self.assertNotIn("api_key", detail["design_config"])
+            self.assertIn("Studio MCP", detail["tripo_rule"])
+            self.assertIn("model-X", detail["image_generation_rule"])
+            self.assertNotIn("infheart_cli", detail)
+            if step == 4:
+                self.assertEqual(detail["plan_summary"]["step4_sub"], "4-1")
+
+    def test_blank_credit_limits_are_independent_and_zero_is_a_cap(self):
+        for free, capped in (("mcp", "infheart"), ("infheart", "mcp")):
+            req = chara_bridge.create_request({
+                "step": 3, "credit_limit": 12, "credit_limit_" + free: None,
+                "credit_limit_" + capped: 0, "estimated_mcp_credits": 390,
+            })
+            self.assertIsNone(req["credit_limit"])
+            rule = chara_bridge.for_agent(req)["credit_rule"]
+            self.assertIn("上限なし", rule)
+            self.assertIn("事前承認不要", rule)
+            self.assertNotIn("budget", chara_bridge.t_credits({"id": req["id"], "backend": free, "used": 15}))
+            budget = chara_bridge.t_credits({"id": req["id"], "backend": capped, "used": 0})["budget"]
+            self.assertEqual(budget["left"], 0)
+        req = chara_bridge.create_request({"step": 1})
+        self.assertIn("事前承認不要", chara_bridge.for_agent(req)["credit_rule"])
+        legacy = chara_bridge.create_request({"step": 3, "credit_limit": 100})
+        chara_bridge.t_credits({"id": legacy["id"], "backend": "mcp", "used": 15})
+        self.assertEqual(chara_bridge.t_credits({"id": legacy["id"], "backend": "infheart", "used": 5})["budget"]["left"], 80)
 
     def test_expression_sheet_policy_and_new_image_models(self):
         # Step 3: expression_sheet_policy must NOT be emitted even if flags are set (Step 8 only)
