@@ -13,6 +13,12 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [1.5.6.2] - 2026-12-11
+
+- 同じ制作フォルダで複数のエージェントが受注・更新できた問題を修正。担当が替わると旧担当の待ち受けを停止する。
+- Step 8-2 の顔リグ検査で、まぶた・口腔・唇・眉・頬のウェイト不良を見逃していた問題に対応。既存の参照モデルは変更していない。
+- Prevent competing bridge agents from handling requests in the same project. Check facial skin weights during Step 8-2 rig review.
+
 ## [1.5.6.1] - 2026-12-10
 
 - Codex と Claude Code の切り替え時に、待ち受け中や作業中の表示に前回の接続名が残る問題を修正した。

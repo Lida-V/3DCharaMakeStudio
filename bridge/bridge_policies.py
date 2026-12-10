@@ -229,6 +229,7 @@ UNDERWEAR_AUDIT_POLICY = _build_underwear_audit_policy()
 
 INSTRUCTIONS = (
     "Connects to 3D Chara Make Studio (guided 3D character production app based on 3DCharaMakeSkills-Lida). "
+    "On AGENT_BUSY stop polling and processing this project. Never take over unless the user explicitly asks. "
     "Receive requests with wait_for_request (or get_request), read get_workflow_guide, the detected SKILL.md, "
     "and every file listed in skill_reference_paths before editing; follow the step-scoped active_audit_gates "
     "and policies returned in each request payload as the canonical rules. "
@@ -325,6 +326,14 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
         out["quality_audit_gates"] = "【必須品質監査ゲート（当該工程）】" + "".join(g["rule"] for g in active_gates)
     if step == 8:
         out["facial_staged_policy"] = FACIAL_STAGED_POLICY
+    if step == 8 and isinstance(plan, dict) and plan.get("step8_sub") == "8-2" and "フェイシャルリグ" in str(plan.get("expression")):
+        out["face_weight_policy"] = (
+            "顔ボーン構築時は expression-adjustment.md のウェイト検査を実施。まつ毛と肌の縁を同じ強さで追従させ、"
+            "骨単独の閉眼を25/50/75/100%で測定。閉じ残り・反転・伸び、口角の幅、唇の帯、口腔の頭/顎以外の重み、"
+            "眉3区間の左右差、頬、UE用操作骨を確認。既存骨を維持し弧はモーフで補う。"
+            "Elyse互換リグは lida_face_weights.py を使い、他の構造は同等の測定を記録。"
+            "シェイプキー検査だけで合格にしない。face_weights の監査JSONを audit_evidence に添付。"
+        )
     if step == 8 and isinstance(plan, dict):
         expr_img_model = str(plan.get("exprSheetImageModel") or "").strip()[:120]
         expr_3d = plan.get("exprSheet3dMulti") is True

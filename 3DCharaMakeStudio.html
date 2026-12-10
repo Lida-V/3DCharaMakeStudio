@@ -3666,7 +3666,7 @@ const STEP8_SUBS = [
     defaultMode: "blender_only",
     rule: "<b>8-2 段階バッチ強制ルール（<code>expression-adjustment.md</code>）:</b> 必ず <b>8-1 基本表情の全クリア＆非破壊スナップショット確定後</b> にのみ着手し、8-1 基本キーを崩さないこと。<br><b>小バッチ順（一括生成禁止）:</b> 一気に52種・全ボーンを作らず、<b>①4層ボーン基盤 → ②目・眉系 → ③頬・鼻・顎系 → ④口・唇・舌系</b> の順で、各バッチごとに中間値（0〜100%）・貫通・1:1等倍マクロ・真横90°顎段差0・斜光クレイ・<code>lida_shape_key_sweep.py</code>（<code>ripples</code>含む）を通して積み上げます。<br><b>最終検証:</b> 排他・正規化ブレンド（二重重ね禁止）、全キー0復帰、固定部位保持、VRM/GLB再読込を確認します。",
     refs: ["expression-adjustment.md", "mouth-shapes.md", "eye-modeling.md", "wink-closure.md", "texture-touchup.md", "model-tools.md", "expression-sheets.md"],
-    tools: ["lida_shape_key_sweep.py", "lida_vrm_check.py"],
+    tools: ["lida_shape_key_sweep.py", "lida_face_weights.py", "lida_vrm_check.py"],
     checkIndices: [7, 8, 9, 10]
   }
 ];
@@ -3717,7 +3717,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.5.6.1";
+const APP_VERSION = "1.5.6.2";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {

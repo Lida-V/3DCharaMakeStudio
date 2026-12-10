@@ -14,7 +14,9 @@
 
 Listens on 127.0.0.1 only.
 """
+from contextlib import contextmanager
 import base64
+import hashlib
 import json
 import os
 import re
@@ -684,6 +686,8 @@ def _client_agent(info):
     if not isinstance(info, dict):
         return ""
     name = re.sub(r"[-_ ]", "", str(info.get("name") or "").lower())
+    if "antigravity" in name:
+        return "Antigravity"
     if name in ("claudecode", "claudecodecli"):
         return "Claude Code"
     if name in ("codex", "codexcli", "codexmcpclient"):
@@ -694,31 +698,92 @@ def _client_agent(info):
 def _current_agent():
     if _MCP_AGENT:
         return _MCP_AGENT
+    if os.environ.get("ANTIGRAVITY_AGENT") or os.environ.get("ANTIGRAVITY_CLI"):
+        return "Antigravity"
     if os.environ.get("CLAUDECODE") == "1" or os.environ.get("CLAUDE_CODE_ENTRYPOINT"):
         return "Claude Code"
     return "Codex" if _detect_codex_env() else ""
 
 
-def _touch_wait_hb():
+class AgentBusy(RuntimeError):
+    pass
+
+
+@contextmanager
+def _agent_lock():
+    """Serialize ownership checks and request mutations across CLI and MCP processes."""
+    path = WAIT_HB.with_name("agent.lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as file:
+        file.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(file.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(file, fcntl.LOCK_EX)
+        # Closing the descriptor releases the lock, including on process exit.
+        yield
+
+
+def _owner():
+    path = WAIT_HB.with_name("agent_owner.json")
     try:
-        name = _current_agent()
-        write_json(WAIT_HB, {"t": time.time(), "pid": os.getpid(),
-                             "agent_name": name, "is_codex": name == "Codex"})
-    except Exception:  # noqa: BLE001
-        pass
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+
+
+def _authorize_agent(take_over=False, waiting=False):
+    """Called under _agent_lock. Never trust a tool's self-reported display name."""
+    name = _current_agent() or "unknown"
+    owner = _owner()
+    previous = owner.get("agent")
+    switching = previous != name
+    # CLI invocations have different PIDs even within one chat. Store no raw session IDs.
+    session = os.environ.get({"Codex": "CODEX_THREAD_ID", "Claude Code": "CLAUDE_CODE_SESSION_ID"}.get(name, "STUDIO_AGENT_SESSION"))
+    key = hashlib.sha256(session.encode()).hexdigest() if session else ""
+    different_chat = not switching and key and owner.get("session") and key != owner["session"]
+    if different_chat and not take_over:
+        if _wait_active() or any(r.get("status") in ("working", "waiting_user") for r in all_reqs()):
+            raise AgentBusy("AGENT_BUSY: 同じ製品の別セッションが担当中です。自動再試行しないでください。")
+    if switching and previous and not take_over:
+        if not (name == "Codex" and previous in ("Antigravity", "unknown") and not owner.get("manual")):
+            raise AgentBusy(f"AGENT_BUSY: {previous} が担当中です。待ち受けを停止し、自動再試行しないでください。")
+    if switching or take_over or different_chat or (key and not owner.get("session")):
+        write_json(WAIT_HB.with_name("agent_owner.json"), {
+            "agent": name, "manual": take_over or (not switching and bool(owner.get("manual"))),
+            "session": key,
+        })
+    if switching or take_over:
+        WAIT_HB.unlink(missing_ok=True)
+    if waiting:
+        hb = _read_wait_hb()
+        if hb and hb.get("pid") != os.getpid():
+            raise AgentBusy("AGENT_BUSY: 別の待ち受けが動作中です。自動再試行しないでください。")
+        _touch_wait_hb()
+    touch_seen()
+
+
+def _call_agent_tool(fn, args):
+    if fn in (t_guide, t_wait):
+        return fn(args)
+    with _agent_lock():
+        _authorize_agent(take_over=fn is t_open and args.get("take_over") is True)
+        return fn(args)
+
+
+def _touch_wait_hb():
+    name = _current_agent()
+    write_json(WAIT_HB, {"t": time.time(), "pid": os.getpid(),
+                         "agent_name": name, "is_codex": name == "Codex"})
 
 
 def _clear_wait_hb():
-    try:
-        if WAIT_HB.is_file():
-            hb = json.loads(WAIT_HB.read_text(encoding="utf-8"))
-            if not isinstance(hb, dict) or hb.get("pid") in (None, os.getpid()):
-                WAIT_HB.unlink()
-    except Exception:  # noqa: BLE001
-        try:
-            WAIT_HB.unlink()
-        except OSError:
-            pass
+    with _agent_lock():
+        hb = _read_wait_hb()
+        if hb and hb.get("pid") == os.getpid():
+            WAIT_HB.unlink(missing_ok=True)
 
 
 def _read_wait_hb():
@@ -760,7 +825,10 @@ def load_connection_state():
     agent_name = str(h.get("agent_name") or "")
     # A worker outlives its wait heartbeat. Never infer its identity from the HTTP server.
     worker = next((r["worker_name"] for r in working if r.get("worker_name")), "")
-    if worker:
+    owner = _owner().get("agent") if has_working or wait_active else None
+    if owner and owner != "unknown":
+        agent_name = owner
+    elif worker:
         agent_name = worker
     elif hb and hb.get("agent_name"):
         agent_name = hb["agent_name"]
@@ -1009,6 +1077,7 @@ def resolve_skill_reference_paths(plan_data, skills_info, step=None, lang="ja"):
 _PLAN_SUMMARY_KEYS = (
     "step4_sub",
     "step8_sub",
+    "expression",
     "irisShape",
     "winkStyle",
     "mouthRigMode",
@@ -1148,27 +1217,27 @@ def t_wait(a):
     end = time.time() + max(0, min(float(a.get("timeout_seconds", 45)), 50))
     try:
         while True:
-            touch_seen()
-            _touch_wait_hb()
-            pend = _actionable_reqs()
-            if pend:
-                req = pend[-1]
-                was_resumed = _is_resumed_waiting_pickup(req)
-                if was_resumed:
-                    req["resume_pending"] = False
-                    req["resume_handled_at"] = time.time()
-                    add_message(req, "エージェントが承認・再開を受け取りました")
-                else:
-                    req["status"] = "working"
-                    add_message(req, "エージェントが受け取りました")
-                _record_worker(req)
-                save_req(req)
-                return {
-                    "request": for_agent(req, with_plan=True),
-                    "resumed": was_resumed,
-                    "more_pending": len(pend) - 1,
-                    "tripo_check_needed": _tripo_check_needed(),
-                }
+            with _agent_lock():
+                _authorize_agent(waiting=True)
+                pend = _actionable_reqs()
+                if pend:
+                    req = pend[-1]
+                    was_resumed = _is_resumed_waiting_pickup(req)
+                    if was_resumed:
+                        req["resume_pending"] = False
+                        req["resume_handled_at"] = time.time()
+                        add_message(req, "エージェントが承認・再開を受け取りました")
+                    else:
+                        req["status"] = "working"
+                        add_message(req, "エージェントが受け取りました")
+                    _record_worker(req)
+                    save_req(req)
+                    return {
+                        "request": for_agent(req, with_plan=True),
+                        "resumed": was_resumed,
+                        "more_pending": len(pend) - 1,
+                        "tripo_check_needed": _tripo_check_needed(),
+                    }
             if time.time() >= end:
                 return {
                     "request": None,
@@ -1517,7 +1586,10 @@ def _required_audit_tools_for_request(req, plan):
         return [("lida_hand_rig", ("lida_hand_rig", "hand_rig", "hand-rig"))]
     if step == 8:
         if step8_sub == "8-2":
-            return [("shape_key_sweep", ("shape_key_sweep", "shape-key-sweep"))]
+            tools = [("shape_key_sweep", ("shape_key_sweep", "shape-key-sweep"))]
+            if "フェイシャルリグ" in str(plan.get("expression")):
+                tools.append(("face_weights", ("face_weights", "face-weights")))
+            return tools
         return [
             ("shape_key_sweep", ("shape_key_sweep", "shape-key-sweep")),
             ("eye-audit", ("eye-audit", "eye_audit")),
@@ -1543,6 +1615,13 @@ def _verify_required_audit_tools(required_tools, cleaned_ev, ev_docs):
         haystacks.append(" ".join(parts).lower())
     missing = []
     for label, tokens in required_tools:
+        if label == "face_weights":
+            if not any(doc.get("tool") in ("lida_face_weights", "face_weights")
+                       and doc.get("status") == "ok" and doc.get("finding_count") == 0
+                       and not doc.get("findings") and (doc.get("groups") or doc.get("measurements"))
+                       for doc in ev_docs):
+                missing.append(label)
+            continue
         if not any(any(tok in h for tok in tokens) for h in haystacks):
             missing.append(label)
     if missing:
@@ -1624,7 +1703,7 @@ def S(props=None, required=None):
 ID = {"id": {"type": "string", "description": "request id"}}
 TOOLS = [
     ("get_workflow_guide", "Returns the workflow guide of 3D Chara Make Studio and the detected path to 3DCharaMakeSkills-Lida.", S(), t_guide),
-    ("open_app", "Returns the address of 3D Chara Make Studio and opens it in a browser.", S({"open_browser": {"type": "boolean"}}), t_open),
+    ("open_app", "Returns the address of 3D Chara Make Studio and opens it in a browser.", S({"open_browser": {"type": "boolean"}, "take_over": {"type": "boolean", "description": "Only on explicit user request to switch agents. Never retry automatically."}}), t_open),
     ("wait_for_request", "Receive one request sent from the app buttons (waits up to 50 s).", S({"timeout_seconds": {"type": "number"}}), t_wait),
     ("list_requests", "List requests, newest first.", S(), t_list),
     ("get_request", "Details of one request including plan.json and reference materials.", S(dict(ID, include_plan={"type": "boolean"}), ["id"]), t_get),
@@ -1703,9 +1782,8 @@ def run_mcp(port):
                 fn = {n: f for n, _, _, f in TOOLS}.get(params.get("name"))
                 if not fn:
                     raise KeyError("unknown tool")
-                touch_seen()
                 try:
-                    val = fn(params.get("arguments") or {})
+                    val = _call_agent_tool(fn, params.get("arguments") or {})
                     text = val if isinstance(val, str) else json.dumps(val, ensure_ascii=False, indent=2)
                     res = {"content": [{"type": "text", "text": text}]}
                 except Exception as e:  # noqa: BLE001
@@ -1726,20 +1804,20 @@ def run_wait(timeout=0):
     end = time.time() + timeout if timeout > 0 else None
     try:
         while True:
-            touch_seen()
-            _touch_wait_hb()
-            pend = _actionable_reqs()
-            if pend:
-                print("3D Chara Make Studio: %d request(s) waiting (oldest first)" % len(pend))
-                for r in reversed(pend):
-                    was_resumed = _is_resumed_waiting_pickup(r)
-                    tag = " [RESUMED]" if was_resumed else ""
-                    print("- id=%s step=%s type=%s%s \"%s\" chara=%s" % (r["id"], r.get("step"), r.get("type"), tag, r.get("title"), r.get("character_name") or "-"))
-                    print("  folder: %s" % req_dir(r["id"]))
-                print("手順書（%s）と 3DCharaMakeSkills-Lida の該当章に従って進めてください。" % GUIDE_JA)
-                if _tripo_check_needed():
-                    print("tripo_check_needed: true")
-                return 0
+            with _agent_lock():
+                _authorize_agent(waiting=True)
+                pend = _actionable_reqs()
+                if pend:
+                    print("3D Chara Make Studio: %d request(s) waiting (oldest first)" % len(pend))
+                    for r in reversed(pend):
+                        was_resumed = _is_resumed_waiting_pickup(r)
+                        tag = " [RESUMED]" if was_resumed else ""
+                        print("- id=%s step=%s type=%s%s \"%s\" chara=%s" % (r["id"], r.get("step"), r.get("type"), tag, r.get("title"), r.get("character_name") or "-"))
+                        print("  folder: %s" % req_dir(r["id"]))
+                    print("手順書（%s）と 3DCharaMakeSkills-Lida の該当章に従って進めてください。" % GUIDE_JA)
+                    if _tripo_check_needed():
+                        print("tripo_check_needed: true")
+                    return 0
             if end and time.time() >= end:
                 print("いまは依頼がありません。")
                 if _tripo_check_needed():
@@ -1762,8 +1840,7 @@ def run_tool(args):
     a = json.loads(raw)
     for t in TOOLS:
         if t[0] == name:
-            touch_seen()
-            out = t[3](a)
+            out = _call_agent_tool(t[3], a)
             print(out if isinstance(out, str) else json.dumps(out, ensure_ascii=False, indent=2))
             return 0
     print("unknown tool: %s (available: %s)" % (name, ", ".join(t[0] for t in TOOLS)))
@@ -1794,7 +1871,9 @@ def main():
     if mode == "tool":
         return run_tool(args[1:])
     if mode == "infheart":
-        return run_infheart(args[1:])
+        with _agent_lock():
+            _authorize_agent()
+            return run_infheart(args[1:])
     if mode == "wait":
         return run_wait(float(args[args.index("--timeout") + 1]) if "--timeout" in args else 0)
     if mode == "mcp":
@@ -1836,4 +1915,8 @@ _workspace.bind(sys.modules[__name__])
 _http.bind(sys.modules[__name__])
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except AgentBusy as exc:
+        log(str(exc))
+        sys.exit(3)

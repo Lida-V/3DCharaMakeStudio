@@ -686,11 +686,91 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         self.assertEqual(chara_bridge._load_health()["agent_name"], "Claude Code")
         self.assertFalse(chara_bridge._load_health()["is_codex"])
 
-    def test_mcp_client_name_overrides_inherited_environment(self):
+    def test_codex_excludes_antigravity_and_duplicate_waiters(self):
         folder = Path(self._tmpdir.name)
-        health = folder / ".chara_studio/health.json"
-        chara_bridge.write_json(health, {"agent_name": "Codex", "is_codex": True})
+        state = folder / ".chara_studio"
+        base = [sys.executable, str(BRIDGE_DIR / "chara_bridge.py")]
+        env = dict(os.environ, CLAUDECODE="", CLAUDE_CODE_ENTRYPOINT="", ANTIGRAVITY_AGENT="",
+                   ANTIGRAVITY_CLI="", CODEX_THREAD_ID="test")
+        def cli(*args, agent_env=env):
+            return subprocess.run(base + list(args), cwd=folder, env=agent_env,
+                                  capture_output=True, timeout=10)
+        def wait_for_pid(proc):
+            for _ in range(100):
+                try:
+                    if json.loads((state / "wait_heartbeat.json").read_text())["pid"] == proc.pid:
+                        return
+                except (FileNotFoundError, PermissionError):
+                    pass
+                time.sleep(0.05)
+            self.fail("waiter did not start")
+        def stop(proc):
+            if proc.poll() is None:
+                proc.terminate()
+            proc.communicate(timeout=5)
+        anti = dict(env, ANTIGRAVITY_AGENT="1")
+        old = subprocess.Popen(base + ["wait"], cwd=folder, env=anti, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(stop, old)
+        wait_for_pid(old)
+        current = subprocess.Popen(base + ["wait"], cwd=folder, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(stop, current)
+        wait_for_pid(current)
+        self.assertEqual(old.wait(timeout=6), 3)
+        self.assertEqual(cli("wait", "--timeout", "0.1").returncode, 3)
+        other = dict(env, CODEX_THREAD_ID="other-chat")
+        self.assertEqual(cli("tool", "list_requests", agent_env=other).returncode, 3)
+        wait_for_pid(current)
+        rid = "20261211-000000-abcd"
+        path = state / "requests" / rid / "request.json"
+        chara_bridge.write_json(path, {"id": rid, "status": "pending", "step": 3, "messages": []})
+        self.assertIn(rid.encode(), current.communicate(timeout=6)[0])
+        self.assertNotIn(rid.encode(), old.communicate()[0])
+        for tool in ("list_requests", "report_progress", "fail_request", "report_connection_status"):
+            denied = cli("tool", tool, json.dumps({"id": rid, "agent_name": "Codex"}), agent_env=anti)
+            self.assertEqual(denied.returncode, 3, denied.stderr)
+        self.assertEqual(json.loads(path.read_text())["status"], "pending")
+        result = cli("tool", "report_progress", json.dumps({"id": rid, "message": "working"}))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(path.read_text(encoding="utf8"))["worker_name"], "Codex")
+        self.assertEqual(cli("tool", "fail_request", json.dumps({"id": rid}), agent_env=other).returncode, 3)
+        messages = [{"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "Antigravity"}}},
+                    {"id": 2, "method": "tools/call", "params": {"name": "wait_for_request",
+                                                                  "arguments": {"timeout_seconds": 0}}}]
+        raw = subprocess.check_output(base + ["mcp"], cwd=folder, env=env, timeout=8,
+                                      input="".join(json.dumps(m) + "\n" for m in messages).encode())
+        self.assertIn("AGENT_BUSY", json.loads(raw.splitlines()[-1])["result"]["content"][0]["text"])
+
+    def test_face_weights_required_only_for_extended_face_rig(self):
+        plan = {"step8_sub": "8-2", "expression": "フェイシャルリグ＋フル表情（映像・UE/Unity向け）"}
+        req = chara_bridge.create_request({"step": 8, "plan": plan, "title": "顔リグ"})
+        required = chara_bridge._required_audit_tools_for_request(req, plan)
+        self.assertEqual([t[0] for t in required], ["shape_key_sweep", "face_weights"])
+        self.assertIn("face_weight_policy", chara_bridge._policies.build_agent_policies(req, plan))
+        basic = chara_bridge._required_audit_tools_for_request(req, dict(plan, expression="ARKit 52"))
+        self.assertEqual([t[0] for t in basic], ["shape_key_sweep"])
+        evidence = [{"tool": "shape_key_sweep"}, {"tool": "face_weights"}]
+        report = {"tool": "face_weights", "status": "ok", "finding_count": 0,
+                  "measurements": {"corner_width_mm": [18, 19]}}
+        for incomplete in ({}, dict(report, finding_count=1), dict(report, measurements={})):
+            with self.assertRaisesRegex(ValueError, "face_weights"):
+                chara_bridge._verify_required_audit_tools(required, evidence, [{}, incomplete])
+        chara_bridge._verify_required_audit_tools(required, evidence, [{}, report])
+
+    def test_explicit_transfer_blocks_old_agent(self):
+        with patch.object(chara_bridge, "_current_agent", return_value="Codex"):
+            chara_bridge._call_agent_tool(chara_bridge.t_list, {})
+        with patch.object(chara_bridge, "_current_agent", return_value="Antigravity"):
+            with patch.object(chara_bridge._http, "select_port", return_value=(8766, True)):
+                chara_bridge._call_agent_tool(chara_bridge.t_open, {"take_over": True, "open_browser": False})
+        with patch.object(chara_bridge, "_current_agent", return_value="Codex"):
+            with self.assertRaises(chara_bridge.AgentBusy):
+                chara_bridge.t_wait({"timeout_seconds": 0})
+
+    def test_mcp_client_name_overrides_inherited_environment(self):
         for client, expected in [("claude-code", "Claude Code"), ("codex_cli", "Codex")]:
+            folder = Path(self._tmpdir.name) / client
+            health = folder / ".chara_studio/health.json"
+            chara_bridge.write_json(health, {"agent_name": "Codex", "is_codex": True})
             messages = [
                 {"id": 1, "method": "initialize", "params": {"clientInfo": {"name": client}}},
                 {"id": 2, "method": "tools/call", "params": {"name": "report_connection_status",

@@ -2,6 +2,14 @@
 
 [日本語 / Japanese](../expression-adjustment.md)
 
+## Step 8-2 facial bone weights
+
+Work on a copy. Match upper and lower lid skin rim weights to the corresponding lash roots, blend through adjacent rows and fade toward brows and cheeks. With corrective morphs off, measure paired skin gaps at the inner, middle and outer eye at rest and 25/50/75/100% closure. Record residual gaps in mm, inverted triangles and peak edge stretch. Check both eyes separately. Keep existing bones and use morphs for curvature. Only create inner/middle/outer upper and lower segments plus an inner corner on a separate bone-only variant, with pose, driver and VRM regression checks.
+
+Limit each mouth corner to a 15–20 mm span at Elyse scale. Keep lip weights in narrow bands. Bind the cavity interior only to head/jaw, preserving the shared rim, head-parented upper teeth, jaw-parented lower teeth, tongue and lower lip. Recheck a 12° jaw opening and rigid eyeballs. Divide each brow into thirds with half overlap, mirror the weights and compare motion. Spread cheek influence over the bulge or omit unused bones after dependency checks. Preserve brow and mouth master parents. On a baked UE copy, omit unused jaw and eye target controls or retain explicit CTRL_ names.
+
+Run `blender -b --factory-startup --disable-autoexec model.blend --python-exit-code 1 -P scripts/lida_face_weights.py -- --report new_face_weights.json` for an upright Elyse-compatible rig. Supply a canonical-to-actual name dictionary with `--map`. The default weight cutoff is 0.02. The vertical stroke probe estimates deformation from blink targets. Verify flagged samples against actual poses. For facial rigs submit both shape_key_sweep and face_weights evidence. For alternative rigs or false positives attach equivalent measured JSON with tool face_weights, status ok and finding_count zero. Keep original findings intact.
+
 Adjust contour lines, neighboring faces, and the motion between expression values together. A natural endpoint is unfinished if intermediate values fold or open holes. See the [process index](process-index.md) for the full workflow and [adjustment methods](adjustment-methods.md) for displacement and fade instructions.
 
 Complete eyeball geometry (sphere, iris, sclera, fixed line layers, gaze) and **eyelash separation plus symmetric 3D ribbon reconstruction** in Step 4-2 ([eye modeling](eye-modeling.md)). This stage (Step 8) focuses on lid-closure and smile tracking plus 1:1 full-scale uncropped macro zero-bleed and zero-white-fringe tuning. Use the [bundled tools](model-tools.md) to inspect key structure and values; judge eyelid appearance, contact, and intermediate motion here.
