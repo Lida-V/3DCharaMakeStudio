@@ -12,23 +12,11 @@ The finished **r35** example of the new China/Wafuku character is included as a 
 
 GitHub **Code → Download ZIP / Source code ZIP** is the maintenance source and does not contain the model itself. Use the finished distribution ZIP above for normal installation. The [standalone official r35 download](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-r35) remains available if only the model needs to be retrieved again.
 
-## Elyse (Blend with facial rig)
+## Elyse facial rig
 
-The finished model behind "the Elyse example" in the documentation is bundled as an **editable Blend** (`assets/model-reference/elyse/Elyse-Reference-r1.blend`, about 47 MB). It is there to show how control bones, drivers, and shape keys are put together, which a VRM cannot show. Its [model-specific terms](../../assets/model-reference/elyse/MODEL-TERMS.en.md) are the same as for China Wafuku: redistribution and sale of modified versions are prohibited. It is included in the complete ZIP from 1.15.0, and the model alone is also available from the [standalone official release](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-elyse-r1).
+Study the editable Step 10 v20 model in Blender 5.3. Inspect the control bones, expression drivers, shape keys and toon materials. `assets/model-reference/elyse/Elyse-Reference-r2.blend`
 
-It was saved with Blender 5.3. Open it in a Blender session separate from your working file. Opening it runs no script (the expression panel was removed, and every driver is of the kind that runs no Python expression).
-
-| What to look at | What to observe | Workflow to use in your own production |
-| --- | --- | --- |
-| Bone collections | Four layers: body (55), face controls (9), face-side hair (16), face detail (29, hidden at first), so body poses and face controls do not interfere | [Expressions](expression-adjustment.md) |
-| Control bones | `CTRL_` bones do not deform; they drive the gaze, brow, mouth, and jaw detail bones and shape keys through drivers. Read in the driver list which value goes where | [Expressions](expression-adjustment.md), [Eyeballs](eye-modeling.md) |
-| Mouth interior | The face and the mouth interior have the same shape keys by name and count; teeth and tongue move with bones | [Mouth shapes](mouth-shapes.md) |
-| Shape keys | VRM standard, anime expressions, camera-angle corrections, and the 52 ARKit shapes sit on one face. Move them alone, at midway values, and in combination | [Expressions](expression-adjustment.md) |
-| Poses | Assign the bone-pose actions (vowels, smile, and others) to see expressions made with bones | [Expressions](expression-adjustment.md) |
-
-For example, give the AI a request like this:
-
-> Open the Elyse Blend bundled with the skill and list how drivers connect the face control bones to the shape keys and detail bones. For my own model, do not copy bone names, counts, or values; briefly report the steps to build it with the same idea and what the Blend alone cannot tell. Do not save the file.
+[Model guide and terms](../../assets/model-reference/elyse/README.en.md)
 
 ## Fighter (VRM 1.0)
 

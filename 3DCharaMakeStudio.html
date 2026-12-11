@@ -753,6 +753,8 @@ aside{
   font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--sub);
   background:rgba(255,255,255,0.7);border:1px solid rgba(120,140,190,0.28);
 }
+.brand h1:has(.recommendedAgent){white-space:normal}
+.recommendedAgent{display:inline-block;font-size:11px;font-weight:600;color:var(--sub)}
 .verTag.stale{color:#b4561a;border-color:rgba(180,86,26,0.45);cursor:help}
 .qualityBox{
   margin-top:8px;padding:7px 11px;border-radius:10px;font-size:12px;line-height:1.55;
@@ -1101,18 +1103,18 @@ details.detailCard > summary:hover{background:rgba(255, 255, 255, 0.34)}
   border-bottom-color:color-mix(in srgb, var(--sc) 64%, #101f4d);
   box-shadow:0 4px 10px color-mix(in srgb, var(--sc) 34%, transparent);
 }
-.vpAngelPanel{
+.vpElysePanel{
   margin-top:8px;padding:9px 11px;border-radius:12px;
   background:linear-gradient(145deg, rgba(255, 255, 255, 0.90), rgba(235, 244, 255, 0.80));
   border:1.5px solid color-mix(in srgb, var(--sc) 42%, rgba(92, 132, 206, 0.45));
   box-shadow:inset 0 1px 0 #ffffff, 0 5px 14px rgba(36, 72, 148, 0.08);
   display:flex;flex-direction:column;gap:7px;
 }
-.vpAngelPanel[hidden]{display:none !important}
-.vpAngelPresets{
+.vpElysePanel[hidden]{display:none !important}
+.vpElysePresets{
   display:flex;flex-wrap:wrap;align-items:center;gap:5px;
 }
-.vpAngelPresets .vpLbl{font-size:11px;font-weight:800;color:#12233d;min-width:auto;margin-right:2px}
+.vpElysePresets .vpLbl{font-size:11px;font-weight:800;color:#12233d;min-width:auto;margin-right:2px}
 .vpSliderGrid{
   display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:6px 10px;
 }
@@ -1129,11 +1131,11 @@ details.detailCard > summary:hover{background:rgba(255, 255, 255, 0.34)}
 .vpSliderItem input[type=range]{
   width:100%;height:14px;margin:0;accent-color:#1b7ae8;cursor:pointer;
 }
-.vpAngelFoot{
+.vpElyseFoot{
   display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
   padding-top:4px;border-top:1px solid rgba(98, 134, 198, 0.22);
 }
-.vpAngelCredit{
+.vpElyseCredit{
   font-size:10px;color:var(--muted);font-weight:600;
 }
 
@@ -1319,7 +1321,7 @@ footer a:hover{text-decoration:underline}
 }
 .v3dGroupTitle{font-size:12px;font-weight:800;color:var(--ink);letter-spacing:.01em}
 .v3dGroup .vpLbl{display:none}
-.v3dGroup .vpAngelPanel{margin-top:2px;padding:8px}
+.v3dGroup .vpElysePanel{margin-top:2px;padding:8px}
 .v3dEmptyHint{
   padding:8px 10px;border-radius:10px;font-size:11.5px;line-height:1.48;
   color:var(--sub);background:rgba(232,243,255,0.55);
@@ -1483,8 +1485,8 @@ footer a:hover{text-decoration:underline}
 #view3dSection .v3dGroupTitle{color:#ffffff;letter-spacing:.06em;font-size:12px}
 #view3dSection .v3dEmptyHint{color:var(--g-sub);background:rgba(8,12,26,0.45);border:1px dashed rgba(120,190,255,0.28);border-radius:3px}
 #view3dSection .v3dEmptyHint b{color:#ffffff}
-#view3dSection .vpAngelPanel{background:rgba(8,12,26,0.45);border:1px solid rgba(120,190,255,0.25);box-shadow:none;border-radius:3px}
-#view3dSection .vpAngelPresets .vpLbl,#view3dSection .vpSliderHead{color:#dbe8ff}
+#view3dSection .vpElysePanel{background:rgba(8,12,26,0.45);border:1px solid rgba(120,190,255,0.25);box-shadow:none;border-radius:3px}
+#view3dSection .vpElysePresets .vpLbl,#view3dSection .vpSliderHead{color:#dbe8ff}
 #view3dSection .vpSliderVal{color:var(--g-cyan)}
 #view3dSection .badge{background:rgba(95,227,255,0.16);border-color:rgba(95,227,255,0.35);color:#dff6ff}
 #view3dSection .modelCard{background:linear-gradient(180deg, rgba(30,42,78,0.60), rgba(16,22,44,0.66));border:1px solid rgba(120,190,255,0.22);border-radius:3px;box-shadow:none}
@@ -1575,7 +1577,7 @@ footer a:hover{text-decoration:underline}
         </svg>
       </div>
       <div>
-        <h1>Lida3DCharaMakeStudio <span id="appVer" class="verTag" data-noi18n></span></h1>
+        <h1>Lida3DCharaMakeStudio <span id="appVer" class="verTag" data-noi18n></span> <span class="recommendedAgent">推奨エージェント GPT 6.2 Astrra High</span></h1>
         <small>3DCharaMakeSkills-Lida × Tripo InfHeartOS</small>
       </div>
     </div>
@@ -2028,7 +2030,7 @@ footer a:hover{text-decoration:underline}
           <div class="vpRow" id="vpModeRow">
             <span class="vpLbl">表示</span>
             <button class="vpBtn" data-vmode="0">通常</button>
-            <button class="vpBtn on" data-vmode="1" title="LidaAngelToon spec v1 プレビュー（輪郭線・2段影・光向き調整可）">AngelToon</button>
+            <button class="vpBtn on" data-vmode="1" title="Elyse Toon プレビュー（輪郭線・2段影・光向き調整可）">Elyse Toon</button>
             <button class="vpBtn" data-vmode="2">グレー</button>
             <button class="vpBtn" data-vmode="3">マット</button>
             <button class="vpBtn" data-vmode="4">法線</button>
@@ -2091,43 +2093,43 @@ footer a:hover{text-decoration:underline}
             </span>
             <button type="button" class="vpBtn" id="vpExprReset" title="通常顔へ戻す">↺</button>
           </div>
-          <div id="vpAngelPanel" class="vpAngelPanel" hidden>
-            <div class="vpAngelPresets">
-              <span class="vpLbl">🎀 AngelToon</span>
-              <button type="button" class="vpBtn on" data-atpreset="cloth">標準(Cloth)</button>
+          <div id="vpElysePanel" class="vpElysePanel" hidden>
+            <div class="vpElysePresets">
+              <span class="vpLbl">🎀 Elyse Toon</span>
+              <button type="button" class="vpBtn on" data-atpreset="auto">素材別（自動）</button>
+              <button type="button" class="vpBtn" data-atpreset="cloth">標準(Cloth)</button>
               <button type="button" class="vpBtn" data-atpreset="skin">肌(Skin)</button>
               <button type="button" class="vpBtn" data-atpreset="hair">髪(Hair)</button>
-              <button type="button" class="vpBtn" data-atpreset="celink" title="2Dイラスト調ハードセル（暖色2段影・帯状ハイライト・濃い色付きインク線）">✨ イラスト調(CelInk)</button>
-              <button type="button" id="atResetBtn" class="vpBtn" title="標準(Cloth)の初期値へ戻す">↺ リセット</button>
+              <button type="button" id="atResetBtn" class="vpBtn" title="素材別の初期値へ戻す">↺ リセット</button>
             </div>
             <div class="vpSliderGrid">
               <label class="vpSliderItem">
-                <div class="vpSliderHead"><span>輪郭線太さ</span><span id="valAtOutlinePx" class="vpSliderVal">1.4px</span></div>
-                <input id="atOutlinePx" type="range" min="0" max="4" step="0.1" value="1.4">
+                <div class="vpSliderHead"><span>輪郭線太さ</span><span id="valAtOutlineScale" class="vpSliderVal">1.0×</span></div>
+                <input id="atOutlineScale" type="range" min="0" max="4" step="0.1" value="1">
               </label>
               <label class="vpSliderItem">
-                <div class="vpSliderHead"><span>輪郭線濃さ</span><span id="valAtOutlineDark" class="vpSliderVal">62%</span></div>
-                <input id="atOutlineDark" type="range" min="0" max="1" step="0.05" value="0.62">
+                <div class="vpSliderHead"><span>輪郭線濃さ</span><span id="valAtOutlineDark" class="vpSliderVal">100%</span></div>
+                <input id="atOutlineDark" type="range" min="0" max="1" step="0.05" value="1">
               </label>
               <label class="vpSliderItem">
-                <div class="vpSliderHead"><span>影の位置</span><span id="valAtShift1" class="vpSliderVal">0.05</span></div>
-                <input id="atShift1" type="range" min="-0.5" max="0.6" step="0.02" value="0.05">
+                <div class="vpSliderHead"><span>影の位置</span><span id="valAtShift1" class="vpSliderVal">0.00</span></div>
+                <input id="atShift1" type="range" min="-0.5" max="0.6" step="0.02" value="0">
               </label>
               <label class="vpSliderItem">
-                <div class="vpSliderHead"><span>影ぼかし</span><span id="valAtSoft1" class="vpSliderVal">0.32</span></div>
-                <input id="atSoft1" type="range" min="0.02" max="0.6" step="0.02" value="0.32">
+                <div class="vpSliderHead"><span>影ぼかし</span><span id="valAtSoft1" class="vpSliderVal">1.00</span></div>
+                <input id="atSoft1" type="range" min="0.1" max="4" step="0.1" value="1">
               </label>
               <label class="vpSliderItem">
                 <div class="vpSliderHead"><span>影の濃さ</span><span id="valAtShadeDepth" class="vpSliderVal">100%</span></div>
                 <input id="atShadeDepth" type="range" min="0" max="1.5" step="0.05" value="1.0">
               </label>
               <label class="vpSliderItem">
-                <div class="vpSliderHead"><span>光の向き</span><span id="valAtLightYaw" class="vpSliderVal">35°</span></div>
-                <input id="atLightYaw" type="range" min="-180" max="180" step="5" value="35">
+                <div class="vpSliderHead"><span>光の向き</span><span id="valAtLightYaw" class="vpSliderVal">0°</span></div>
+                <input id="atLightYaw" type="range" min="-180" max="180" step="5" value="0">
               </label>
             </div>
-            <div class="vpAngelFoot">
-              <span class="vpAngelCredit">LidaAngelToon spec v1 (by Lida)</span>
+            <div class="vpElyseFoot">
+              <span class="vpElyseCredit">Elyse Toon (by Lida)</span>
               <button type="button" id="atCopyToStep9Btn" class="ghost" style="font-size:10.5px;padding:2.5px 8px">📋 Step 9 メモへ反映</button>
             </div>
           </div>
@@ -2177,9 +2179,9 @@ footer a:hover{text-decoration:underline}
           <div id="v3dSlotBg"></div>
         </div>
         <div class="v3dGroup">
-          <div class="v3dGroupHead"><span class="v3dGroupTitle">🎀 AngelToon 詳細調整</span></div>
-          <div id="v3dSlotAngel"></div>
-          <div id="v3dNoAngelHint" class="v3dEmptyHint">上の「表示モード」で <b>AngelToon</b> を選ぶと、輪郭線と 2 段影のスライダーが表示されます。</div>
+          <div class="v3dGroupHead"><span class="v3dGroupTitle">🎀 Elyse Toon 詳細調整</span></div>
+          <div id="v3dSlotElyse"></div>
+          <div id="v3dNoElyseHint" class="v3dEmptyHint">上の「表示モード」で <b>Elyse Toon</b> を選ぶと、輪郭線と 2 段影のスライダーが表示されます。</div>
         </div>
       </div>
 
@@ -2662,7 +2664,7 @@ const I18N_TXT = {
   "■ 停止": "■ Stop",
   "表示": "Shading",
   "通常": "Normal",
-  "LidaAngelToon spec v1 プレビュー（輪郭線・2段影・光向き調整可）": "LidaAngelToon spec v1 preview (outline, 2-step shading, adjustable light direction)",
+  "Elyse Toon プレビュー（輪郭線・2段影・光向き調整可）": "Elyse Toon preview (outline, 2-step shading, adjustable light direction)",
   "グレー": "Gray",
   "マット": "Matte",
   "法線": "Normals",
@@ -2703,10 +2705,12 @@ const I18N_TXT = {
   "強さ": "Strength",
   "表情": "Expression",
   "通常顔へ戻す": "Back to the neutral face",
+  "素材別（自動）": "Auto by material",
+  "推奨エージェント GPT 6.2 Astrra High": "Recommended agent: GPT 6.2 Astrra High",
   "標準(Cloth)": "Standard (Cloth)",
   "肌(Skin)": "Skin",
   "髪(Hair)": "Hair",
-  "標準(Cloth)の初期値へ戻す": "Reset to the Standard (Cloth) defaults",
+  "素材別の初期値へ戻す": "Reset to automatic material settings",
   "↺ リセット": "↺ Reset",
   "輪郭線太さ": "Outline width",
   "輪郭線濃さ": "Outline darkness",
@@ -2735,7 +2739,7 @@ const I18N_TXT = {
   "📦 モデル": "📦 Models",
   "👁 表示モード": "👁 Shading mode",
   "🖼 背景": "🖼 Background",
-  "🎀 AngelToon 詳細調整": "🎀 AngelToon settings",
+  "🎀 Elyse Toon 詳細調整": "🎀 Elyse Toon settings",
   "上の「表示モード」で": "Choose",
   "を選ぶと、輪郭線と 2 段影のスライダーが表示されます。": "in \"Shading mode\" above to show the outline and 2-step shading sliders.",
   "🎬 モーション・ポーズ": "🎬 Motions & poses",
@@ -2997,8 +3001,8 @@ const I18N_TXT = {
   "表示可能な3Dメッシュが見つかりませんでした": "No 3D mesh to show was found",
   ".glb または .vrm ファイルを選択してください": "Choose a .glb or .vrm file",
   "3D読込エラー": "3D load error",
-  "AngelToon を初期値へ戻しました": "Reset AngelToon to the defaults",
-  "Step 9 のメモ欄に AngelToon 目安を反映しました": "Added the AngelToon settings to the Step 9 memo",
+  "Elyse Toon を初期値へ戻しました": "Reset Elyse Toon to the defaults",
+  "Step 9 のメモ欄に Elyse Toon 目安を反映しました": "Added the Elyse Toon settings to the Step 9 memo",
   "画像アップロード失敗": "Image upload failed",
   
   "WebGL2 が利用できません": "WebGL2 is not available",
@@ -3087,7 +3091,7 @@ const I18N_TXT = {
   "突き": "Thrust",
   "頂点": "verts",
   "面": "tris",
-  "・AngelToon目安": "· AngelToon settings"
+  "・Elyse Toon目安": "· Elyse Toon settings"
 };
 
 const I18N_CR_PARTS = [
@@ -3665,7 +3669,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.5.7.0";
+const APP_VERSION = "1.5.8.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -3993,6 +3997,9 @@ function getAutoStepConfig(stepId, motion, quality) {
 
 const IMAGE_STAGES = ["1", "3", "4-1", "4-2", "4-3", "5", "6", "7", "8-1", "8-2", "9"];
 
+function defaultToon() {
+  return { preset: "auto", outlineScale: 1, outlineDark: 1, shift1: 0, soft1: 1, shadeDepth: 1, lightYaw: 0 };
+}
 function defaultState() {
   const motion = "配信・アバター標準";
   const quality = "実用標準（全身＋表情＋破綻なし）";
@@ -4032,7 +4039,7 @@ function defaultState() {
     nailDesignNote: "",
     winkStyle: "gentle",
     mouthRigMode: "auto",
-    angelToon: { preset: "cloth", outlinePx: 1.4, outlineDark: 0.62, shift1: 0.05, soft1: 0.32, shadeDepth: 1.0, lightYaw: 35 },
+    elyseToon: defaultToon(),
     lastModel: null,
     activeStep: 1,
     checks: {},
@@ -4128,20 +4135,22 @@ function mergeState(parsed) {
   if (parsed.mouthRigMode === "jaw_fixed" || parsed.mouthRigMode === "bone_hybrid" || parsed.mouthRigMode === "auto") {
     next.mouthRigMode = parsed.mouthRigMode;
   }
-  if (parsed.angelToon && typeof parsed.angelToon === "object") {
-    const at = parsed.angelToon;
+  delete next.angelToon;
+  next.elyseToon = base.elyseToon;
+  if (parsed.elyseToon && typeof parsed.elyseToon === "object") {
+    const at = parsed.elyseToon;
     const clampN = (v, lo, hi, def) => {
       const n = Number(v);
       return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def;
     };
-    next.angelToon = {
-      preset: (at.preset === "cloth" || at.preset === "skin" || at.preset === "hair" || at.preset === "celink") ? at.preset : "cloth",
-      outlinePx: clampN(at.outlinePx, 0, 4, 1.4),
-      outlineDark: clampN(at.outlineDark, 0, 1, 0.62),
-      shift1: clampN(at.shift1, -0.5, 0.6, 0.05),
-      soft1: clampN(at.soft1, 0.02, 0.6, 0.32),
-      shadeDepth: clampN(at.shadeDepth, 0, 1.5, 1.0),
-      lightYaw: clampN(at.lightYaw, -180, 180, 35)
+    next.elyseToon = {
+      preset: ["auto","cloth","skin","hair"].includes(at.preset) ? at.preset : "auto",
+      outlineScale: clampN(at.outlineScale, 0, 4, 1),
+      outlineDark: clampN(at.outlineDark, 0, 1, 1),
+      shift1: clampN(at.shift1, -0.5, 0.6, 0),
+      soft1: clampN(at.soft1, 0.1, 4, 1),
+      shadeDepth: clampN(at.shadeDepth, 0, 1.5, 1),
+      lightYaw: clampN(at.lightYaw, -180, 180, 0)
     };
   }
   if (parsed.lastModel && typeof parsed.lastModel === "object" && (parsed.lastModel.url || (parsed.lastModel.id && parsed.lastModel.name))) {
@@ -5977,7 +5986,7 @@ function renderAll() {
   renderDiag();
   renderLibrary();
   renderSoundToggle();
-  if (viewer3D && viewer3D.syncAngelUI) viewer3D.syncAngelUI();
+  if (viewer3D && viewer3D.syncElyseUI) viewer3D.syncElyseUI();
 }
 
 function goStep(stepId, subId = null) {
@@ -6726,7 +6735,7 @@ async function setMainTab(tab) {
       ? [
           ["vpModeRow", "v3dSlotMode"],
           ["vpBgRow", "v3dSlotBg"],
-          ["vpAngelPanel", "v3dSlotAngel"],
+          ["vpElysePanel", "v3dSlotElyse"],
           ["vpHandRow", "v3dSlotHand"],
           ["vpExprRow", "v3dSlotExpr"],
         ]
@@ -6739,7 +6748,7 @@ async function setMainTab(tab) {
     } else {
       const vpCtrl = viewerCard.querySelector(".vpControls");
       if (vpCtrl) {
-        ["vpModeRow", "vpCamRow", "vpFocusRow", "vpBgRow", "vpHandRow", "vpExprRow", "vpAngelPanel"].forEach(id => {
+        ["vpModeRow", "vpCamRow", "vpFocusRow", "vpBgRow", "vpHandRow", "vpExprRow", "vpElysePanel"].forEach(id => {
           const el = document.getElementById(id);
           if (el) vpCtrl.appendChild(el);
         });
@@ -6981,8 +6990,7 @@ function createViewer3D() {
   const { readAccessor, computeNormals } = ViewerGltf;
 
   // ---- Compile WebGL2 Shaders ----
-  // Mode 1 & Outline shaders ported from LidaAngelToonCore.hlsl (LidaAngelToon spec v1)
-  // by Lida (https://github.com/Lida-V/LidaAngelToon, LicenseRef-Lida-Attribution-1.1).
+  // Elyse Step 5 Toon (Lida): Blender (+X front, +Z up) to Studio (+Z front, +Y up).
   function compile(type, src) {
     const sh = gl.createShader(type);
     gl.shaderSource(sh, src);
@@ -7004,12 +7012,15 @@ function createViewer3D() {
   layout(location=0) in vec3 aPos;
   layout(location=1) in vec3 aNorm;
   layout(location=2) in vec2 aUv;
+  layout(location=3) in vec3 aColor;
+  out vec3 vColor;
   uniform mat4 uProj, uView, uModel;
   uniform mat3 uNormMat;
   out vec3 vWorldPos, vWorldNorm, vViewNorm;
   out vec2 vUv;
   void main(){
     vec4 wp = uModel * vec4(aPos, 1.0);
+    vColor = aColor;
     vWorldPos = wp.xyz;
     vec3 wn = uNormMat * aNorm;
     float l2 = dot(wn, wn);
@@ -7023,6 +7034,7 @@ function createViewer3D() {
 
   const MAIN_FS = `#version 300 es
   precision highp float;
+  in vec3 vColor;
   in vec3 vWorldPos, vWorldNorm, vViewNorm;
   in vec2 vUv;
   uniform int uMode;
@@ -7031,18 +7043,16 @@ function createViewer3D() {
   uniform sampler2D uTex;
   uniform float uAlphaCut;
   uniform vec3 uCamPos;
-  uniform vec3 uAtLightDir, uAtShadeTint1, uAtShadeTint2, uAtTermCol, uAtRimCol, uAtLitTint;
-  uniform float uAtShift1, uAtSoft1, uAtShift2, uAtSoft2, uAtShadeDepth;
-  uniform float uAtTermStr, uAtTermWidth, uAtRimStr, uAtRimWidth, uAtRimBias;
-  uniform float uAtBaseLift, uAtBaseSat, uAtKnee;
-  uniform vec3 uAtSpecCol;
-  uniform float uAtSpecStr, uAtSpecThresh, uAtCreaseStr;
+  uniform vec3 uKey, uDeep, uMid, uLight;
+  uniform vec4 uBand; // edge, softness, depth, specular
+  uniform vec4 uDetail; // rim, highlight threshold, edge tint type, gamma
   out vec4 oCol;
-  float atSmoothstep(float lo, float hi, float x) {
-    float d = hi - lo;
-    float t = (d != 0.0) ? (x - lo) / d : 0.0;
-    t = clamp(t, 0.0, 1.0);
-    return (3.0 - 2.0 * t) * (t * t);
+  vec3 linearRGB(vec3 c){
+    return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), greaterThan(c, vec3(0.04045)));
+  }
+  vec3 displayRGB(vec3 c){
+    c = max(c, vec3(0.0));
+    return mix(c * 12.92, 1.055 * pow(c, vec3(1.0/2.4)) - 0.055, greaterThan(c, vec3(0.0031308)));
   }
   vec3 safeNorm(vec3 v) {
     float l2 = dot(v, v);
@@ -7070,47 +7080,22 @@ function createViewer3D() {
       vec3 lit = amb + vec3(0.95, 0.93, 0.90) * d1 * 0.76 + vec3(0.58, 0.74, 0.95) * d2 * 0.34 + vec3(0.85, 0.92, 1.0) * d3 * 0.24;
       col = base.rgb * lit + vec3(spec) + vec3(0.75, 0.88, 1.0) * rim * 0.14;
     } else if (uMode == 1) {
-      // LidaAngelToon spec v1 (linear sRGB decode -> 2-band shade + terminator + rim + knee -> sRGB)
-      vec3 L = safeNorm(uAtLightDir);
-      float NL = dot(N, L);
-      float t1 = atSmoothstep(uAtShift1 - uAtSoft1, uAtShift1 + uAtSoft1, NL);
-      float t2 = atSmoothstep(uAtShift2 - uAtSoft2, uAtShift2 + uAtSoft2, NL);
-      vec3 texLin = uHasTex == 1 ? pow(max(tex.rgb, vec3(0.0)), vec3(2.2)) : vec3(1.0);
-      vec3 rawLin = texLin * max(uBaseColor.rgb, vec3(0.0));
-      vec3 liftCol = mix(rawLin, vec3(1.0, 0.97, 0.96), clamp(uAtBaseLift, 0.0, 1.0));
-      float lum = dot(liftCol, vec3(0.2126729, 0.7151522, 0.0721750));
-      vec3 baseLin = mix(vec3(lum), liftCol, clamp(uAtBaseSat, 0.0, 2.0));
-      float depthK = clamp(uAtShadeDepth, 0.0, 1.5);
-      vec3 st1 = pow(max(uAtShadeTint1, vec3(0.05)), vec3(depthK));
-      vec3 st2 = pow(max(uAtShadeTint2, vec3(0.05)), vec3(depthK));
-      vec3 shade1 = baseLin * st1;
-      vec3 shade2 = shade1 * st2;
-      vec3 lit = baseLin * uAtLitTint;
-      vec3 c = mix(shade2, shade1, clamp(t2, 0.0, 1.0));
-      c = mix(c, lit, clamp(t1, 0.0, 1.0));
-      float band = atSmoothstep(uAtShift1 - uAtTermWidth, uAtShift1, NL)
-                 * (1.0 - atSmoothstep(uAtShift1, uAtShift1 + uAtTermWidth, NL));
-      c = mix(c, c * uAtTermCol, clamp(band * uAtTermStr, 0.0, 1.0));
-      float fres = 1.0 - max(dot(N, V), 0.0);
-      if (uAtSpecStr > 0.0) {
-        vec3 H = safeNorm(L + V);
-        float sp = atSmoothstep(uAtSpecThresh - 0.025, uAtSpecThresh + 0.025, max(dot(N, H), 0.0));
-        c += uAtSpecCol * (sp * t1 * uAtSpecStr);
+      vec3 L = safeNorm(uKey);
+      float nl = dot(N,L), nv = max(dot(N,V),0.0);
+      vec3 pigment = linearRGB(tex.rgb) * uBaseColor.rgb * vColor;
+      vec3 band = mix(uDeep,uMid,smoothstep(0.0,0.065,nl));
+      band = mix(band,uLight,smoothstep(uBand.x-uBand.y,uBand.x+uBand.y,nl));
+      vec3 c = pigment * max(mix(uLight,band,uBand.z),vec3(0.0));
+      if (uDetail.w != 1.0) c = pow(c,vec3(uDetail.w));
+      float glint = smoothstep(uDetail.y,uDetail.y+0.012,dot(N,safeNorm(L+V)));
+      c += vec3(1.0,0.88,0.785) * glint * uBand.w;
+      c += vec3(1.0,0.695,0.628) * smoothstep(0.715,0.831,1.0-nv) * uDetail.x;
+      if (uDetail.z > 0.0) {
+        bool gem = uDetail.z == 2.0;
+        vec3 tint = gem ? vec3(0.44,0.28,0.455) : vec3(0.37,0.18,0.216);
+        c *= mix(tint,vec3(1.0),smoothstep(0.045,gem ? 0.112 : 0.123,nv));
       }
-      float rRim = atSmoothstep((1.0 - uAtRimWidth) - 0.15, (1.0 - uAtRimWidth) + 0.15, fres);
-      float rBias = mix(1.0, t1, clamp(uAtRimBias, 0.0, 1.0));
-      c += uAtRimCol * clamp(rRim * rBias * uAtRimStr, 0.0, 1.0);
-      if (uAtCreaseStr > 0.0) {
-        float inkEdge = atSmoothstep(0.82, 0.93, fres);
-        vec3 inkCol = baseLin * vec3(0.20, 0.09, 0.08);
-        c = mix(c, inkCol, clamp(inkEdge * uAtCreaseStr, 0.0, 0.85));
-      }
-      float hm = max(max(c.r, c.g), c.b);
-      float hover = max(hm - uAtKnee, 0.0);
-      float hrng = max(1.0 - uAtKnee, 0.001);
-      float hy = min(hm, uAtKnee) + hrng * (1.0 - exp(-(hover / hrng)));
-      c = c * (hy / max(hm, 0.0001));
-      col = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
+      col = displayRGB(c);
     } else if (uMode == 2) {
       vec3 clay = vec3(0.76, 0.77, 0.80);
       vec3 amb = mix(vec3(0.28, 0.30, 0.34), vec3(0.46, 0.48, 0.52), N.y * 0.5 + 0.5);
@@ -7137,21 +7122,13 @@ function createViewer3D() {
   layout(location=2) in vec2 aUv;
   uniform mat4 uProj, uView, uModel;
   uniform mat3 uNormMat;
-  uniform vec2 uScreenSize;
-  uniform float uOutlinePx;
+  uniform float uWidth;
   out vec2 vUv;
   void main(){
     vec4 wp = uModel * vec4(aPos, 1.0);
-    vec4 posCS = uProj * uView * wp;
     vec3 wn = uNormMat * aNorm;
-    float wl2 = dot(wn, wn);
-    vec3 wNorm = wl2 > 0.0 ? wn * inversesqrt(wl2) : vec3(0.0);
-    vec3 vn = mat3(uView) * wNorm;
-    vec2 nCS = (uProj * vec4(vn, 0.0)).xy;
-    vec2 dirPx = nCS * uScreenSize;
-    float l = length(dirPx);
-    vec2 d = l > 0.0 ? dirPx / l : vec2(0.0);
-    posCS.xy += d * (2.0 * uOutlinePx / max(uScreenSize, vec2(1.0))) * posCS.w;
+    wp.xyz += wn * (uWidth / max(length(wn), 1e-8));
+    vec4 posCS = uProj * uView * wp;
     vUv = aUv;
     gl_Position = posCS;
   }`;
@@ -7169,9 +7146,7 @@ function createViewer3D() {
     vec4 tex = uHasTex == 1 ? texture(uTex, vUv) : vec4(1.0);
     vec4 base = tex * uBaseColor;
     if (uAlphaCut >= 0.0 && base.a < uAlphaCut) discard;
-    vec3 linCol = (uHasTex == 1 ? pow(max(tex.rgb, vec3(0.0)), vec3(2.2)) : vec3(1.0)) * max(uBaseColor.rgb, vec3(0.0));
-    vec3 outLin = linCol * uOutlineTint;
-    oCol = vec4(pow(clamp(outLin, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
+    oCol = vec4(uOutlineTint, 1.0);
   }`;
 
   const WIRE_VS = `#version 300 es
@@ -7254,37 +7229,19 @@ function createViewer3D() {
     tex: gl.getUniformLocation(mainProg, "uTex"),
     cut: gl.getUniformLocation(mainProg, "uAlphaCut"),
     cam: gl.getUniformLocation(mainProg, "uCamPos"),
-    atLightDir: gl.getUniformLocation(mainProg, "uAtLightDir"),
-    atShadeTint1: gl.getUniformLocation(mainProg, "uAtShadeTint1"),
-    atShadeTint2: gl.getUniformLocation(mainProg, "uAtShadeTint2"),
-    atShift1: gl.getUniformLocation(mainProg, "uAtShift1"),
-    atSoft1: gl.getUniformLocation(mainProg, "uAtSoft1"),
-    atShift2: gl.getUniformLocation(mainProg, "uAtShift2"),
-    atSoft2: gl.getUniformLocation(mainProg, "uAtSoft2"),
-    atShadeDepth: gl.getUniformLocation(mainProg, "uAtShadeDepth"),
-    atTermCol: gl.getUniformLocation(mainProg, "uAtTermCol"),
-    atTermStr: gl.getUniformLocation(mainProg, "uAtTermStr"),
-    atTermWidth: gl.getUniformLocation(mainProg, "uAtTermWidth"),
-    atRimCol: gl.getUniformLocation(mainProg, "uAtRimCol"),
-    atRimStr: gl.getUniformLocation(mainProg, "uAtRimStr"),
-    atRimWidth: gl.getUniformLocation(mainProg, "uAtRimWidth"),
-    atRimBias: gl.getUniformLocation(mainProg, "uAtRimBias"),
-    atLitTint: gl.getUniformLocation(mainProg, "uAtLitTint"),
-    atBaseLift: gl.getUniformLocation(mainProg, "uAtBaseLift"),
-    atBaseSat: gl.getUniformLocation(mainProg, "uAtBaseSat"),
-    atKnee: gl.getUniformLocation(mainProg, "uAtKnee"),
-    atSpecCol: gl.getUniformLocation(mainProg, "uAtSpecCol"),
-    atSpecStr: gl.getUniformLocation(mainProg, "uAtSpecStr"),
-    atSpecThresh: gl.getUniformLocation(mainProg, "uAtSpecThresh"),
-    atCreaseStr: gl.getUniformLocation(mainProg, "uAtCreaseStr")
+    key: gl.getUniformLocation(mainProg, "uKey"),
+    deep: gl.getUniformLocation(mainProg, "uDeep"),
+    mid: gl.getUniformLocation(mainProg, "uMid"),
+    light: gl.getUniformLocation(mainProg, "uLight"),
+    band: gl.getUniformLocation(mainProg, "uBand"),
+    detail: gl.getUniformLocation(mainProg, "uDetail"),
   };
   const uO = {
     proj: gl.getUniformLocation(outlineProg, "uProj"),
     view: gl.getUniformLocation(outlineProg, "uView"),
     model: gl.getUniformLocation(outlineProg, "uModel"),
     norm: gl.getUniformLocation(outlineProg, "uNormMat"),
-    screen: gl.getUniformLocation(outlineProg, "uScreenSize"),
-    px: gl.getUniformLocation(outlineProg, "uOutlinePx"),
+    width: gl.getUniformLocation(outlineProg, "uWidth"),
     base: gl.getUniformLocation(outlineProg, "uBaseColor"),
     hasTex: gl.getUniformLocation(outlineProg, "uHasTex"),
     tex: gl.getUniformLocation(outlineProg, "uTex"),
@@ -7298,44 +7255,82 @@ function createViewer3D() {
     col: gl.getUniformLocation(wireProg, "uWireCol")
   };
 
-  // Presets matching D:/.../LidaAngelToon/blender/lida_angel_toon/presets.py
-  const ANGEL_PRESETS = {
-    cloth: {
-      label: "標準(Cloth)",
-      shift1: 0.05, soft1: 0.32, shift2: -0.75, soft2: 0.30,
-      tint1: [0.70, 0.72, 0.89], tint2: [0.80, 0.82, 0.93], litTint: [1.0, 1.0, 1.0],
-      rimCol: [0.92, 0.94, 1.0], rimStr: 0.08, rimWidth: 0.25, rimBias: 0.4,
-      termCol: [1.0, 1.0, 1.0], termStr: 0.0, termWidth: 0.14,
-      baseLift: 0.0, baseSat: 1.0, knee: 0.80
-    },
-    skin: {
-      label: "肌(Skin)",
-      shift1: 0.05, soft1: 0.32, shift2: -0.75, soft2: 0.30,
-      tint1: [0.91, 0.82, 0.85], tint2: [0.92, 0.86, 0.90], litTint: [1.0, 1.0, 1.0],
-      rimCol: [1.0, 0.90, 0.90], rimStr: 0.08, rimWidth: 0.25, rimBias: 0.5,
-      termCol: [1.0, 0.82, 0.80], termStr: 0.34, termWidth: 0.14,
-      baseLift: 0.16, baseSat: 0.85, knee: 0.92
-    },
-    hair: {
-      label: "髪(Hair)",
-      shift1: 0.08, soft1: 0.30, shift2: -0.70, soft2: 0.30,
-      tint1: [0.82, 0.82, 0.91], tint2: [0.83, 0.83, 0.90], litTint: [1.04, 1.04, 1.04],
-      rimCol: [0.90, 0.93, 1.0], rimStr: 0.12, rimWidth: 0.26, rimBias: 0.4,
-      termCol: [1.0, 1.0, 1.0], termStr: 0.0, termWidth: 0.14,
-      baseLift: 0.0, baseSat: 1.0, knee: 0.80,
-      specCol: [1.0, 0.96, 0.85], specStr: 0.0, specThresh: 0.88, creaseStr: 0.0
-    },
-    celink: {
-      label: "✨ イラスト調(CelInk)",
-      shift1: 0.08, soft1: 0.03, shift2: -0.34, soft2: 0.04,
-      tint1: [0.86, 0.64, 0.56], tint2: [0.70, 0.46, 0.42], litTint: [1.03, 1.01, 0.97],
-      rimCol: [1.0, 0.93, 0.76], rimStr: 0.28, rimWidth: 0.24, rimBias: 0.75,
-      termCol: [0.98, 0.72, 0.58], termStr: 0.22, termWidth: 0.06,
-      baseLift: 0.02, baseSat: 1.08, knee: 0.90,
-      specCol: [1.0, 0.94, 0.78], specStr: 0.44, specThresh: 0.86, creaseStr: 0.35,
-      defaultOutlinePx: 2.0, defaultOutlineDark: 0.78
-    }
+  // Linear RGB ramps, threshold, softness and highlight. Cycles ray-traced AO is omitted.
+  const ELYSE = {
+    Face: [[0.885, 0.633, 0.73], [0.984, 0.885, 0.951], [1.012, 1.116, 1.186], 0.16, 0.074, 0.0],
+    Skin: [[0.825, 0.535, 0.628], [0.975, 0.796, 0.887], [1.04, 1.065, 1.093], 0.28, 0.095, 0.0],
+    Hair: [[0.676, 0.414, 0.53], [0.942, 0.73, 0.79], [1.114, 1.12, 1.194], 0.36, 0.043, 0.148],
+    Cloth: [[0.565, 0.47, 0.625], [0.81, 0.733, 0.841], [1.083, 1.031, 1.04], 0.33, 0.055, 0.012],
+    Jewel: [[0.615, 0.39, 0.535], [0.87, 0.651, 0.751], [1.228, 1.131, 1.098], 0.425, 0.039, 0.26],
+    Lily: [[0.641, 0.402, 0.536], [0.95, 0.743, 0.824], [1.121, 1.048, 1.062], 0.28, 0.05, 0.053],
+    Lip: [[0.48, 0.23, 0.28], [0.69, 0.423, 0.445], [0.83, 0.601, 0.658], 0.22, 0.08, 0.0],
+    Brow: [[0.55, 0.36, 0.39], [0.71, 0.5, 0.45], [0.817, 0.654, 0.651], 0.22, 0.08, 0.0],
+    Lash: [[0.69, 0.522, 0.614], [0.752, 0.632, 0.69], [0.858, 0.75, 0.803], 0.22, 0.08, 0.0],
+    Iris: [[0.743, 0.576, 0.734], [0.8, 0.72, 0.8], [0.99, 0.882, 0.992], 0.22, 0.07, 0.0],
+    Eyes: [[0.975, 0.85, 0.86], [1, 0.985, 0.983], [1.045, 1.023, 1.034], 0.22, 0.12, 0.0],
   };
+  const SHELLS = {
+    Elyse_Skin: ["skin", 0.81],
+    Body_HipsSkin: ["skin", 0.72],
+    Head_Hair: ["hair", 1.02],
+    Head_Ponytail_Orig: ["hair", 1.19],
+    Head_HairTie: ["plum", 0.74],
+    Acc_HairOrnament_LilyRibbon: ["lily", 0.86],
+    Acc_Earrings: ["plum", 0.41],
+    Face_Mouth: ["skin", 0.26],
+    Body_Boots: ["plum", 0.93],
+    Body_Sleeves: ["plum", 0.86],
+    Body_Top_Kimono: ["plum", 0.79],
+    Body_Choker: ["plum", 0.5],
+    Body_Skirt: ["plum", 0.88],
+    Body_Skirt_Tail: ["plum", 0.85],
+    Body_Corset: ["plum", 0.62],
+    Body_ArmGuards: ["plum", 0.57],
+    Body_Pendants_Fused: ["plum", 0.42],
+    Acc_ChestGem: ["plum", 0.51],
+    Acc_Brooch: ["plum", 0.52],
+    Acc_Garter: ["plum", 0.45],
+  };
+  const INK = {skin:[.237,.058,.065], hair:[.223,.073,.049], plum:[.106,.03,.069], lily:[.195,.045,.065]};
+  const PRESETS = {auto:"素材別（自動）", cloth:"標準(Cloth)", skin:"肌(Skin)", hair:"髪(Hair)"};
+  function toonSurface(node, mesh, material, isElyse) {
+    const name = (node || mesh || "").replace(/\.\d{3}$/, "");
+    const part = (name + " " + (material || "")).replace(/surface/gi, "");
+    // The preview GLB shares the face texture across several separate meshes.
+    let role = "Cloth";
+    if (/cornea|lidshade|glint|角膜|ハイライト|^L[234] \|/i.test(part)) role = "Clear";
+    else if (/brow|眉/i.test(part)) role = "Brow";
+    else if (/lash|eyeline|まつ毛|まつげ/i.test(part)) role = "Lash";
+    else if (/lip|mouth|唇|口紅/i.test(part)) role = "Lip";
+    else if (/iris|pupil|瞳|虹彩/i.test(part)) role = "Iris";
+    else if (/sclera|socket|eye|白目|眼球/i.test(part)) role = "Eyes";
+    else if (/hairornament|lily|髪飾/i.test(part)) role = "Lily";
+    else if (/brooch|earring|gem|pendant|nail|jewel|宝石|爪/i.test(part)) role = "Jewel";
+    else if (/hairtie|髪留/i.test(part)) role = "Cloth";
+    else if (/hair|ponytail|髪/i.test(part)) role = "Hair";
+    else if (/face|head 2k|顔/i.test(part)) role = "Face";
+    else if (/skin|neck transition|肌|素体/i.test(part)) role = "Skin";
+    const shell = Object.hasOwn(SHELLS,name) ? SHELLS[name] : isElyse ? null :
+      ({Face:SHELLS.Elyse_Skin, Skin:SHELLS.Body_HipsSkin, Hair:SHELLS.Head_Hair,
+        Lip:SHELLS.Face_Mouth, Cloth:SHELLS.Body_Skirt, Jewel:SHELLS.Acc_Brooch,
+        Lily:SHELLS.Acc_HairOrnament_LilyRibbon})[role];
+    return {role,shell};
+  }
+  function bindToon(role,cfg,sin,cos) {
+    const clear = role === "Clear";
+    if (!clear && cfg.preset !== "auto") role = {cloth:"Cloth",skin:"Skin",hair:"Hair"}[cfg.preset];
+    const [deep,mid,light,edge,soft,spec] = ELYSE[role] || ELYSE.Cloth;
+    const [x,y,z] = role === "Face" || role === "Eyes" ? [-.32,.60,.81] : [-.41,.716,.578];
+    gl.uniform3f(uM.key,x*cos+z*sin,y,z*cos-x*sin);
+    gl.uniform3fv(uM.deep,deep);
+    gl.uniform3fv(uM.mid,mid);
+    gl.uniform3fv(uM.light,clear ? [1,1,1] : light);
+    const width = soft * cfg.soft1;
+    gl.uniform4f(uM.band,Math.max(.065+width,edge+cfg.shift1),width,clear ? 0 : cfg.shadeDepth,clear ? 0 : spec);
+    const hair = role === "Hair";
+    const rim = hair ? .051 : ["Cloth","Skin","Lily"].includes(role) ? .023 : 0;
+    gl.uniform4f(uM.detail,rim,hair ? .947 : .975,role === "Jewel" ? 2 : hair || role === "Lily" ? 1 : 0,role === "Iris" ? 1.16 : 1);
+  }
 
   // ---- State ----
   let meshes = [];
@@ -8917,6 +8912,7 @@ function createViewer3D() {
     let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
     let totalVerts = 0, totalTris = 0;
 
+    const isElyse = nodes.some(n => n.name === "Elyse_Skin");
     nodes.forEach((nd, ni) => {
       if (nd.mesh == null) return;
       const meshDef = (gltf.meshes || [])[nd.mesh];
@@ -9002,6 +8998,17 @@ function createViewer3D() {
         gl.enableVertexAttribArray(2);
         gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
 
+        // Elyse uses SkinTone on the neck seam only. Textured parts share the same color layer.
+        const ci = prim.attributes.COLOR_0;
+        let bColor = null;
+        if (ci != null && (!isElyse || !tex)) {
+          bColor = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, bColor);
+          gl.bufferData(gl.ARRAY_BUFFER, readAccessor(gltf, bin, ci), gl.STATIC_DRAW);
+          gl.enableVertexAttribArray(3);
+          gl.vertexAttribPointer(3, gltf.accessors[ci].type === "VEC4" ? 4 : 3, gl.FLOAT, false, 0, 0);
+        }
+
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bIdx);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
 
@@ -9015,9 +9022,10 @@ function createViewer3D() {
         gl.bindVertexArray(null);
 
         meshes.push({
-          vao, wvao, bPos, bNorm, bufs: [bPos, bNorm, bUv, bIdx, bWIdx],
+          vao, wvao, bPos, bNorm, bufs: [bPos, bNorm, bUv, bIdx, bWIdx, bColor].filter(Boolean),
           count: idx.length, wcount: wireIdx.length,
           wm, nm, invRestWm, baseColor, tex, alphaMode, alphaCut, doubleSided,
+          toon: toonSurface(nd.name, meshDef.name, mat?.name, isElyse),
           nodeIdx: ni, meshDefIdx: nd.mesh, primIdx: pi,
           skinIdx: hasSkin ? nd.skin : -1, joints0, weights0,
           morphTargets, targetNames,
@@ -9245,44 +9253,17 @@ function createViewer3D() {
     gl.depthFunc(gl.LEQUAL);
 
     // Solid pass (Modes 0..4)
-    const atCfg = (state && state.angelToon) ? state.angelToon : { preset: "cloth", outlinePx: 1.4, outlineDark: 0.62, shift1: 0.05, soft1: 0.32, shadeDepth: 1.0, lightYaw: 35 };
-    const atP = ANGEL_PRESETS[atCfg.preset] || ANGEL_PRESETS.cloth;
+    const atCfg = (state && state.elyseToon) ? state.elyseToon : defaultToon();
+    const yaw = atCfg.lightYaw * Math.PI / 180;
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
     if (mode !== 5) {
       gl.useProgram(mainProg);
+      gl.vertexAttrib3f(3, 1, 1, 1);
       gl.uniformMatrix4fv(uM.proj, false, proj);
       gl.uniformMatrix4fv(uM.view, false, view);
       gl.uniform1i(uM.mode, mode);
       gl.uniform3fv(uM.cam, eye);
       gl.uniform1i(uM.tex, 0);
-      if (mode === 1) {
-        const yawRad = (Number(atCfg.lightYaw) || 0) * Math.PI / 180;
-        const lx = Math.sin(yawRad) * 0.84, ly = 0.55, lz = Math.cos(yawRad) * 0.84;
-        const lLen = Math.hypot(lx, ly, lz) || 1;
-        gl.uniform3fv(uM.atLightDir, [lx / lLen, ly / lLen, lz / lLen]);
-        gl.uniform3fv(uM.atShadeTint1, atP.tint1);
-        gl.uniform3fv(uM.atShadeTint2, atP.tint2);
-        gl.uniform1f(uM.atShift1, Number(atCfg.shift1));
-        gl.uniform1f(uM.atSoft1, Number(atCfg.soft1));
-        gl.uniform1f(uM.atShift2, atP.shift2);
-        gl.uniform1f(uM.atSoft2, atP.soft2);
-        gl.uniform1f(uM.atShadeDepth, Number(atCfg.shadeDepth));
-        gl.uniform3fv(uM.atTermCol, atP.termCol);
-        gl.uniform1f(uM.atTermStr, atP.termStr);
-        gl.uniform1f(uM.atTermWidth, atP.termWidth);
-        gl.uniform3fv(uM.atRimCol, atP.rimCol);
-        gl.uniform1f(uM.atRimStr, atP.rimStr);
-        gl.uniform1f(uM.atRimWidth, atP.rimWidth);
-        gl.uniform1f(uM.atRimBias, atP.rimBias);
-        gl.uniform3fv(uM.atLitTint, atP.litTint);
-        gl.uniform1f(uM.atBaseLift, atP.baseLift);
-        gl.uniform1f(uM.atBaseSat, atP.baseSat);
-        gl.uniform1f(uM.atKnee, atP.knee);
-        gl.uniform3fv(uM.atSpecCol, atP.specCol || [1.0, 0.96, 0.85]);
-        gl.uniform1f(uM.atSpecStr, Number(atP.specStr || 0.0));
-        gl.uniform1f(uM.atSpecThresh, Number(atP.specThresh || 0.88));
-        gl.uniform1f(uM.atCreaseStr, Number(atP.creaseStr || 0.0));
-      }
-
       if (wireOverlay) {
         gl.enable(gl.POLYGON_OFFSET_FILL);
         gl.polygonOffset(1.0, 1.0);
@@ -9291,6 +9272,7 @@ function createViewer3D() {
       }
 
       for (const m of drawList) {
+        if (mode === 1) bindToon(m.toon?.role || "Cloth",atCfg,sin,cos);
         if (m.doubleSided) gl.disable(gl.CULL_FACE);
         else { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
 
@@ -9321,28 +9303,21 @@ function createViewer3D() {
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
 
-    // LidaAngelToon Outline pass (inverted hull on opaque / masked meshes)
-    if (mode === 1 && Number(atCfg.outlinePx) > 0.01) {
-      const dark = Math.max(0, Math.min(1, Number(atCfg.outlineDark)));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const outTint = [
-        0.75 + (0.08 - 0.75) * dark,
-        0.75 + (0.08 - 0.75) * dark,
-        0.75 + (0.12 - 0.75) * dark
-      ];
+    // Inverted hull widths in millimetres for metre-scale glTF.
+    if (mode === 1 && atCfg.outlineScale > 0 && atCfg.outlineDark > 0) {
       gl.useProgram(outlineProg);
       gl.uniformMatrix4fv(uO.proj, false, proj);
       gl.uniformMatrix4fv(uO.view, false, view);
-      gl.uniform2f(uO.screen, canvas.width, canvas.height);
-      gl.uniform1f(uO.px, Number(atCfg.outlinePx) * dpr);
-      gl.uniform3fv(uO.tint, outTint);
       gl.uniform1i(uO.tex, 0);
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.FRONT);
       gl.disable(gl.BLEND);
       gl.depthMask(true);
       for (const m of drawList) {
-        if (m.alphaMode === "BLEND") continue;
+        if (m.alphaMode === "BLEND" || !m.toon?.shell) continue;
+        const [ink,mm] = m.toon.shell;
+        gl.uniform1f(uO.width, mm * .001 * atCfg.outlineScale);
+        gl.uniform3fv(uO.tint, INK[ink].map(c => 1.055 * Math.pow(1-(1-c)*atCfg.outlineDark,1/2.4)-.055));
         gl.uniformMatrix4fv(uO.model, false, m.wm);
         gl.uniformMatrix3fv(uO.norm, false, m.nm);
         gl.uniform4fv(uO.base, m.baseColor);
@@ -9462,22 +9437,22 @@ function createViewer3D() {
   document.getElementById("openGlbBtn").onclick = () => glbInput.click();
   glbInput.onchange = e => { loadFileObj(e.target.files[0]); glbInput.value = ""; };
 
-  // ---- Toolbar Buttons & AngelToon Sliders ----
-  const angelPanel = document.getElementById("vpAngelPanel");
+  // ---- Toolbar Buttons & Elyse Toon Sliders ----
+  const elysePanel = document.getElementById("vpElysePanel");
   const atSliders = {
-    outlinePx: { el: document.getElementById("atOutlinePx"), valEl: document.getElementById("valAtOutlinePx"), fmt: v => `${Number(v).toFixed(1)}px` },
+    outlineScale: { el: document.getElementById("atOutlineScale"), valEl: document.getElementById("valAtOutlineScale"), fmt: v => `${Number(v).toFixed(1)}×` },
     outlineDark: { el: document.getElementById("atOutlineDark"), valEl: document.getElementById("valAtOutlineDark"), fmt: v => `${Math.round(Number(v) * 100)}%` },
     shift1: { el: document.getElementById("atShift1"), valEl: document.getElementById("valAtShift1"), fmt: v => Number(v).toFixed(2) },
     soft1: { el: document.getElementById("atSoft1"), valEl: document.getElementById("valAtSoft1"), fmt: v => Number(v).toFixed(2) },
     shadeDepth: { el: document.getElementById("atShadeDepth"), valEl: document.getElementById("valAtShadeDepth"), fmt: v => `${Math.round(Number(v) * 100)}%` },
     lightYaw: { el: document.getElementById("atLightYaw"), valEl: document.getElementById("valAtLightYaw"), fmt: v => `${Math.round(Number(v))}°` }
   };
-  function syncAngelUI() {
-    if (angelPanel) angelPanel.hidden = (mode !== 1);
-    const noAngelHint = document.getElementById("v3dNoAngelHint");
-    if (noAngelHint) noAngelHint.hidden = (mode === 1);
-    const cfg = (state && state.angelToon) ? state.angelToon : { preset: "cloth", outlinePx: 1.4, outlineDark: 0.62, shift1: 0.05, soft1: 0.32, shadeDepth: 1.0, lightYaw: 35 };
-    document.querySelectorAll("#vpAngelPanel [data-atpreset]").forEach(btn => {
+  function syncElyseUI() {
+    if (elysePanel) elysePanel.hidden = (mode !== 1);
+    const noElyseHint = document.getElementById("v3dNoElyseHint");
+    if (noElyseHint) noElyseHint.hidden = (mode === 1);
+    const cfg = (state && state.elyseToon) ? state.elyseToon : defaultToon();
+    document.querySelectorAll("#vpElysePanel [data-atpreset]").forEach(btn => {
       btn.classList.toggle("on", btn.dataset.atpreset === cfg.preset);
     });
     Object.entries(atSliders).forEach(([k, info]) => {
@@ -9489,52 +9464,45 @@ function createViewer3D() {
   Object.entries(atSliders).forEach(([k, info]) => {
     if (!info.el) return;
     info.el.oninput = e => {
-      if (!state.angelToon) state.angelToon = { preset: "cloth", outlinePx: 1.4, outlineDark: 0.62, shift1: 0.05, soft1: 0.32, shadeDepth: 1.0, lightYaw: 35 };
-      state.angelToon[k] = Number(e.target.value);
-      if (info.valEl) info.valEl.textContent = info.fmt(state.angelToon[k]);
+      if (!state.elyseToon) state.elyseToon = defaultToon();
+      state.elyseToon[k] = Number(e.target.value);
+      if (info.valEl) info.valEl.textContent = info.fmt(state.elyseToon[k]);
       dirty = true;
       saveLocal();
     };
   });
-  document.querySelectorAll("#vpAngelPanel [data-atpreset]").forEach(btn => {
+  document.querySelectorAll("#vpElysePanel [data-atpreset]").forEach(btn => {
     btn.onclick = () => {
       const pName = btn.dataset.atpreset;
-      const p = ANGEL_PRESETS[pName] || ANGEL_PRESETS.cloth;
-      if (!state.angelToon) state.angelToon = { preset: pName, outlinePx: 1.4, outlineDark: 0.62, shift1: p.shift1, soft1: p.soft1, shadeDepth: 1.0, lightYaw: 35 };
-      state.angelToon.preset = pName;
-      state.angelToon.shift1 = p.shift1;
-      state.angelToon.soft1 = p.soft1;
-      if (p.defaultOutlinePx != null) state.angelToon.outlinePx = p.defaultOutlinePx;
-      if (p.defaultOutlineDark != null) state.angelToon.outlineDark = p.defaultOutlineDark;
-      syncAngelUI();
+      state.elyseToon.preset = pName;
+      syncElyseUI();
       saveLocal();
     };
   });
   const atResetBtn = document.getElementById("atResetBtn");
   if (atResetBtn) {
     atResetBtn.onclick = () => {
-      state.angelToon = { preset: "cloth", outlinePx: 1.4, outlineDark: 0.62, shift1: 0.05, soft1: 0.32, shadeDepth: 1.0, lightYaw: 35 };
-      syncAngelUI();
+      state.elyseToon = defaultToon();
+      syncElyseUI();
       saveLocal();
-      toast("AngelToon を初期値へ戻しました");
+      toast("Elyse Toon を初期値へ戻しました");
     };
   }
   const atCopyBtn = document.getElementById("atCopyToStep9Btn");
   if (atCopyBtn) {
     atCopyBtn.onclick = () => {
-      const cfg = state.angelToon || { preset: "cloth", outlinePx: 1.4, outlineDark: 0.62, shift1: 0.05, soft1: 0.32, shadeDepth: 1.0, lightYaw: 35 };
-      const pLabel = (ANGEL_PRESETS[cfg.preset] && ANGEL_PRESETS[cfg.preset].label) || cfg.preset;
-      const celNote = cfg.preset === "celink" ? "（Blender Step 9 は同梱 lida_cel_toon.py でハードセル＋色付きインク輪郭線を非破壊適用）" : "";
-      const noteLine = `・AngelToon目安（${pLabel}）: 輪郭線=${Number(cfg.outlinePx).toFixed(1)}px / 濃さ=${Math.round(Number(cfg.outlineDark) * 100)}%, 影位置=${Number(cfg.shift1).toFixed(2)} / ぼかし=${Number(cfg.soft1).toFixed(2)} / 濃さ=${Math.round(Number(cfg.shadeDepth) * 100)}%, 光向き=${Math.round(Number(cfg.lightYaw))}°${celNote}`;
+      const cfg = state.elyseToon || defaultToon();
+      const pLabel = PRESETS[cfg.preset];
+      const noteLine = `・Elyse Toon目安（${pLabel}）: 輪郭線=${Number(cfg.outlineScale).toFixed(1)}× / 濃さ=${Math.round(Number(cfg.outlineDark) * 100)}%, 影位置=${Number(cfg.shift1).toFixed(2)} / ぼかし=${Number(cfg.soft1).toFixed(2)} / 濃さ=${Math.round(Number(cfg.shadeDepth) * 100)}%, 光向き=${Math.round(Number(cfg.lightYaw))}°`;
       const cur = (state.prompts[9] || "").trim();
-      const filtered = cur ? cur.split("\n").filter(ln => !ln.startsWith("・AngelToon目安")).join("\n").trim() : "";
+      const filtered = cur ? cur.split("\n").filter(ln => !/^・(?:Elyse Toon|AngelToon)目安/.test(ln)).join("\n").trim() : "";
       state.prompts[9] = filtered ? `${filtered}\n${noteLine}` : noteLine;
       if (state.activeStep === 9) {
         const ta = document.getElementById("stepPrompt");
         if (ta) ta.value = state.prompts[9];
       }
       saveLocal();
-      toast("Step 9 のメモ欄に AngelToon 目安を反映しました");
+      toast("Step 9 のメモ欄に Elyse Toon 目安を反映しました");
     };
   }
 
@@ -9542,10 +9510,10 @@ function createViewer3D() {
     btn.onclick = () => {
       mode = Number(btn.dataset.vmode);
       document.querySelectorAll("#vpModeRow [data-vmode]").forEach(b => b.classList.toggle("on", b === btn));
-      syncAngelUI();
+      syncElyseUI();
     };
   });
-  syncAngelUI();
+  syncElyseUI();
   const wireBtn = document.getElementById("vpWireToggle");
   wireBtn.onclick = () => {
     wireOverlay = !wireOverlay;
@@ -9775,7 +9743,7 @@ function createViewer3D() {
     dirty = true;
   }
 
-  return { loadBuffer, setCamPreset, resetCamCenter, applyCamAngle, applyCamFocus, syncAngelUI, updateDeformation, loadMotionList, selectMotion, setLookAt, debugProbe, debugStep, debugCam, debugProp, debugGrip, resize: () => { resize(); dirty = true; } };
+  return { loadBuffer, setCamPreset, resetCamCenter, applyCamAngle, applyCamFocus, syncElyseUI, updateDeformation, loadMotionList, selectMotion, setLookAt, debugProbe, debugStep, debugCam, debugProp, debugGrip, resize: () => { resize(); dirty = true; } };
 }
 
 if (!BRIDGE) {

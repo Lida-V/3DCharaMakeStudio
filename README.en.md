@@ -94,13 +94,13 @@ The expression level (standard / Perfect Sync / facial rig with full expressions
 
 The "🧊 3Dビュー（現在時点）" (3D view) tab lists `.glb` / `.vrm` files from the workspace (`02_model_final`, `05_tripo`, and others) and recent request results; click one to open it.
 
-- **Display**: the default is **AngelToon (toon) shading on a crystal background**. You can switch to normal, gray, matte, normals, or wireframe, and adjust AngelToon's outline and two-step shading with sliders.
+- **Display**: the default is **Elyse Toon (toon) shading on a crystal background**. You can switch to normal, gray, matte, normals, or wireframe, and adjust Elyse Toon's outline and two-step shading with sliders.
 - **Expressions and hands**: try expressions (smile, anger, sadness, surprise, blink, a/i/u) and hand poses (open, fist, peace, point, pinch).
 - **Look at the camera**: "🧭 首をカメラへ" and "👁 視線をカメラへ" turn the neck, head, and eyes (on models with eye bones) toward the camera, also during motion playback.
 - **Motions and poses**: walk, stand, gestures, dance, jumps, sword dance, martial arts, and five signature poses. Feet are pinned to the floor during contact, and the legs are re-solved so they do not slide on models with different proportions.
 - **Sword**: the sword-dance clips (guard, vertical cut, double diagonal cut, horizontal sweep, thrust) play with a sword in hand, with the left hand on the hilt during two-handed grips. The "⚔ 剣" button at the top right adds or removes the sword in other motions.
 - **Bundled sample**: the first time the bridge starts, it places the bundled Fighter reference model (`Fighter-Reference-r1.vrm`, VRM 1.0) in the workspace (`data/workspace/02_model_final/`) so you can try things right away. It does not do this when the workspace already has a model or when you set your own workspace (redistribution and sale of modified versions of the model are prohibited; see [MODEL-TERMS](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.en.md)).
-- **Reference models for the agent**: besides the Fighter VRM, the editable Elyse Blend (`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r1.blend`, Blender 5.3, 109 bones, 138 face shape keys, 1,334 drivers) is bundled so the agent can study how the facial rig and expressions are built. It does not appear in the 3D view ([README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.en.md)).
+- **Reference models for the agent**: besides the Fighter VRM, the editable Elyse Blend (`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r2.blend`, Blender 5.3, 145 bones, 1,138 drivers) is bundled so the agent can study how the facial rig and expressions are built. It does not appear in the 3D view ([README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.en.md)).
 
 The 28 motions and the sword shape are bundled in [motions/](motions/README.md) (`motion_library_dir` in `data/settings.json` takes precedence if set). **The 14 motions whose IDs start with M are non-commercial only** because of the terms of the tools used to extract them (the 14 K/P/S motions and the sword may be used commercially). They are rebuilt with `bridge/convert_motions.py` (source data → JSON), `bridge/pose_motions.py` (signature poses), and `bridge/sword_motions.py` (sword motions and shape).
 
@@ -179,7 +179,7 @@ These terms do not grant permission for character designs, 3D models, third-part
 |---|---|
 | `skills/lida-avatar-workflow/` (3DCharaMakeSkills-Lida 1.16.0) | The Skills [LICENSE](skills/lida-avatar-workflow/LICENSE.en.md) (Lida Attribution License 1.0); some helper scripts inside are GPL-3.0-or-later ([NOTICE](skills/lida-avatar-workflow/NOTICE.en.md)) |
 | Fighter reference model (`Fighter-Reference-r1.vrm`) | [Model-specific terms](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.en.md); redistribution of the model itself and sale of modified versions are prohibited |
-| Elyse reference model (`Elyse-Reference-r1.blend`) | [Model-specific terms](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.en.md); redistribution of the model itself and sale of modified versions are prohibited |
+| Elyse reference model (`Elyse-Reference-r2.blend`) | [Model-specific terms](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.en.md); redistribution of the model itself and sale of modified versions are prohibited |
 | `addons/kanzashi/` (Kanzashi 0.4.2) | **GPL-3.0** ([LICENSE](addons/kanzashi/scripts/LICENSE)); the app's LICENSE does not apply on top of it |
 | The 14 motions in `motions/` whose IDs start with M | **Non-commercial only** ([motions/README.md](motions/README.md)) |
 
@@ -192,11 +192,7 @@ The production procedures, step guide, diagnostics, and AI instruction design of
 - **Source**: <https://github.com/Lida-V/3DCharaMakeSkills-Lida>
 - **What is used**: the workflow (`SKILL.md` / `references/process-index.md`), the production plan and required diagnostics (`references/production-plan.md`), the TripoMCP conditions for new 3D (Smartmesh P2.0 with a T-pose) and the auto-rig procedure, the separation of machine checks from visual and motion checks, and the guidance to the helper scripts — built into the UI, bridge, and agent guide (extended in this app to 10 steps and 8 diagnostics)
 
-The "AngelToon" display of the built-in WebGL2 3D view and the real-time calculation of its outline and two-step shading are ported from Lida's **LidaAngelToon**.
-
-- **Name**: LidaAngelToon (`core/LidaAngelToonCore.hlsl` / `presets.py`)
-- **Author**: Lida
-- **Source**: <https://github.com/Lida-V/LidaAngelToon> (`LicenseRef-Lida-Attribution-1.1`)
+**Elyse Toon** adapts Lida’s Elyse Step 5 Cycles shader for WebGL2. Auto mode uses mesh and material names to select 11 shading profiles, with cloth as the fallback. Outlines use the model’s metre scale. Cycles ray-traced contact shadows are omitted. Earlier versions used [LidaAngelToon by Lida](https://github.com/Lida-V/LidaAngelToon) (`LicenseRef-Lida-Attribution-1.1`).
 
 For detailed credits and the terms of the helper scripts (GPL-3.0-or-later) and reference models (including the Fighter reference VRM `Fighter-Reference-r1.vrm`), see [NOTICE.md](NOTICE.md) (Japanese) and [model-reference/fighter/MODEL-TERMS.md](https://github.com/Lida-V/3DCharaMakeSkills-Lida/blob/main/model-reference/fighter/MODEL-TERMS.md).
 

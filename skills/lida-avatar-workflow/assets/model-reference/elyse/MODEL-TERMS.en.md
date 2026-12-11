@@ -2,7 +2,7 @@
 
 [日本語](MODEL-TERMS.md) · English
 
-© 2026 Lida. These terms cover `assets/model-reference/elyse/Elyse-Reference-r1.blend` in the official complete Skills ZIP and its constituent mesh, bone, weight, shape key, driver, material, image, and other asset data. They also apply to the identical file in the standalone reference ZIP (`model-reference-elyse-r1`). The model is a production-reference component of the Skills, with terms separate from the documentation, diagrams, and helper code.
+© 2026 Lida. These terms cover `assets/model-reference/elyse/Elyse-Reference-r2.blend` in the official complete Skills ZIP and its constituent mesh, bone, weight, shape key, driver, material, image, and other asset data. The model is a production-reference component of the Skills, with terms separate from the documentation, diagrams, and helper code.
 
 ## Permission
 
@@ -20,8 +20,6 @@ These terms do not prohibit selling **a different, independently created model**
 
 ## What the Blend contains
 
-The distribution copy was made from the production Blend by removing two unused spare parts and the expression-panel script that was embedded in the Blend, and by removing production-environment paths and the production name. Mesh, bone, weight, shape key, driver, material, image, and pose data are unchanged. All drivers are of the kind that does not run Python expressions, so opening the file runs no script.
-
-The `LidaAngelToon` node groups in the materials were made with the separately distributed shader [LidaAngelToon](https://github.com/Lida-V/LidaAngelToon). The shader itself is governed by LidaAngelToon's own LICENSE; these terms do not extend to the shader.
+Revision r2 is based on the editable Elyse Step 10 v20 Blend. It includes the facial rig, expression drivers, toon materials and packed images.
 
 This English translation is explanatory. It does not add prohibitions or apply these terms to the entire Skills pack.

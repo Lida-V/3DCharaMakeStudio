@@ -162,12 +162,12 @@ def _settings():
 
 
 def detect_skills():
-    """隣接する 3DCharaMakeSkills-Lida のスキル一式を自動検出する（読むだけ）"""
+    """設定先、同梱版、隣接する Skills の順に検出する。"""
     cands = []
     if _settings().get("skills_dir"):
         cands.append(Path(_settings()["skills_dir"]))
-    cands.append(ROOT.parent / "3DCharaMakeSkills-Lida" / "skills" / "lida-avatar-workflow")
     cands.append(ROOT / "skills" / "lida-avatar-workflow")
+    cands.append(ROOT.parent / "3DCharaMakeSkills-Lida" / "skills" / "lida-avatar-workflow")
     for p in cands:
         skill_md = p / "SKILL.md"
         if skill_md.is_file():

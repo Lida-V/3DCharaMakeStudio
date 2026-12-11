@@ -93,13 +93,13 @@ MCP に対応していないエージェントでも、`python bridge/chara_brid
 
 上部のタブ「🧊 3Dビュー（現在時点）」で、ワークスペース（`02_model_final`・`05_tripo` など）と直近の依頼の成果物から `.glb` / `.vrm` を一覧し、クリックで開けます。
 
-- **表示**：既定は **AngelToon（トゥーン）表示・クリスタル背景**。通常・グレー・マット・法線・ワイヤーにも切り替えられ、AngelToon の輪郭線・2 段影はスライダーで調整できます。
+- **表示**：既定は **Elyse Toon（トゥーン）表示・クリスタル背景**。通常・グレー・マット・法線・ワイヤーにも切り替えられ、Elyse Toon の輪郭線・2 段影はスライダーで調整できます。
 - **表情・手**：表情（笑顔・怒り・悲しみ・驚き・瞬き・あいう）と手の形（パー・グー・ピース・指さし・つまむ）を試せます。
 - **カメラ目線**：「🧭 首をカメラへ」「👁 視線をカメラへ」で、首・頭と目（目のボーンがあるモデル）をカメラへ向けます。モーションの再生中も使えます。
 - **モーション・ポーズ**：歩き・立ち・しぐさ・舞・跳び・剣舞・格闘と、決めポーズ 5 種（肩ごしに振り返る／しゃがんで両手を頬に／ピース／歩きかけて振り向く／猫の手にゃんにゃん）。足は接地中に床へ固定し、体格の違うモデルでも滑らないよう脚を解き直します。
 - **剣**：剣舞の「構え・正面斬り・袈裟斬り 二連・横薙ぎ・突き」は剣を持って再生します（両手持ちの間は左手も柄に添えます）。右上の「⚔ 剣」で、ほかのモーションでも持たせたり外したりできます。
 - **同梱のサンプル**：初めてブリッジを起動すると、同梱のファイター参照モデル（`Fighter-Reference-r1.vrm`、VRM 1.0）を作業フォルダ（`data/workspace/02_model_final/`）へ置くので、すぐに試せます。作業フォルダにモデルが 1 つでもあるときや、作業フォルダを自分で指定したときは置きません（モデル本体の再配布・改変販売は禁止。[MODEL-TERMS](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.md)）。
-- **エージェント用の参照モデル**：ファイター（VRM）に加えて、エリースの編集用 Blend（`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r1.blend`、Blender 5.3、骨 109・顔のシェイプキー 138・ドライバー 1,334）を同梱しています。エージェントが顔のリグや表情の作りを観察するための物で、3D ビューには出ません（[README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)）。
+- **エージェント用の参照モデル**：ファイター（VRM）に加えて、エリースの編集用 Blend（`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r2.blend`、Blender 5.3、骨145本・ドライバー1,138本）を同梱しています。エージェントが顔のリグや表情の作りを観察するための物で、3D ビューには出ません（[README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)）。
 
 モーション 28 本と剣の形は [motions/](motions/README.md) に同梱しています（`data/settings.json` の `motion_library_dir` を書くと、そちらを優先）。**M で始まる 14 本は、取り出しに使ったツールの条件により非商用のみ**です（K・P・S の 14 本と剣は商用も可）。作り直しは `bridge/convert_motions.py`（元データ → JSON）・`bridge/pose_motions.py`（決めポーズ）・`bridge/sword_motions.py`（剣のモーションと形）です。
 
@@ -180,7 +180,7 @@ Skills・Blender・作業フォルダの場所を指定したいときは、`dat
 |---|---|
 | `skills/lida-avatar-workflow/`（3DCharaMakeSkills-Lida 1.16.0） | Skills の [LICENSE](skills/lida-avatar-workflow/LICENSE)（Lida Attribution License 1.0）。中の補助スクリプトの一部は GPL-3.0-or-later（[NOTICE](skills/lida-avatar-workflow/NOTICE.md)） |
 | ファイター参照モデル（`Fighter-Reference-r1.vrm`） | [モデル専用条件](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.md)。モデル本体の再配布・改変による販売は禁止 |
-| エリース参照モデル（`Elyse-Reference-r1.blend`） | [モデル専用条件](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.md)。モデル本体の再配布・改変による販売は禁止 |
+| エリース参照モデル（`Elyse-Reference-r2.blend`） | [モデル専用条件](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.md)。モデル本体の再配布・改変による販売は禁止 |
 | `addons/kanzashi/`（Kanzashi 0.4.2） | **GPL-3.0**（[LICENSE](addons/kanzashi/scripts/LICENSE)）。本アプリの LICENSE は上乗せしない |
 | `motions/` の M で始まる 14 本 | **非商用のみ**（[motions/README.md](motions/README.md)） |
 
@@ -193,10 +193,6 @@ Skills・Blender・作業フォルダの場所を指定したいときは、`dat
 - **配布元**：<https://github.com/Lida-V/3DCharaMakeSkills-Lida>
 - **利用・組み込み内容**：ワークフロー（`SKILL.md` / `references/process-index.md`）、制作計画と必須診断（`references/production-plan.md`）、TripoMCP の新規 3D 生成条件（Smartmesh P2.0 かつ T ポーズ）とオートリグ手順、機械検査と目視・動作確認の分離、制作補助スクリプト群の案内を、UI・ブリッジ・手順書へ組み込み（本アプリでは 10 工程・8 項目診断に拡張）
 
-内蔵 WebGL2 3D ビューの「AngelToon」表示と、輪郭線・2 段影のリアルタイム調整の計算は、Lida の「**LidaAngelToon**」をもとに移植しています。
-
-- **名称**：LidaAngelToon（`core/LidaAngelToonCore.hlsl` / `presets.py`）
-- **著作者**：Lida
-- **配布元**：<https://github.com/Lida-V/LidaAngelToon>（`LicenseRef-Lida-Attribution-1.1`）
+**Elyse Toon** は、Lida がエリースの Step 5 で作成した Cycles シェーダーの WebGL2 移植版です。「素材別（自動）」ではメッシュや素材の名前から11種類の陰影を選び、判別できない場合は衣装用を使います。輪郭線はモデルの単位をメートルとして計算します。Cycles の光線追跡による接触影は省略しています。旧版の出典は [LidaAngelToon / Lida](https://github.com/Lida-V/LidaAngelToon)（`LicenseRef-Lida-Attribution-1.1`）です。
 
 詳しい出典、補助スクリプト（GPL-3.0-or-later）と参照モデル（ファイター参照 VRM `Fighter-Reference-r1.vrm` を含む）の利用条件は、[NOTICE.md](NOTICE.md) と [model-reference/fighter/MODEL-TERMS.md](https://github.com/Lida-V/3DCharaMakeSkills-Lida/blob/main/model-reference/fighter/MODEL-TERMS.md) を参照してください。

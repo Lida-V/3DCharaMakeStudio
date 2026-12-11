@@ -13,6 +13,15 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [1.5.8.0] - 2026-12-12
+
+- 表情の検査手順と既存リグの扱いを更新し、アプリのバージョン横に推奨エージェントを表示。 / Updated expression checks and driver guidance and displayed the recommended agent beside the app version.
+
+- エリースの編集用参照モデルを Step 10 v20 ベースの r2 に更新。 / Updated the editable Elyse reference to r2, based on Step 10 v20.
+
+- 3Dビューの標準表示を Elyse Toon に変更。素材別の陰影、髪と宝石の光沢、部位別の色付き輪郭線を反映。
+- Updated the default 3D preview to Elyse Toon with material-specific shading, hair and gem highlights, and colored outlines.
+
 ## [1.5.7.0] - 2026-12-11
 
 - 画像生成モデル・パラメータ・外部MCP名・連携メモを後続の画像工程へ引き継ぎ、工程別の変更と解除に対応。画面・依頼文・ブリッジで同じ指定を使用。
