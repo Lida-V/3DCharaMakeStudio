@@ -78,14 +78,14 @@ Agents without MCP can use the same features with `python bridge/chara_bridge.py
 | 2 | Production plan and quality target | Decide the plan and the required diagnostics from use, motion, and quality |
 | 3 | Turnarounds and splitting → rough 3D in one pass | Make the design sheet and turnarounds, then generate 3D for the full body, the head with hair, and accessories |
 | 4-1 | Assembly and rough 3D inspection | Assemble the parts and inspect the received 3D (including `neck-audit` for floating scraps, exposed cut loops, and jagged collar rims plus bare-neck vs. clothed 4-view close-up checks) |
-| 4-2 | Shape fixes, eyeballs / clothing, hair strands | Chin and outline fixes, **required 4-layer 3D eyeball modeling (iris shape selector, source-extracted iris texture, wide sclera & color-coded inner socket) + complete old-eye removal, lid-rim spline-fitted outward-normal 3D ribbon eyelashes, and `Principled BSDF` transparent emissive highlights (no GLB blackening) + `eye-audit`**, optional clothing fitted to the skin, **splitting and bending hair strands with Kanzashi**, and optional **100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, off by default)** |
+| 4-2 | Shape fixes, eyeballs / clothing, hair strands | Chin and outline fixes, **required 4-layer 3D eyeball modeling (iris shape selector, source-extracted iris texture, wide sclera & color-coded inner socket) + complete old-eye removal, lid-rim spline-fitted outward-normal 3D ribbon eyelashes, and `Principled BSDF` transparent emissive highlights (no GLB blackening) + `eye-audit`**, optional clothing fitted to the skin, **splitting and bending hair strands with Kanzashi**, and optional **100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, off by default)**  · [Optional mouth topology](skills/lida-avatar-workflow/references/en/mouth-topology.md) |
 | 4-3 | Base retexture (before rigging) | Retexture the hair, face, eyes, upper body, lower body, and so on |
 | 5 | Auto-rig, skeleton, weights | Receive Tripo's auto-rig and adjust joints and weights |
 | 6 | Hand and finger rig, grip fixes | Make the hand close naturally from open to fist; optional **nail modeling and nail design** |
 | 7 | Accessories, costume, penetration fixes | Fix secondary motion, accessories, and costume penetration |
 | 8-1 | Expressions, mouth, eyelashes (basic) | Finish vowel, blink, and emotion expressions plus the mouth, teeth, and eyelashes |
 | 8-2 | Expression expansion (optional) | Extend to **Perfect Sync (52 ARKit shapes)** or a **facial rig with full expressions** |
-| 9 | Targeted retexture, materials, finish | Retexture only the changed parts and finish the materials |
+| 9 | [Model-specific toon shader](skills/lida-avatar-workflow/references/en/model-toon.md) | Retexture changed parts, build shading from the art, then verify the target |
 | 10 | Merge, export, final inspection | Choose **VRM 1.0 / Unity / Unreal Engine / Blender**, export, run **protected part/polygon optimization (`poly-optimize` for VRChat and other platform budgets, with over-budget warnings)** when needed, and do the final check |
 
 The expression level (standard / Perfect Sync / facial rig with full expressions / neutral face only) is chosen in Step 8, and the export targets (multiple allowed) in Step 10. Both can be changed by hand from the automatic settings.
@@ -125,7 +125,7 @@ The 28 motions and the sword shape are bundled in [motions/](motions/README.md) 
 
 ## Connection to 3DCharaMakeSkills-Lida
 
-The skill from `3DCharaMakeSkills-Lida` 1.16.0 is bundled in `skills/lida-avatar-workflow/`, so nothing else needs to be downloaded (the bundled version is in `skills/SKILLS_VERSION`). At startup, the bridge looks for the skill (`SKILL.md`) in this order (read-only); to use a newer Skills release, put it in place 1 or 2:
+The skill from `3DCharaMakeSkills-Lida` 1.16.0 with additional face and lens tools is bundled in `skills/lida-avatar-workflow/`, so nothing else needs to be downloaded (the bundled version is in `skills/SKILLS_VERSION`). At startup, the bridge looks for the skill (`SKILL.md`) in this order (read-only); to use a newer Skills release, put it in place 1 or 2:
 
 1. The folder given as `"skills_dir"` in `data/settings.json`
 2. The adjacent folder `../3DCharaMakeSkills-Lida/skills/lida-avatar-workflow`

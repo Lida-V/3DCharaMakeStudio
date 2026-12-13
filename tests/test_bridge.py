@@ -1247,6 +1247,9 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         gates42 = fa42.get("quality_audit_gates", "")
         gate_ids42 = [g["id"] for g in fa42.get("active_audit_gates", [])]
         self.assertIn("step4_2_eye_audit", gate_ids42)
+        self.assertIn("face-form.md", chara_bridge.STEP_DEFAULT_REFS["4-2"])
+        for keyword in ("眼球全体", "顎ライン", "目尻だけ", "plan.faceFormMode"):
+            self.assertIn(keyword, gates42)
         self.assertNotIn("step8_eyelash_rebuild_audit", gate_ids42)
         for kw in (
             "4層立体眼球モデリング",
@@ -1829,6 +1832,23 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         saved_ev = chara_bridge.load_req(req_ev["id"])
         self.assertEqual(saved_ev["audit_evidence"][0]["tool"], "eye-audit")
         self.assertEqual(saved_ev["read_refs"], ["eye-modeling.md"])
+
+    def test_mouth_scope_and_model_toon(self):
+        for step, sub, enabled, expected in [
+            (4, "4-2", False, None), (4, "4-2", "false", None),
+            (4, "4-1", True, None), (4, "4-3", True, None),
+            (4, "4-2", True, "mouth_topology"), (8, "8-1", True, "mouth_motion_review"),
+            (9, None, False, "model_specific_toon"),
+        ]:
+            plan = {"mouthTopology": enabled, "step%d_sub" % step: sub}
+            req = chara_bridge.create_request({"step": step, "plan": plan})
+            info = chara_bridge.for_agent(req)
+            ids = {g["id"] for g in info["active_audit_gates"]}
+            special = ids & {"mouth_topology", "mouth_motion_review", "model_specific_toon"}
+            self.assertEqual(special, {expected} if expected else set())
+            refs = {Path(p).name for p in info["skill_reference_paths"]}
+            self.assertEqual("mouth-topology.md" in refs, bool(expected and step != 9))
+            self.assertEqual("model-toon.md" in refs, step == 9)
 
     def test_image_settings_reach_agent_and_do_not_require_unselected_services(self):
         config = {"model": "外部MCPサービス（Higgsfield等）", "mcp_service": "Studio MCP",

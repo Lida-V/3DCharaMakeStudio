@@ -13,6 +13,18 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [1.7.0.0] - 2026-12-13
+
+- 眼窩内壁を指定すると、実際のまぶたの開口に沿って眼球の奥行き、遮蔽、白目の欠けを検査できるようになりました。
+- The optional socket-based eye audit checks depth, occlusion and gaps across the actual eyelid opening.
+- Step 4-2 に任意の口周り頂点補正を追加（初期オフ）。Step 8 で開口を再検品。Step 9 は原画からモデル専用トゥーンを新規構築し、材質別に設定を保存する工程に変更。
+- Added optional pre-rig mouth topology adjustments and expression review. Step 9 builds custom toon materials from the model artwork and records per-part settings.
+
+## [1.6.0.0] - 2026-12-13
+
+- Step 4-2 に目尻と顎幅の調整・比較・検品を追加。同梱スキルに眼球全体を覆う水晶体と顔の補正候補を作る Blender 補助スクリプトを追加。ビューアーで水晶体を輪郭線の対象から除外。
+- Step 4-2 supports adjusting, comparing and inspecting outer eye corners and jaw width. Added a Blender helper for face candidates and full-eye lenses. The viewer skips lens outlines.
+
 ## [1.5.8.0] - 2026-12-12
 
 - 表情の検査手順と既存リグの扱いを更新し、アプリのバージョン横に推奨エージェントを表示。 / Updated expression checks and driver guidance and displayed the recommended agent beside the app version.

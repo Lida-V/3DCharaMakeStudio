@@ -10,10 +10,20 @@ from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
 source=(root/'3DCharaMakeStudio.html').read_text(encoding='utf8')
+source=source.replace('function bindToon(role,cfg,sin,cos) {',
+                      'window.testSurface = toonSurface; function bindToon(role,cfg,sin,cos) {')
 test=r"""
 (async()=>{
  const el=id=>document.getElementById(id);
  function check(cond,msg){if(!cond)throw Error(msg)}
+ if(window.testSurface){
+   for(const name of ["水晶体.L","EyeLens_R","Lens.L","Cornea.R","L2 | Glass"]){
+     const s=window.testSurface(name,"","",false);
+     check(s.lens && s.role==="Clear" && !s.shell,"lens surface "+name);
+   }
+   check(!window.testSurface("Sclera.L","","",false).lens,"opaque eye");
+   check(!window.testSurface("L4 | Glint","","",false).lens,"highlight");
+ }else if(location.hash==="#webgl")throw Error("WebGL2 unavailable");
  function set(id,value,type="input"){let t=el(id);t.value=value;t.dispatchEvent(new Event(type,{bubbles:true}))}
  const m="外部MCPサービス（Higgsfield等）";
  state=defaultState();goStep(1);
@@ -33,6 +43,24 @@ test=r"""
    check(body?.design_config?.mcp_service==="Test-MCP" && body.plan.design_config.mcp_note==="model-X","request "+n);
    check(body.credit_limit===null && body.credit_limit_infheart===null && body.credit_limit_mcp===95,"limits "+n);
    if(n===4)check(body.plan.step4_sub===k,"sub");
+   if(k==="4-2"){
+     check(!body.plan.mouthTopology && !text.includes("mouth-topology.md"),"mouth default off");
+     el("chkMouthTopology").click();
+     check(mergeState(JSON.parse(JSON.stringify(state))).mouthTopology,"saved mouth setting");
+     check(!el("mouthTopologyHint").hidden && buildRequestText().includes("lida_mouth_topology.py"),"mouth on");
+     BRIDGE={}; await el("sendBtn").onclick(); BRIDGE=null;
+     check(body.plan.mouthTopology && body.plan.refs.includes("mouth-topology.md"),"mouth plan");
+     check(body.plan.faceFormMode==="auto" && body.plan.refs.includes("face-form.md"),"default form");
+     set("faceFormModeSel","compare","change");
+     check(mergeState(JSON.parse(JSON.stringify(state))).faceFormMode==="compare","saved form");
+     check(buildRequestText().includes("元・半量・全量") && text.includes("眼球全体"),"face instructions");
+     set("faceFormModeSel","inspect","change");
+     check(buildRequestText().includes("目尻と顎幅は検品のみ"),"inspect mode");
+   }
+   if(k==="4-3")check(!body.plan.mouthTopology && !text.includes("mouth-topology.md"),"mouth isolated");
+   if(n===8)check(body.plan.mouthTopology && text.includes("再減面はしない"),"mouth review");
+   if(n===9)check(body.plan.toonBuild==="model_specific" && body.plan.refs.includes("model-toon.md")
+       && text.includes("lida_model_toon.py") && !text.includes("lida_cel_toon.py"),"custom toon");
    if(n===5||n===7)check(body.plan.underwearImageModel===m,"underwear");
  }
  goStep(4,"4-1");set("mcpNoteInput","model-Y");goStep(9);check(el("mcpNoteInput").value==="model-Y","inherit change");
@@ -61,7 +89,9 @@ with tempfile.TemporaryDirectory() as t:
     path=Path(t)/'test.html'
     path.write_text(source.replace('</body>','<script>'+test+'</script></body>'),encoding='utf8')
     exe=Path(sys.argv[1]).resolve(strict=True)
-    r=subprocess.run([str(exe),'--headless','--user-data-dir='+t+'/profile','--disable-background-networking','--disable-gpu','--dump-dom','--virtual-time-budget=2200',path.as_uri()],capture_output=True,timeout=30)
+    graphics = ['--use-angle=swiftshader'] if '--webgl' in sys.argv else ['--disable-gpu']
+    url = path.as_uri() + ('#webgl' if '--webgl' in sys.argv else '')
+    r=subprocess.run([str(exe),'--headless','--user-data-dir='+t+'/profile','--disable-background-networking',*graphics,'--dump-dom','--virtual-time-budget=2200',url],capture_output=True,timeout=30)
     out=r.stdout.decode('utf8',errors='replace')
     m=re.search('<pre>(STUDIO_.*?)</pre>',out,re.S)
     print(m.group(1)[:600] if m else r.stderr.decode(errors='ignore')[-750:])

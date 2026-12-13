@@ -235,6 +235,8 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
     3. **4-1 完了ゲート**: 上記の首結合・浮遊片・開境界・ギザギザ修正は 4-2 へ先送りせず、必ず **4-1 内で完了**させてから次へ進む。
   - **首の傾き・うなじ S 字ライン＆正面/背面の首肩ライン監査（`head-neck-join.md` / `neck-tilt-nape` / `neck-shoulder-line`）**: 横からは首をまっすぐ立てず原画に合わせて少し前傾とし、後ろの線を **後頭部の丸み → うなじのくぼみ → 背中の上の丸みの S 字** に整える（首だけを筒のまま動かさず、**肌・首・髪・服の全層へ 1 つの滑らかな変形場**をかけ、うなじの隙間と服との新規貫通が出ないか再検品）。正面・斜め 45°・背面では、**①`首幅 ÷ 顔幅` と `肩幅 ÷ 頭幅`、②肩傾斜角（ハンガー型の直角肩を回避）、③首→僧帽筋→肩先の滑らかな曲線・鎖骨まわりの段差解消、④服（襟・パフ袖）を隠した「素体のみ」と「服あり」の 2 層比較、⑤左右対称性** を監査する。
 - **4-2 形状補正・眼球/服モデリング・毛束分け（`checkIndices: [3, 4, 5, 6, 7]` / 通常クレジット消費なし）**:
+  - [口周りの頂点補正](../skills/lida-avatar-workflow/references/mouth-topology.md) は `plan.mouthTopology` が true の場合だけ。唇や口角は残し、鼻・頬との間の頂点をリグ前の複製で整理。法線と大開口を確認し、Step 8 では変形を再検品する。
+  - [斜め顔と水晶体](../skills/lida-avatar-workflow/references/face-form.md)　左右45°で奥の目の幅と頬の張りを確認。必要時は目尻の後退と、正面の稜線より後ろの顎の左右幅を独立して調整する。`plan.faceFormMode` は auto（必要時）、compare（元・半量・全量）、inspect（この2項目は検品のみ）。`lida_face_form.py` は複製に候補を作る。水晶体は眼球全体を覆い、視線・驚きで縁が見えず、Step 8では閉眼途中もまぶたに当たらないことを確認する。
   - **顎の長さ・輪郭検品＆非破壊形状補正（必須診断ボード `chin` / エリース方式 `adjustment-methods.md`）**: 正面で口中心線〜頬交点幅 W と顎高 H の比（H/W）を `lida_face_ratio.py` で測り、横顔で口と顎先の前後差を確認する。補正が必要な場合は、戻せる複製上で **①近接・UV シーム分割頂点のクラスタ統一変位（約 0.1 mm）でシーム割れ防止、②五次スムースステップ（C²）＋左右ベル型減衰で顎周囲だけ動かし口・頬・首へ滑らかに 0 へ戻す、③局所 Taubin 平滑化＋左右対称平均、④本体・`Basis`・全表情キーへ同一変位を同期**し、補正後の再計測と首回転・襟/装飾との交差 0 まで確認する。
   - **4 層立体眼球の必須モデリング＋睫毛の分離・対称立体リボン再構築（必須診断ボード `eye` / `eye-modeling.md` / `lida_model_tools.py eye-audit`）**:
     - **4-2 の必須工程として、4-3 の再テクスチャへ進む前に必ず 4 層立体眼球（強膜・虹彩・瞳孔・角膜ハイライト＋眼窩内壁）をモデリングし、同時に睫毛の顔からの分離・左右完全対称 3D リボン（クワッド主体）再構築まで完了させる（Step 8 へ先送りしない）**。
@@ -317,14 +319,16 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
 - **参照資料**: `mouth-shapes.md`, `eye-modeling.md`, `expression-adjustment.md`, `wink-closure.md`, `texture-touchup.md`
 - **補助ツール**: `lida_shape_key_sweep.py`
 
-### Step 9: 必要部位の部分再テクスチャ＆最終 UV・材質・質感を仕上げる
+### Step 9: 部分再テクスチャとモデル専用トゥーンの新規構築
+
+- [専用シェーダーの制作手順](../skills/lida-avatar-workflow/references/model-toon.md) に従い、モデルごとに原画から採色し、影の境界・髪の艶・輪郭を設計。既成プリセットやビューワー設定は比較に限る。部位別の設定・専用ノード・正面と斜めと横、逆光、大開口の比較を残す。水晶体の透過、口の編集法線、使用先での再現結果も確認する。
 - **やること**: Step 4（リグ前）で髪・顔・目・上半身・下半身のベース再テクスチャを行っている場合は、骨格・貫通・表情調整などで形が変わった部位や細部を詰めたい部位のみ**必要に応じて部分再貼り替え**を行い（必要時は**腕・服・足（脚）・靴を分けて個別に貼る**ことも可能）、最終の UV・材質（金属・宝石・透過・口内・AO まだら・トゥーン）と使用先エンジンごとの見え方差を仕上げる。
 - **再テクスチャ＆タッチアップ手順（`tripo-retexture.md` / `texture-touchup.md` 準拠）**: Tripo で再テクスチャを行う際は **`lida_retexture_kit.py`** を活用し、**1 組＝1 物体・1 材質の FBX** を用意してガイド＋今の色＋デザインシートの 3 枚から前後参照画像を作成する。返却後は**形を置き換えずに UV と画像のみを元のメッシュへ転写**し、依存を確認した上で旧 UV 層を整理して**単一 UV 層へ統一**する。局所的な色補正・汚れ消しは `texture-touchup.md` を参照する。
 - **パック済みテクスチャ先祖返り防止＆極小 UV 滲み監査**: テクスチャ差し替え・補修後は `Image.copy()` 等の旧バッファ先祖返りを防ぐため、**別ファイルへ新規保存 → 再読込 → 再パック後の実画素／bytes 照合**を行い、境界の**極小 UV 三角形による色滲み・白フリンジ・ピクセル飛び**が無いか拡大確認する。
 - **Kanzashi 毛束 UV 付き髪の厳守ルール**: Kanzashi で毛束 UV（`LW_StrandUV`・`kanzashi_uv_lock`）を作った髪を Tripo 再テクスチャへ送るときは **Smart UV を掛けない**こと（元の毛束 UV を保持したまま塗り、前後で `kanzashi_guard.py` を確認する）。
 - **注意点**: 材質の変更範囲（共有先・画像・UV・ノード）を確認し、未承認の色替えを避ける。
-- **参照資料**: `tripo-retexture.md`, `texture-touchup.md`, `accessory-materials.md`, `hair-workflow.md`, `cross-engine-look.md`, `shader-setup.md`
-- **補助ツール**: `lida_retexture_kit.py`, `lida_model_audit.py` / `lida_model_tools.py`
+- **参照資料**: `tripo-retexture.md`, `texture-touchup.md`, `accessory-materials.md`, `hair-workflow.md`, `cross-engine-look.md`, `model-toon.md`
+- **補助ツール**: `lida_model_toon.py`, `lida_retexture_kit.py`, `lida_model_audit.py` / `lida_model_tools.py`
 
 ### Step 10: 合流・出力・最終検品を行う
 - **やること**: 採用差分と依存部品（骨・爪・服・飾り）を一組で合流し、`lida_spring_build.py`（Root 骨中心化・鎖の先端含む）で揺れ物を整えたうえ、別名保存→再読込し、Step 10 で選択された**出力先**（`VRM 1.0` / `Unity (FBX)` / `Unreal Engine (FBX)` / `Blender (.blend) のみ`、複数選択可）に合わせて書き出し・揺れ物検証・確認資料のハッシュ紐づけまで終えて引き渡す。

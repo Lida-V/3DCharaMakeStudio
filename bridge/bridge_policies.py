@@ -12,10 +12,10 @@ STEP_DEFAULT_REFS = {
     4: (
         "part-generation.md", "head-neck-join.md", "hair-workflow.md", "tripo-retexture.md",
         "texture-touchup.md", "mesh-repair-completion.md", "eye-modeling.md", "mouth-shapes.md",
-        "adjustment-methods.md", "ai-instructions.md",
+        "adjustment-methods.md", "face-form.md", "ai-instructions.md",
     ),
     "4-1": ("part-generation.md", "head-neck-join.md", "model-tools.md", "mesh-repair-completion.md", "mouth-shapes.md", "ai-instructions.md"),
-    "4-2": ("adjustment-methods.md", "eye-modeling.md", "model-tools.md", "part-generation.md", "hair-workflow.md", "texture-touchup.md", "ai-instructions.md"),
+    "4-2": ("adjustment-methods.md", "eye-modeling.md", "face-form.md", "model-tools.md", "part-generation.md", "hair-workflow.md", "texture-touchup.md", "ai-instructions.md"),
     "4-3": ("tripo-retexture.md", "texture-touchup.md", "hair-workflow.md"),
     5: ("tripo-autorig.md", "mesh-weight.md", "knee-edge-placement.md", "ik-fk-switch.md", "model-tools.md"),
     6: ("hand-rig.md", "hand-shape.md", "model-tools.md"),
@@ -23,7 +23,7 @@ STEP_DEFAULT_REFS = {
     8: ("mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md"),
     "8-1": ("mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md"),
     "8-2": ("expression-adjustment.md", "mouth-shapes.md", "eye-modeling.md", "wink-closure.md"),
-    9: ("tripo-retexture.md", "texture-touchup.md", "accessory-materials.md", "hair-workflow.md", "cross-engine-look.md", "shader-setup.md"),
+    9: ("tripo-retexture.md", "texture-touchup.md", "accessory-materials.md", "hair-workflow.md", "cross-engine-look.md", "model-toon.md"),
     10: ("visual-handoff.md", "model-tools.md", "automated-checks.md", "secondary-motion.md", "mechanical-visual-review.md"),
 }
 
@@ -153,6 +153,9 @@ AUDIT_GATE_ITEMS = (
             "必ず①瞳テクスチャは外す前の顔／採用原画から正面投影・抽出して保持（Pillow等での新規プロシージャル描画禁止、また原画ハイライト残存による二重ハイライト防止のためベース虹彩から焼き込みハイライトを整理すること）、"
             "②虹彩形状（plan.irisShape：平ら／くぼみ型／ふくらみ）をUI指定または事前比較で確定、"
             "③視線±20°振りでも端・穴が出ない広い白目面＋眼窩内壁の色分け（目頭・目尻＝白目色、上下＝まぶた影色）を満たすこと。"
+            "face-form.md に従い正面・左右45°・真横・あおり・俯瞰を比較。奥の目の幅と視線を確認し、必要時は眼球に沿い目尻だけを後方へ。正面輪郭の稜線を前方に保ち、後ろの顎ラインだけを左右から内へ寄せる。顔の奥行きは変えない。"
+            "plan.faceFormMode が compare なら元・半量・全量を比較、inspect ならこの目尻・顎幅調整は検品のみ。既定は必要時のみ補正。候補作成は lida_face_form.py を利用可。"
+            "水晶体（L2）は白目を含む眼球全体を連続して覆い、虹彩で切らない。輪郭線と影を切り、視線移動・驚きでも境界リングが見えないことを実表示で確認。eye と chin に結果を分けて記録する。"
             "あわせて lida_model_tools.py eye-audit（--eyelash なし）とGLB実表示で①内側の旧目メッシュ（白目床・虹彩板）の完全除去＆前面遮蔽0、②眼球の過陥没/法線反転0、③L4ハイライト黒化防止（必ず Principled BSDF を使用し Mix Shader(Transparent+Emission) はGLB黒化のため禁止・Alpha接続・BLENDED・Emission/Unlit・L3影より手前・L2 Metallic=0）を自動監査すること。"
         ),
     },
@@ -163,6 +166,7 @@ AUDIT_GATE_ITEMS = (
         "title": "Step 8 睫毛分離・3Dリボン再構築＆eye-audit --eyelash必須",
         "rule": (
             "8) Step 8 睫毛分離・3Dリボン再構築＆eye-audit --eyelash必須：前髪・頭ボーン分離済みの状態で、瞬き・ウインク・笑顔の瞼変形とセットで睫毛の分離・対称立体リボン再構築を実施すること（eye-modeling.md §11〜§12 参照）。"
+            "目尻の回り込みと顎輪郭を再確認。水晶体使用時は左右の閉眼に Lens_Flat 等を連動し、瞬き途中の貫通・縁の露出・反対眼への連動を確認する。"
             "必ず①顔側に残った旧3Dまつ毛突起の除去と目周り補修での単色肌色ベタ塗り禁止（texture-touchup.md 準拠の調和補間を使用）、"
             "②瞼開口縁の実頂点列（rim_pts 必須使用）からのスプライン密着対称3Dリボン睫毛再構築（eye-audit 数値合わせのための強引な頂点クランプ禁止、根元側 p40 密着で判定）、"
             "③全表情（瞬き・ウインク・笑顔等）への追従＆中間強度（0.25/0.5/0.75）での眼球・瞼貫通0（クリアランス確認）を満たし、"
@@ -240,6 +244,12 @@ INSTRUCTIONS = (
 )
 
 
+def mouth_topology_enabled(step, plan):
+    return isinstance(plan, dict) and plan.get("mouthTopology") is True and (
+        (step == 4 and plan.get("step4_sub") in (None, "", "4-2")) or step == 8
+    )
+
+
 def _select_active_audit_gates(step, plan=None):
     sub = None
     if isinstance(plan, dict):
@@ -258,6 +268,29 @@ def _select_active_audit_gates(step, plan=None):
             "id": item["id"],
             "title": item["title"],
             "rule": item["rule"],
+        })
+    if mouth_topology_enabled(step, plan):
+        active.append({
+            "id": "mouth_topology" if step == 4 else "mouth_motion_review",
+            "title": "口周りの頂点補正と開口検品",
+            "rule": (
+                "mouth-topology.md に従い複製でリグ前に実施。唇・口角・口腔・輪郭を保護し、鼻・頬との間の不要頂点のみ整理。"
+                "法線を転写・調整し、通常・半開・最大開口で輪郭、陰影、UVと歯の干渉を比較。キー・リグ付きは検品のみ。"
+                "全体リトポ併用時はクワッドとUVを最終ベイク前に再検証。悪化した候補は採用しない。"
+                if step == 4 else
+                "mouth-topology.md の開口検品のみ。再減面せず母音・笑顔・大開口の途中値で口角の厚み、頬の引きつれ、陰影、歯の干渉を確認。"
+            ),
+        })
+    if step == 9:
+        active.append({
+            "id": "model_specific_toon",
+            "title": "モデル専用トゥーンシェーダーの新規構築",
+            "rule": (
+                "model-toon.md に従い、原画・実モデルの色と光を分析し、既成プリセットを流用せず対象専用のシェーダーを新規構築。"
+                "部位別に明色・影色・境界・髪の艶・金属の反射・輪郭を設計し、顔の編集法線と水晶体等の透過を保護。"
+                "lida_model_toon.py で候補作成可。元と候補を同条件の正面・斜め・横・逆光・開口で比較。"
+                "ノード、部位別の設定根拠、使用先の再現結果と未検証点を material に記録。ビューアーの目安は比較専用。"
+            ),
         })
     if isinstance(plan, dict) and plan.get("underwearModeling") is True:
         if (step == 4 and (not sub or sub == "4-2")) or step in (5, 7):

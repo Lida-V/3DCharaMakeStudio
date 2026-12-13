@@ -17,7 +17,7 @@
 
 1. **制作補助スクリプト（Blender 用 `scripts/lida_*.py`）について**
    - `3DCharaMakeSkills-Lida` に含まれる Blender 用補助スクリプト群（`lida_model_tools.py`、`lida_accessory_fit.py`、`lida_accessory_fit_panel.py`、`lida_penetration_check.py`、`lida_vrm_check.py`、`lida_rigid_group_check.py`、`lida_shape_key_sweep.py`、`lida_evidence_manifest.py`、`lida_reference_check.py`、`lida_hand_rig.py`、`lida_joint_check.py`、`lida_spring_check.py` 等）は **GPL-3.0-or-later**（著作者：Lida）です。
-   - 本アプリは、単体で動くように `3DCharaMakeSkills-Lida` 1.16.0 のスキル本体を `skills/lida-avatar-workflow/` に**そのまま同梱**しています（著作者 Lida 自身による同梱）。同梱したスキルの文書・図解・手順は Skills の `LICENSE`（Lida Attribution License 1.0）、上記の補助スクリプトは同じフォルダの `scripts/LICENSE-GPL-3.0-or-later.txt` と各ファイルの条件に従います。GPL コードへ本アプリの LICENSE（組み込みの事前相談を含む）を上乗せしません。
+   - 本アプリは、単体で動くように `3DCharaMakeSkills-Lida` 1.16.0 をベースに顔の調整手順と補助ツールを加えたスキルを `skills/lida-avatar-workflow/` に**同梱**しています（著作者 Lida 自身による同梱）。同梱したスキルの文書・図解・手順は Skills の `LICENSE`（Lida Attribution License 1.0）、上記の補助スクリプトは同じフォルダの `scripts/LICENSE-GPL-3.0-or-later.txt` と各ファイルの条件に従います。GPL コードへ本アプリの LICENSE（組み込みの事前相談を含む）を上乗せしません。
    - `data/settings.json` の `skills_dir` や隣接フォルダに別の版の Skills があれば、そちらを優先して読みます。
 
 2. **参照モデル（ファイター r1）について**

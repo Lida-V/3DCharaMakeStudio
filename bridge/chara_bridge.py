@@ -1031,6 +1031,10 @@ def resolve_skill_references(plan_data, skills_info, step=None, lang="ja"):
         refs = [r for r in plan_data.get("refs") if isinstance(r, str) and r.strip()]
     if not refs:
         refs = _default_refs_for_step(step, plan_data)
+    if _policies.mouth_topology_enabled(step, plan_data) and "mouth-topology.md" not in refs:
+        refs.append("mouth-topology.md")
+    if step == 9 and "model-toon.md" not in refs:
+        refs.append("model-toon.md")
     if not refs:
         return [], []
     if not isinstance(skills_info, dict):
@@ -1087,6 +1091,9 @@ _PLAN_SUMMARY_KEYS = (
     "step8_sub",
     "expression",
     "irisShape",
+    "faceFormMode",
+    "mouthTopology",
+    "toonBuild",
     "winkStyle",
     "mouthRigMode",
     "retopoBake",
