@@ -32,6 +32,11 @@ test=r"""
  state=mergeState(JSON.parse(JSON.stringify(state)));
  applyCodexAutoModel({is_codex:true});
  check(state.tripo.creditLimitInfheart==="", "blank restored as cap");
+ goStep(2);
+ check(!el("expressionStyleBar").hidden && el("expressionStyleSel").options.length===6,"style options");
+ const level=state.expression;
+ set("expressionStyleSel","doll","change");
+ check(state.expression===level && !state.mouthTopology,"independent style");
  for(const [n,k] of [[1],[3],[4,"4-1"],[4,"4-2"],[4,"4-3"],[5],[6],[7],[8,"8-1"],[8,"8-2"],[9]]){
    state.underwearModeling=true;state.nailDesign=true;goStep(n,k);
    check(!el("designModelRow").hidden && !el("extMcpWrap").hidden && el("designModelSel").value===m,"selection "+(k||n));
@@ -46,6 +51,10 @@ test=r"""
    if(k==="4-2"){
      check(!body.plan.mouthTopology && !text.includes("mouth-topology.md"),"mouth default off");
      el("chkMouthTopology").click();
+     check(buildRequestText().includes("補助ループ") && buildRequestText().includes("support_candidate") && !buildRequestText().includes("mouth_candidate"),"doll");
+     set("expressionStyleSel","preserve","change");
+     check(!state.mouthTopology && el("chkMouthTopology").disabled,"preserve");
+     set("expressionStyleSel","cel","change");el("chkMouthTopology").click();
      check(mergeState(JSON.parse(JSON.stringify(state))).mouthTopology,"saved mouth setting");
      check(!el("mouthTopologyHint").hidden && buildRequestText().includes("lida_mouth_topology.py"),"mouth on");
      BRIDGE={}; await el("sendBtn").onclick(); BRIDGE=null;
@@ -58,9 +67,23 @@ test=r"""
      check(buildRequestText().includes("目尻と顎幅は検品のみ"),"inspect mode");
    }
    if(k==="4-3")check(!body.plan.mouthTopology && !text.includes("mouth-topology.md"),"mouth isolated");
-   if(n===8)check(body.plan.mouthTopology && text.includes("再減面はしない"),"mouth review");
-   if(n===9)check(body.plan.toonBuild==="model_specific" && body.plan.refs.includes("model-toon.md")
-       && text.includes("lida_model_toon.py") && !text.includes("lida_cel_toon.py"),"custom toon");
+   if(k==="4-3"){
+     state.checks[4]=Array(9).fill(true);
+     el("nextStepBtn").click();
+     state=mergeState(JSON.parse(JSON.stringify(state)));
+     check(state.step4Sub==="4-4" && state.checks[4][8] && !state.checks[4][9],"old progress");
+     check(el("designModelRow").hidden && !buildRequestText().includes("Test-MCP"),"no shader image");
+     BRIDGE={};await el("sendBtn").onclick();BRIDGE=null;
+     check(body.type==="blender_only" && body.plan.toonBuild==="model_specific" && !body.design_config &&
+       body.plan.step4_sub_check_indices.join()==="9,10" && !body.plan.retopoBake && body.text.includes("lida_model_toon.py"),"shader plan");
+     el("nextStepBtn").click();check(state.activeStep===5,"shader to rig");
+     el("prevStepBtn").click();check(state.step4Sub==="4-4","rig to shader");
+     el("prevStepBtn").click();check(state.step4Sub==="4-3","shader to retexture");
+   }
+   if(n===8)check(body.plan.mouthTopology && body.plan.expressionStyle==="cel" && body.plan.reviewViews.join()==="clay,wire,toon"
+       && text.includes("再減面はしない") && text.includes("専用シェーダー"),"mouth review");
+   if(n===9)check(body.plan.toonBuild==="finish" && body.plan.refs.includes("model-toon.md")
+       && !text.includes("lida_model_toon.py") && !text.includes("lida_cel_toon.py"),"custom toon");
    if(n===5||n===7)check(body.plan.underwearImageModel===m,"underwear");
  }
  goStep(4,"4-1");set("mcpNoteInput","model-Y");goStep(9);check(el("mcpNoteInput").value==="model-Y","inherit change");
@@ -82,6 +105,16 @@ test=r"""
  goStep(8,"8-1");check(getActiveDesignConfig(8).mcp_service==="Old MCP","old default migration");
  goStep(6);check(el("designModelRow").hidden,"nails disabled");
  el("chkNailDesign").click();check(!el("designModelRow").hidden,"nail design");
+ BRIDGE={token:"test"};
+ const review=[{id:"demo",step:8,status:"done",results:["clay","wire","toon"].map(mode=>({kind:"image",name:mode+".png",label:"["+mode+"] smile 50%"}))}];
+ renderRequests(review);
+ const gallery=el("reqList");
+ gallery.querySelector('button[value="toon"]').click();
+ renderRequests(review);
+ check(gallery.querySelector("[data-review=clay]").hidden && !gallery.querySelector("[data-review=toon]").hidden,"review filter");
+ gallery.querySelector('button[value="all"]').click();
+ check(!gallery.querySelector("[data-review][hidden]"),"all views");
+ BRIDGE=null;
  document.body.innerHTML="<pre>STUDIO_PASS</pre>";
 })().catch(e=>document.body.innerHTML="<pre>STUDIO_FAIL "+e.stack+"</pre>");
 """

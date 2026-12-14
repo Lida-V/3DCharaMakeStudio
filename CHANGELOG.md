@@ -13,6 +13,12 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [1.8.0.0] - 2026-12-14
+
+- 表情レベルと独立した6種類の表情スタイルと、口周りの頂点補正の任意選択を追加。4-4で専用シェーダーと法線を準備し、Step 8で3表示を比較。Step 9で最終調整します。
+- Blenderで保護範囲を避けて補助ループを追加でき、Step 8の検品ギャラリーで表示別に画像を切り替えられます。
+- Choose one of six expression styles independently of rig level and opt into mouth topology changes. Build the shader and tune normals in 4-4, compare three views in Step 8 and refine materials in Step 9.
+
 ## [1.7.0.0] - 2026-12-13
 
 - 眼窩内壁を指定すると、実際のまぶたの開口に沿って眼球の奥行き、遮蔽、白目の欠けを検査できるようになりました。

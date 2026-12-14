@@ -633,6 +633,7 @@ button:disabled{opacity:.42;cursor:default;transform:none;box-shadow:none}
   margin:9px 0 8px;
 }
 .subStepTabs[hidden]{display:none !important}
+#step4SubTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .subStepTab{
   text-align:left;padding:8px 10px;border-radius:12px;cursor:pointer;
   background:rgba(255, 255, 255, 0.84);
@@ -1748,6 +1749,20 @@ footer a:hover{text-decoration:underline}
           </div>
         </div>
 
+        <div id="expressionStyleBar" class="outputBox optOptionBox" hidden>
+          <div class="designBar">
+            <label>表情スタイル
+              <select id="expressionStyleSel"></select>
+            </label>
+            <label id="lblMouthTopology" class="optPill">
+              <input id="chkMouthTopology" type="checkbox">
+              <span>口周りの頂点補正（任意）</span>
+            </label>
+          </div>
+          <div id="expressionStyleHint" class="cNote"></div>
+          <div id="mouthTopologyHint" class="cNote" hidden>形状変更はリグ前の4-2で複製にのみ実施。表情キー・リグがある場合とStep 8では検品のみ行います。</div>
+        </div>
+
         <div id="step4OptBar" class="outputBox optOptionBox" hidden>
           <div class="outTitle"><span>👗 4-2 モデリング追加オプション（任意・必要なときだけON）</span></div>
           <div class="designBar" style="margin:6px 0 8px">
@@ -1781,10 +1796,6 @@ footer a:hover{text-decoration:underline}
               <option value="bottom_only">下のみ着せる（既定）</option>
               <option value="both">上下両方着せる</option>
             </select>
-            <label id="lblMouthTopology" class="optPill">
-              <input id="chkMouthTopology" type="checkbox">
-              <span>口周りの頂点補正（大きな開口向け）</span>
-            </label>
             <label id="lblKanzashiHair" class="optPill">
               <input id="chkKanzashiHair" type="checkbox">
               <span>💇‍♀️ Kanzashi で髪の毛束分け・曲げ調整も行う</span>
@@ -1795,7 +1806,7 @@ footer a:hover{text-decoration:underline}
             </label>
           </div>
           <div id="retopoBakeDesc" class="cNote" style="margin-top:5px;line-height:1.4">標準 ON：Tripo 三角メッシュの目・口・関節をクワッド＋同心円ループ化（悪化時は自動ロールバック・不要時は OFF 切替可）</div>
-          <div id="mouthTopologyHint" class="cNote" hidden>唇・口角を保護し、鼻や頬との間だけを複製で整理します。法線と開口時の変形を比較し、既存の表情キーがある場合は検品のみ行います。</div>
+
           <input id="clothFitInput" class="optOptionInput" type="text" placeholder="例：襟・チョーカー・ホルター・アームカバー等を肌切り出し/光線計測で作成し、肌に沿わせる 等" hidden>
           <div id="retopoBakeHint" class="cNote" style="margin-top:6px;line-height:1.45" hidden>ON 時のみ外部リポジトリ <code>https://github.com/Lida-V/lida-retopo-bake-Skills</code> を必要に応じて読み込み、原本非破壊＋Before/After 3段階監査ゲート（悪化時は即却下）で実行します。</div>
         </div>
@@ -1840,7 +1851,7 @@ footer a:hover{text-decoration:underline}
               <select id="mouthRigModeSel">
                 <option value="auto">用途に合わせる</option>
                 <option value="jaw_fixed">顎固定シェイプキー</option>
-                <option value="bone_hybrid">顎・唇ボーン併用（局所細分化）</option>
+                <option value="bone_hybrid">顎・唇ボーン併用</option>
               </select>
             </label>
           </div>
@@ -2143,7 +2154,7 @@ footer a:hover{text-decoration:underline}
             </div>
             <div class="vpElyseFoot">
               <span class="vpElyseCredit">Elyse Toon (by Lida)</span>
-              <button type="button" id="atCopyToStep9Btn" class="ghost" style="font-size:10.5px;padding:2.5px 8px">📋 Step 9 メモへ反映</button>
+              <button type="button" id="atCopyToShaderBtn" class="ghost" style="font-size:10.5px;padding:2.5px 8px">📋 Step 4-4 メモへ反映</button>
             </div>
           </div>
         </div>
@@ -2281,7 +2292,7 @@ const STEP_EN = {
   2: {
     short: "Plan & quality goals",
     title: "Step 2: Set the production plan and quality goals",
-    desc: "Sort out how much the character will move and where it must look best, and decide how the whole job will proceed.",
+    desc: "Choose an expression style independently of rig complexity. Sort out how much the character will move and where it must look best, and decide how the whole job will proceed.",
     cta: "🚀 Request a production plan",
     placeholder: "e.g. Keep the original colors and the bangs' silhouette. Put the cuteness of the face and ease of movement first.",
     rule: "<b>Important:</b> The 8 diagnostic items (mesh, chin, penetration, material, bones, hands, eyes, expressions) are tracked as \"unchecked / needed / not needed (reason) / on hold (reason) / done\", so the plan does not wait for a separate instruction for every fix.",
@@ -2307,12 +2318,12 @@ const STEP_EN = {
     ]
   },
   4: {
-    short: "Check 3D, chin/hair, retexture",
-    title: "Step 4: Base 3D, chin, eyes, hair strands and the pre-rig retexture",
+    short: "3D check, retexture and toon",
+    title: "Step 4: Base 3D, chin, eyes, hair strands and pre-rig textures and shader",
     desc: "Compare the 3D model from the front, side and at an angle; check and fix the head-to-body ratio, chin length (H/W ratio, profile depth), the neck join, eyes and lashes. Optionally split the hair with Kanzashi, and at this point, before rigging, retexture hair, face, eyes, upper body and lower body (arms, clothes, legs and shoes can be split when needed).",
     cta: "🚀 Request 3D check and base retexture",
     placeholder: "e.g. Check the chin length (H/W) and the depth of the eyes, fix the shape if needed, then before rigging retexture hair, face, eyes, upper and lower body (split arms, clothes, legs and shoes if needed)",
-    rule: "<b>Step 4 sub-steps (4-1 / 4-2 / 4-3):</b> The detailed rules are in the selected sub-tab. Work in order: 4-1 assembly and head/neck join → 4-2 chin fix, 4-layer eyeballs, T-pose penetration, optional clothing/hair strands → 4-3 base retexture before rigging.",
+    rule: "<b>Step 4 sub-steps (4-1 / 4-2 / 4-3 / 4-4):</b> The detailed rules are in the selected sub-tab. Work in order: 4-1 assembly and head/neck join → 4-2 chin fix, 4-layer eyeballs, T-pose penetration, optional clothing/hair strands → 4-3 base retexture before rigging → 4-4 custom toon shader and normals.",
     checks: [
       "The base 3D model and the high-detail textures look clean",
       "Checked the swapped head and neck join (slight forward lean, round back of the head → nape hollow → round upper back S-curve, all layers matching) and part overlaps for gaps or steps",
@@ -2322,7 +2333,9 @@ const STEP_EN = {
       "Locked and protected the original eyelashes and nearby bangs untouched during eye-opening cutout, removing only the inner flat eye mesh (sclera floor / iris plate); eyelash separation and 3D lash ribbon rebuild are deferred to Step 8-1 after part separation and rigging",
       "Completely removed the inner original eye floor and iris-rim scraps with zero leftovers, and verified zero front occlusion and Principled BSDF transparent emissive L4 highlights (no Mix Shader blackening in GLB) via lida_model_tools.py eye-audit (without --eyelash) and GLB preview",
       "Fixed penetration in the still T-pose, and (only when chosen) modeled the specified clothing to fit the skin and split the hair with Kanzashi",
-      "Retextured hair, face (skin), upper and lower body (arms, clothes, legs, shoes split when needed; keeping 4-2 front-extracted 4-layer eyeballs untouched), regenerated 2D reference views via Tripo InfHeartOS + fit-refs for groups whose silhouette changed, and confirmed packed textures do not revert and tiny UV triangles have zero bleeding"
+      "Retextured hair, face (skin), upper and lower body (arms, clothes, legs, shoes split when needed; keeping 4-2 front-extracted 4-layer eyeballs untouched), regenerated 2D reference views via Tripo InfHeartOS + fit-refs for groups whose silhouette changed, and confirmed packed textures do not revert and tiny UV triangles have zero bleeding",
+      "Built the per-model shader from the artwork and checked face normals and eye transparency",
+      "Saved per-part settings and neutral front, oblique, profile and backlit comparisons before rigging"
     ]
   },
   5: {
@@ -2375,7 +2388,7 @@ const STEP_EN = {
     desc: "Choose how detailed the expressions are, then finish a natural open mouth, blinks, winks and how the lashes sit.",
     cta: "🚀 Request expression, mouth and lash finishing",
     placeholder: "e.g. Make the smile, wink and a-i-u-e-o mouth shapes move cutely and naturally, including how the lashes overlap.",
-    rule: "<b>Look at the whole face first:</b> Line up the neutral face and \"u\" and \"o\" at 50% and 100% at the same zoom and lighting. Check the cheek width and the nose-to-chin length from the front, the hollows beside the mouth corners from both diagonals, and the lip-to-chin outline from the side, then zoom in on the mouth.<br><b>Expression level:</b> The default is <b>standard expressions (basic vowels, blinks, emotions)</b>. Choose <b>Perfect Sync (ARKit 52)</b> for high-precision VRM tracking, and <b>facial rig + full expressions</b> for video or UE/Unity.<br><b>Eyes, lashes, outer corners and 1:1 uncropped closed-eye bleed check (eye-modeling.md / expression-adjustment.md):</b> Even if a gap shows at the outer corner, <b>keep the eyeball a perfect, undistorted sphere instead of stretching it sideways</b>; smoothly move the outer-corner skin on the face side so the lower lid never shows the white poking through. Rebuild lashes from a smooth full-width curve after cleaning the face so that the smile (happy) and any strength from 0 to 100% show no slanted closing, gap or lashes stabbing the eye. Also, <b>in a 1:1 uncropped macro (both eyes fully in frame, end to end), always check that closed eyes (blink / blinkLeft / blinkRight / happy) show no baked 2D marks, bleeding or white lash fringes in the stretched upper-lid UVs</b>, and remove any by blending from the surrounding skin.<br><b>Mouth, teeth, 1:1 front roundness for all vowels, 90° side chin profile, closed-mouth 3D shadow and linking (mouth-shapes.md / 5-pillar check):</b> Use local subdivision that keeps the UVs and weights, a bell-shaped falloff at the mouth corners, gently tapering elliptical upper and lower teeth (the lower teeth tucked safely behind the chin hollow) and <code>AVERAGE</code> drivers (<code>SCRIPTED</code> is not allowed). <b>In a 1:1 uncropped front macro, check every vowel (<code>aa</code> / <code>ih</code> / <code>ou</code> / <code>ee</code> / <code>oh</code> / <code>surprised</code>) is round (no square, trapezoid or angular shapes)</b>. When opening, move the lower-lip tip to the chin as one smooth C² falloff (pulled back, chin following down 35-40%), and confirm <b>in a 90° side profile with high-contrast raking clay light that the open mouth has no chin step and the lower lip does not jut out (the upper lip leads)</b>. Remove painted mouth lines, brown bleeding on the lower lip and leftover blue in the mouth from the face; for the closed mouth, check from the front, at an angle, from the side and from below, close up and in high-contrast clay, that a 3D shadow groove at the lip seam plus a slight overlap of the upper lip makes the line. Always use <code>lida_shape_key_sweep.py</code> (including surface ripples <code>ripples</code>) for numeric checks.",
+    rule: "<b>Look at the whole face first:</b> Line up the neutral face and \"u\" and \"o\" at 50% and 100% at the same zoom and lighting. Check the cheek width and the nose-to-chin length from the front, the hollows beside the mouth corners from both diagonals, and the lip-to-chin outline from the side, then zoom in on the mouth.<br><b>Expression level:</b> The default is <b>standard expressions (basic vowels, blinks, emotions)</b>. Choose <b>Perfect Sync (ARKit 52)</b> for high-precision VRM tracking, and <b>facial rig + full expressions</b> for video or UE/Unity.<br><b>Eyes, lashes, outer corners and 1:1 uncropped closed-eye bleed check (eye-modeling.md / expression-adjustment.md):</b> Even if a gap shows at the outer corner, <b>keep the eyeball a perfect, undistorted sphere instead of stretching it sideways</b>; smoothly move the outer-corner skin on the face side so the lower lid never shows the white poking through. Rebuild lashes from a smooth full-width curve after cleaning the face so that the smile (happy) and any strength from 0 to 100% show no slanted closing, gap or lashes stabbing the eye. Also, <b>in a 1:1 uncropped macro (both eyes fully in frame, end to end), always check that closed eyes (blink / blinkLeft / blinkRight / happy) show no baked 2D marks, bleeding or white lash fringes in the stretched upper-lid UVs</b>, and remove any by blending from the surrounding skin.<br><b>Mouth, teeth, 1:1 front roundness for all vowels, 90° side chin profile, closed-mouth 3D shadow and linking (mouth-shapes.md / 5-pillar check):</b> Preserve vertex order, connectivity and UVs. Use a bell-shaped falloff at the mouth corners, gently tapering elliptical upper and lower teeth (the lower teeth tucked safely behind the chin hollow) and <code>AVERAGE</code> drivers (<code>SCRIPTED</code> is not allowed). <b>In a 1:1 uncropped front macro, check every vowel (<code>aa</code> / <code>ih</code> / <code>ou</code> / <code>ee</code> / <code>oh</code> / <code>surprised</code>) is round (no square, trapezoid or angular shapes)</b>. When opening, move the lower-lip tip to the chin as one smooth C² falloff (pulled back, chin following down 35-40%), and confirm <b>in a 90° side profile with high-contrast raking clay light that the open mouth has no chin step and the lower lip does not jut out (the upper lip leads)</b>. Remove painted mouth lines, brown bleeding on the lower lip and leftover blue in the mouth from the face; for the closed mouth, check from the front, at an angle, from the side and from below, close up and in high-contrast clay, that a 3D shadow groove at the lip seam plus a slight overlap of the upper lip makes the line. Always use <code>lida_shape_key_sweep.py</code> (including surface ripples <code>ripples</code>) for numeric checks.",
     checks: [
       "Decided the expression detail needed (standard, Perfect Sync, video, neutral face only)",
       "With bangs and head bones separated, paired eyelid deformation (blink/wink/smile) with eyelash separation, symmetric 3D lash ribbon rebuild and full-expression follow-through (passing lida_model_tools.py eye-audit --eyelash), and confirmed undistorted eyeballs, outer-corner skin seal and zero lower-lid penetration",
@@ -2391,19 +2404,19 @@ const STEP_EN = {
     ]
   },
   9: {
-    short: "Custom toon and materials",
-    title: "Step 9: Build a toon shader for this model and finish materials",
-    desc: "Sample the artwork and design shadow transitions, hair sheen and outlines for this model. If the base retexture was done in Step 4, retexture only the areas changed by the rig, penetration fixes or expressions, or the parts you want to refine (arms, clothes, legs and shoes can be split), then finish the final surfaces and how they look where the model will be used.",
-    cta: "🚀 Build a custom toon shader and finish materials",
+    short: "Shader and material polish",
+    title: "Step 9: Finalize shading and materials after expression review",
+    desc: "Refine the 4-4 shader using findings from Step 8. If the base retexture was done in Step 4, retexture only the areas changed by the rig, penetration fixes or expressions, or the parts you want to refine (arms, clothes, legs and shoes can be split), then finish the final surfaces and how they look where the model will be used.",
+    cta: "🚀 Finalize shading and materials",
     placeholder: "e.g. Use the portrait for skin shadows and the side view for hair sheen. Keep cloth matte and compare front and back lighting. Retexture only changed areas.",
-    rule: "<b>Custom toon (model-toon.md)</b> Build new nodes after finalizing UVs. Preview values are for comparison only. Check shading and transparency from the front, oblique and side, in backlight and with the mouth open.<br><b>Retexture where needed and final materials (<code>tripo-retexture.md</code> / <code>texture-touchup.md</code>):</b> If the base retexture of hair, face, eyes, upper and lower body was done in Step 4 (before rigging), <b>retexture only as needed</b>: parts whose mesh or UVs changed and parts to refine further (to keep resolution or prevent bleeding you can also <b>retexture arms, clothes, legs and shoes separately</b>). After transferring a hair retexture's UVs, transfer only the UVs and images without replacing the shape, check dependencies without leaving old UV layers, and <b>unify to a single UV layer</b>. When sending hair with per-strand UVs from <b>Kanzashi</b> to Tripo, <b>do not use Smart UV</b>; paint over the original UVs.<br><b>Prevent packed textures from reverting and check tiny UV triangles:</b> When replacing packed images in Blender, old buffers can bring back the previous image, so always <b>save as new → reload → repack and compare the actual pixels</b>, and confirm zero bleeding or white fringes on tiny UV triangles.",
+    rule: "<b>Finish (model-toon.md)</b> Keep the 4-4 graph and tune affected areas. Recheck shading and transparency with neutral and expressive poses.<br><b>Retexture where needed and final materials (<code>tripo-retexture.md</code> / <code>texture-touchup.md</code>):</b> If the base retexture of hair, face, eyes, upper and lower body was done in Step 4 (before rigging), <b>retexture only as needed</b>: parts whose mesh or UVs changed and parts to refine further (to keep resolution or prevent bleeding you can also <b>retexture arms, clothes, legs and shoes separately</b>). After transferring a hair retexture's UVs, transfer only the UVs and images without replacing the shape, check dependencies without leaving old UV layers, and <b>unify to a single UV layer</b>. When sending hair with per-strand UVs from <b>Kanzashi</b> to Tripo, <b>do not use Smart UV</b>; paint over the original UVs.<br><b>Prevent packed textures from reverting and check tiny UV triangles:</b> When replacing packed images in Blender, old buffers can bring back the previous image, so always <b>save as new → reload → repack and compare the actual pixels</b>, and confirm zero bleeding or white fringes on tiny UV triangles.",
     checks: [
       "Retextured and checked surfaces only for areas changed after Step 4 or parts to refine (split into arms, clothes, legs, shoes when needed)",
       "Confirmed packed textures do not revert in Blender (save as new → reload → repack and compare pixels) and tiny UV triangles have zero bleeding or white fringes",
       "Kept the original colors and mood, and checked for uneven or shifted colors",
       "Checked that hair textures and patterns show cleanly without shifting",
       "Tuned metal gloss, gem sparkle, the darkness inside the mouth and shadow bleeding",
-      "Built a model-specific toon shader from the art and recorded per-part settings, comparisons and target results"
+      "Recorded changes from 4-4, expression comparisons and target results"
     ]
   },
   10: {
@@ -2446,13 +2459,21 @@ const STEP_EN = {
     placeholder: "e.g. Before rigging, retexture hair, face (skin), upper and lower body (keeping 4-2 eyeballs untouched), regenerating 2D refs with InfHeartOS + fit-refs for groups whose shape changed",
     rule: "<b>No duplication &amp; keep 4-2 eyeballs untouched (retexture-only step):</b> 4-3 is only for retexturing. Building 4-layer eyeballs and modeling the chin or clothes are <b>assumed done in 4-2</b>; 4-3 does not repeat shape modeling or eyeball rebuilding, and <b>excludes the 4-layer 3D eyeballs (L1-L4) front-extracted from the original art in 4-2 so they are preserved without overwriting</b>.<br><b>2D ref regeneration (InfHeartOS) → fit-refs → 3D retexture (TripoMCP) (<code>tripo-retexture.md</code> / <code>lida_retexture_kit.py</code>):</b> Target <b>hair, face (skin), upper body and lower body</b>. For any group whose silhouette or visible surfaces changed due to part separation (e.g. separating hair and face) or 4-1/4-2 modeling fixes, use the guides exported by <code>lida_retexture_kit.py export</code> (<code>guide_*_bg.png</code> + <code>current_*.png</code> + design sheet) to <b>regenerate per-group front/back 2D reference images in Tripo InfHeartOS (or the chosen image generator) → align framing with <code>lida_retexture_kit.py fit-refs</code> → apply 3D retexture with TripoMCP (<code>tripo_import_model</code> / <code>tripo_texture_model</code>)</b> (only groups whose shape and layout match the original turnaround may pass the original art directly to TripoMCP).<br><b>Prevent packed textures from reverting and check tiny UV triangles (<code>texture-touchup.md</code>):</b> When replacing packed images in Blender, old buffers can bring back the previous image, so always <b>save as new → reload → repack and compare the actual pixels</b>, and confirm zero bleeding or white fringes on tiny UV triangles.<br><b>Splitting parts (when the option is on):</b> To keep resolution, prevent color bleeding or show shoe details, you can also <b>retexture arms, clothes, legs and shoes separately</b>. Hair with strand UVs (<code>LW_StrandUV</code>) from Kanzashi keeps them without redoing Smart UV. Only the parts whose shape changes with the rig or expressions are retextured later in Step 9."
   },
+  "4-4": {
+    short: "Custom toon and normals",
+    title: "Step 4-4: Build the model shader and tune normals",
+    desc: "Use the retextured model and artwork to design skin shadows, hair sheen and outlines before rigging.",
+    cta: "🚀 Request 4-4 shader and normals",
+    placeholder: "e.g. Soften cheek shadows while preserving the jaw line and the clear eye cover.",
+    rule: "<b>Blender only.</b> Build new nodes per material from art samples. Tune face normals on a copy. Protect UVs and transparent layers. Save neutral front, oblique, profile and backlit comparisons for Step 8."
+  },
   "8-1": {
     short: "Basic expressions (required)",
     title: "8-1 Build and fully check the basic expressions",
     desc: "With bangs and head bones separated, finish eyelash separation, symmetric 3D lash ribbon rebuild & full-expression follow-through (lida_model_tools.py eye-audit --eyelash) alongside the 5 basic vowels, blinks, left/right winks and basic emotions; pass the 5 pillars, 1:1 uncropped macro, 90° side view and lida_shape_key_sweep.py, then lock a non-destructive snapshot.",
     cta: "🚀 Request 8-1 basic expressions and check",
     placeholder: "e.g. Pair blinks/winks/smiles with eyelash separation & symmetric 3D lash ribbon rebuild (eye-audit --eyelash), finish the 5 basic vowels and basic emotions, pass the 1:1 macro, 90° side view and lida_shape_key_sweep.py, and lock a snapshot.",
-    rule: "<b>8-1 rule (clear the basic expressions first):</b> Even when ARKit 52 or a facial rig will be made, <b>do not build them all at once in 8-1</b>; first finish only the 5 basic vowels, blinks, left/right winks and basic emotions, and lock a non-destructive snapshot.<br><b>Eyelash separation, symmetric 3D lash ribbon rebuild &amp; closed-eye macro check (<code>eye-modeling.md</code> / <code>expression-adjustment.md</code>):</b> With bangs and head bones already separated, pair eyelid deformation (blink/wink/smile) with <b>separating eyelashes, removing old 3D lash protrusions on the face, local harmonic skin touchup around the eyes (no flat skin-color fills), rebuilding symmetric 3D lash ribbons fitted along the actual eyelid-opening vertices (no forced vertex clamping), full-expression follow-through, and passing <code>lida_model_tools.py eye-audit --eyelash</code></b> (outward normals, root p40 &lt;= 3.0 mm, zero degenerate faces). Keep the eyeball a true, undistorted sphere, seal it with the outer-corner skin and keep zero lower-lid penetration. <b>In a 1:1 uncropped macro (both eyes fully in frame), confirm zero bleeding in the stretched upper-lid UVs and zero white lash fringes when the eyes are closed</b>.<br><b>Mouth, teeth, 1:1 front roundness for all vowels and 90° side chin profile (mouth-shapes.md / 5-pillar check):</b> Check that every vowel is round in a 1:1 front macro; confirm in a 90° side profile with raking clay light that the open mouth has no chin step and the lower lip does not jut out (the upper lip leads), plus the closed-mouth 3D shadow, gently tapering elliptical upper and lower teeth, <code>AVERAGE</code> links (<code>SCRIPTED</code> not allowed), and a full pass of <code>lida_shape_key_sweep.py</code> (including <code>ripples</code>)."
+    rule: "Compare clay, wireframe and the 4-4 shader at matching camera, lighting and expression weights.<br><b>8-1 rule (clear the basic expressions first):</b> Even when ARKit 52 or a facial rig will be made, <b>do not build them all at once in 8-1</b>; first finish only the 5 basic vowels, blinks, left/right winks and basic emotions, and lock a non-destructive snapshot.<br><b>Eyelash separation, symmetric 3D lash ribbon rebuild &amp; closed-eye macro check (<code>eye-modeling.md</code> / <code>expression-adjustment.md</code>):</b> With bangs and head bones already separated, pair eyelid deformation (blink/wink/smile) with <b>separating eyelashes, removing old 3D lash protrusions on the face, local harmonic skin touchup around the eyes (no flat skin-color fills), rebuilding symmetric 3D lash ribbons fitted along the actual eyelid-opening vertices (no forced vertex clamping), full-expression follow-through, and passing <code>lida_model_tools.py eye-audit --eyelash</code></b> (outward normals, root p40 &lt;= 3.0 mm, zero degenerate faces). Keep the eyeball a true, undistorted sphere, seal it with the outer-corner skin and keep zero lower-lid penetration. <b>In a 1:1 uncropped macro (both eyes fully in frame), confirm zero bleeding in the stretched upper-lid UVs and zero white lash fringes when the eyes are closed</b>.<br><b>Mouth, teeth, 1:1 front roundness for all vowels and 90° side chin profile (mouth-shapes.md / 5-pillar check):</b> Check that every vowel is round in a 1:1 front macro; confirm in a 90° side profile with raking clay light that the open mouth has no chin step and the lower lip does not jut out (the upper lip leads), plus the closed-mouth 3D shadow, gently tapering elliptical upper and lower teeth, <code>AVERAGE</code> links (<code>SCRIPTED</code> not allowed), and a full pass of <code>lida_shape_key_sweep.py</code> (including <code>ripples</code>)."
   },
   "8-2": {
     short: "ARKit 52 / facial-rig extension",
@@ -2460,7 +2481,7 @@ const STEP_EN = {
     desc: "After all 8-1 basic expressions are cleared and a non-destructive snapshot is locked, extend to Perfect Sync (ARKit 52) or a 4-layer facial rig in small batches (can be skipped for standard expressions or neutral face only).",
     cta: "🚀 Request 8-2 ARKit 52 / facial-rig extension",
     placeholder: "e.g. Keeping the 8-1 snapshot, extend to ARKit 52 / a facial rig in stages: ① bone base → ② eyes and brows → ③ cheeks, nose, jaw → ④ mouth, lips, tongue.",
-    rule: "<b>8-2 staged-batch rule (<code>expression-adjustment.md</code>):</b> Start only <b>after all 8-1 basic expressions are cleared and a non-destructive snapshot is locked</b>, and never break the 8-1 basic keys.<br><b>Small batches in order (no bulk generation):</b> Do not build all 52 shapes and all bones at once. Build up in the order <b>① 4-layer bone base → ② eyes and brows → ③ cheeks, nose, jaw → ④ mouth, lips, tongue</b>, passing in-between values (0-100%), penetration, the 1:1 macro, the 90° side chin-step check, raking clay light and <code>lida_shape_key_sweep.py</code> (including <code>ripples</code>) for each batch.<br><b>Final check:</b> Confirm exclusive, normalized blending (no double stacking), every key returning to 0, fixed areas held, and a clean VRM/GLB reload."
+    rule: "Compare clay, wireframe and the 4-4 shader at matching camera, lighting and expression weights.<br><b>8-2 staged-batch rule (<code>expression-adjustment.md</code>):</b> Start only <b>after all 8-1 basic expressions are cleared and a non-destructive snapshot is locked</b>, and never break the 8-1 basic keys.<br><b>Small batches in order (no bulk generation):</b> Do not build all 52 shapes and all bones at once. Build up in the order <b>① 4-layer bone base → ② eyes and brows → ③ cheeks, nose, jaw → ④ mouth, lips, tongue</b>, passing in-between values (0-100%), penetration, the 1:1 macro, the 90° side chin-step check, raking clay light and <code>lida_shape_key_sweep.py</code> (including <code>ripples</code>) for each batch.<br><b>Final check:</b> Confirm exclusive, normalized blending (no double stacking), every key returning to 0, fixed areas held, and a clean VRM/GLB reload."
   }
 };
 
@@ -2537,8 +2558,9 @@ const I18N_TXT = {
   "👗 4-2 モデリング追加オプション（任意・必要なときだけON）": "👗 4-2 extra modeling options (optional, turn on only when needed)",
   "👁️ 虹彩の形": "👁️ Iris shape",
   "斜め顔の調整": "Three-quarter view",
-  "口周りの頂点補正（大きな開口向け）": "Simplify the mesh around the mouth for wide openings",
-  "唇・口角を保護し、鼻や頬との間だけを複製で整理します。法線と開口時の変形を比較し、既存の表情キーがある場合は検品のみ行います。": "Keep lips and corners intact. Simplify only the space toward the nose and cheeks on a copy. Compare normals and jaw opening. Inspect only if expression keys already exist.",
+  "表情スタイル": "Expression style",
+  "口周りの頂点補正（任意）": "Adjust mouth topology (optional)",
+  "形状変更はリグ前の4-2で複製にのみ実施。表情キー・リグがある場合とStep 8では検品のみ行います。": "Edit only a pre-rig copy in 4-2. Review only in Step 8 or with existing shape keys or rigs.",
   "必要時に目尻と顎幅を補正": "Adjust outer eye corners and jaw width as needed",
   "元・半量・全量を比較": "Compare original, half and full adjustments",
   "目尻と顎幅は検品のみ": "Inspect eye corners and jaw width only",
@@ -2573,7 +2595,7 @@ const I18N_TXT = {
   "👄 口開閉方式": "👄 Mouth open/close mode",
   "用途に合わせる": "Auto (match usage)",
   "顎固定シェイプキー": "Fixed-jaw shape keys",
-  "顎・唇ボーン併用（局所細分化）": "Jaw/lip bone hybrid (local subdivide)",
+  "顎・唇ボーン併用": "Jaw/lip bone hybrid",
   "📝 メモ（空のままでもOK）": "📝 Memo (can be left empty)",
   "例：原画の髪色と前髪のシルエットは固定。": "e.g. Keep the hair color and bangs silhouette of the original art.",
   "📋 コピー": "📋 Copy",
@@ -2738,7 +2760,7 @@ const I18N_TXT = {
   "影ぼかし": "Shadow softness",
   "影の濃さ": "Shadow depth",
   "光の向き": "Light direction",
-  "📋 Step 9 メモへ反映": "📋 Copy to the Step 9 memo",
+  "📋 Step 4-4 メモへ反映": "📋 Copy to the Step 4-4 memo",
 
   // ---- right column
   "🔌 接続ステータス": "🔌 Connection",
@@ -2870,7 +2892,7 @@ const I18N_TXT = {
   "無歪み4層眼球＋外眼角の顔側皮膚密着＋全幅平滑睫毛でアップ映えを重視（下まぶた貫通0）": "Undistorted 4-layer eyeballs, outer-corner skin sealed on the face side, smooth full-width lashes for close-ups (zero lower-lid penetration)",
   "静止画Basisの閉口3D影溝・外唇滲み0・多視点クレイ照合（表情キーは省略可）": "Closed-mouth 3D shadow groove on the still Basis, zero bleeding on the outer lips, multi-view clay check (expression keys optional)",
   "軽量基準で関節帯・二重頭部・非多様体を整理": "Clean up joint bands, double heads and non-manifold geometry to a lightweight standard",
-  "二重頭部整理・関節曲がる帯・口のUV保持局所細分化": "Clean up double heads, bending joint bands, local mouth subdivision that keeps UVs",
+  "二重頭部整理・関節曲がる帯・口周りの密度とUVの確認": "Clean up double heads, bending joint bands, check mouth density and UVs",
   "大動作・ダンス時の髪・スカート・飾りの貫通をフル補正": "Fully fix hair, skirt and accessory penetration in big moves and dance",
   "単一UV層統一・陰影破綻と出力先エンジン差を確認": "Single UV layer; check shading breaks and differences between target engines",
   "lida_model_tools.py rig-audit でロール対称性・靴底Z=0接地・ToeBase貫通0を監査し、床面付き連続モーション（歩行/しゃがみ/腕振り・足滑り0・鎖骨/体幹連動・緩急・Tポーズ残存なし）まで検証": "Check roll symmetry, soles on Z=0 and zero ToeBase penetration with lida_model_tools.py rig-audit, and verify continuous motion on a floor (walk / squat / arm swing, zero foot sliding, clavicle and torso follow, varied timing, no leftover T-pose)",
@@ -2879,13 +2901,13 @@ const I18N_TXT = {
   "5本柱監査：閉口3D影溝・外唇滲み/口腔青0・緩楕円テーパー歯＆顎格納・AVERAGE連動・多視点クレイ": "5-pillar check: closed-mouth 3D shadow groove, zero outer-lip bleeding / blue in the mouth, gently tapering elliptical teeth tucked into the jaw, AVERAGE links, multi-view clay",
   "二重頭部整理・輪郭確認・基本追従向けメッシュ整備": "Clean up double heads, check the outline, prepare the mesh for basic follow-through",
   "立ち絵〜軽い動作範囲での髪・服の貫通を補正": "Fix hair and clothing penetration from standing poses to light motion",
-  "単一UV層統一・モデル専用トゥーン構築": "Single UV layer and a model-specific toon shader",
+  "単一UV層統一・4-4専用トゥーン・9最終調整": "Single UV layer with custom toon in 4-4 and finishing in 9",
   "lida_model_tools.py rig-audit でロール対称性＆接地（Z=0/ToeBase）を監査し、連続モーションの足滑り0・重心移動・腕の脱力を確認": "Check roll symmetry and grounding (Z=0 / ToeBase) with lida_model_tools.py rig-audit, and confirm zero foot sliding, weight shift and relaxed arms in continuous motion",
   "自然な待機・軽いポーズ用の基本手指ロール確認（大関節曲げ最小限）": "Check basic finger rolls for natural idles and light poses (minimal big-joint bending)",
   "無歪み眼球＋外眼角顔皮膚密着・全幅平滑睫毛・基本母音と瞬きのクリアランス確認": "Undistorted eyeballs, outer-corner skin sealed, smooth full-width lashes, clearance in basic vowels and blinks",
   "5本柱監査：閉口3D影溝・外唇滲み0・楕円テーパー歯の貫通0・AVERAGE連動確認": "5-pillar check: closed-mouth 3D shadow groove, zero outer-lip bleeding, zero penetration of the tapering elliptical teeth, AVERAGE links",
-  "アップ耐性重視で二重頭部整理・口のUV保持局所細分化": "Built for close-ups: clean up double heads, local mouth subdivision that keeps UVs",
-  "上半身・顔輪郭・二重頭部整理・口の局所細分化": "Upper body and face outline, clean up double heads, local mouth subdivision",
+  "アップ耐性重視で二重頭部整理・口周りの密度とUVの確認": "Built for close-ups: clean up double heads, check mouth density and UVs",
+  "上半身・顔輪郭・二重頭部整理・口周りの密度確認": "Upper body and face outline, clean up double heads, check mouth density",
   "上半身・髪揺れ・衣装の貫通を一覧化して補正": "List and fix penetration of the upper body, swaying hair and outfit",
   "単一UV層統一・睫毛影オフ・配信/アバター向け質感調整": "Single UV layer, lash shadows off, surfaces tuned for streaming / avatars",
   "lida_model_tools.py rig-audit で体幹・左右ロール対称性＆靴底Z=0/ToeBase接地を監査し、床面付き連続モーション（Tポーズ腕残存なし・足滑り0・重心移動/鎖骨連動/緩急）を確認": "Check torso and left/right roll symmetry and soles on Z=0 / ToeBase with lida_model_tools.py rig-audit, and confirm continuous motion on a floor (no T-pose arms left, zero foot sliding, weight shift / clavicle follow / varied timing)",
@@ -3022,7 +3044,7 @@ const I18N_TXT = {
   ".glb または .vrm ファイルを選択してください": "Choose a .glb or .vrm file",
   "3D読込エラー": "3D load error",
   "Elyse Toon を初期値へ戻しました": "Reset Elyse Toon to the defaults",
-  "Step 9 のメモ欄に比較用の参考値を反映しました": "Added preview values for comparison to the Step 9 memo",
+  "Step 4-4 のメモ欄に比較用の参考値を反映しました": "Added preview values for comparison to the Step 4-4 memo",
   "画像アップロード失敗": "Image upload failed",
   
   "WebGL2 が利用できません": "WebGL2 is not available",
@@ -3388,7 +3410,7 @@ const STEPS = [
   {
     id: 2, cls: "c2", short: "制作計画・品質目標",
     title: "Step 2: 制作計画と品質目標を決める",
-    desc: "どれくらい動かすか・特にきれいに作りたい場所を整理して、全体の進め方を決めます。",
+    desc: "表情レベルとは別に表情スタイルを選びます。どれくらい動かすか・特にきれいに作りたい場所を整理して、全体の進め方を決めます。",
     cta: "🚀 制作計画を依頼する",
     placeholder: "例：原画の配色と前髪シルエットはそのままにしたい。顔の可愛さと動きやすさを重視したい。",
     rule: "<b>重要:</b> 8項目診断（メッシュ・顎・貫通・材質・ボーン・手指・眼球・表情）は『未確認／必要／不要（理由）／保留（理由）／済』で管理し、必要な補正を毎回個別指示待ちにしない計画にします。",
@@ -3422,12 +3444,12 @@ const STEPS = [
     ]
   },
   {
-    id: 4, cls: "c4", short: "粗3D検品・顎/毛束・ベース再貼",
-    title: "Step 4: ベース 3D・顎・目・毛束分け＆リグ前再テクスチャを行う",
+    id: 4, cls: "c4", short: "形状検品・再貼・専用シェーダー",
+    title: "Step 4: ベース 3D・顎・目・毛束分け・リグ前再テクスチャと専用シェーダー構築",
     desc: "できあがった 3D モデルを正面・横・斜めから見比べて、頭身・顎の長さ（H/W比・横顔前後差）・首のつなぎ目・目とまつ毛を確認・形状補正します。任意で Kanzashi 毛束分けを行い、リグ前この段階で『髪・顔・目・上半身・下半身』（必要時は腕・服・足・靴に分割可）のベース再テクスチャも行えます。",
     cta: "🚀 粗 3D 検品・ベース再テクスチャを依頼する",
     placeholder: "例：顎の長さ（H/W比）と目の立体感を確認して必要なら形状補正し、リグ前に髪・顔・目・上半身・下半身（必要なら腕・服・足・靴を分けて）を再テクスチャしてください",
-    rule: "<b>Step 4 サブ工程（4-1 / 4-2 / 4-3）:</b> 詳細ルールは選択中のサブタブ（<code>STEP4_SUBS</code>）に集約しています。4-1 組み立て・頭/首接続 → 4-2 顎補正・4層眼球・Tポーズ貫通・任意服/毛束 → 4-3 リグ前ベース再テクスチャの順で進めます。",
+    rule: "<b>Step 4 サブ工程（4-1 / 4-2 / 4-3 / 4-4）:</b> 詳細ルールは選択中のサブタブ（<code>STEP4_SUBS</code>）に集約しています。4-1 組み立て・頭/首接続 → 4-2 顎補正・4層眼球・Tポーズ貫通・任意服/毛束 → 4-3 リグ前ベース再テクスチャ → 4-4 専用トゥーン構築・法線編集の順で進めます。",
     refs: ["part-generation.md", "head-neck-join.md", "hair-workflow.md", "tripo-retexture.md", "texture-touchup.md", "mesh-repair-completion.md", "eye-modeling.md", "mouth-shapes.md", "adjustment-methods.md", "face-form.md", "ai-instructions.md"],
     tools: ["lida_model_audit.py", "lida_model_tools.py", "lida_face_ratio.py", "lida_face_form.py", "lida_penetration_check.py", "lida_retexture_kit.py", "lida_cloth_fit.py"],
     defaultMode: "multiview_to_model",
@@ -3441,7 +3463,9 @@ const STEPS = [
       "開口くり抜き時は元の睫毛と近接する前髪をロック・保護して触らず、内側の板の目（白目床・虹彩板）のみ除去した（睫毛の分離・対称3Dリボン再構築はパーツ分離・リグ後の Step 8-1 で瞼の曲げと合わせて実施）",
       "内側の元の目の床面・虹彩縁を切り残し0で完全除去し、顔メッシュによる前面遮蔽0とL4ハイライトのPrincipled BSDF透過発光（Mix ShaderによるGLB黒化禁止）を lida_model_tools.py eye-audit（--eyelashなし）＋ GLB 実表示で確認した",
       "静止時（Tポーズ）の貫通補正と、（任意選択時のみ）指定箇所の服モデリング＆肌沿わせ・Kanzashi 毛束分けを行った",
-      "髪・顔（皮膚）・上半身・下半身（必要時は腕・服・足・靴分割可／4-2 の4層立体眼球は除外して保持）のベース再テクスチャ（形状・構成変化組は InfHeartOS 等で2D参照再生成→fit-refs→TripoMCP貼り直し）と、パック済みテクスチャ先祖返り防止・極小UV三角形の滲み0を確認した"
+      "髪・顔（皮膚）・上半身・下半身（必要時は腕・服・足・靴分割可／4-2 の4層立体眼球は除外して保持）のベース再テクスチャ（形状・構成変化組は InfHeartOS 等で2D参照再生成→fit-refs→TripoMCP貼り直し）と、パック済みテクスチャ先祖返り防止・極小UV三角形の滲み0を確認した",
+      "原画を基にモデル専用シェーダーを構築し、顔の法線と眼球の透過を確認した",
+      "リグ前の通常顔を正面・斜め・横・逆光で比較し、部位別設定と基準画像を保存した"
     ]
   },
   {
@@ -3506,7 +3530,7 @@ const STEPS = [
     desc: "表情の細かさを選び、口を開けたときの自然な形やまばたき・ウインク・まつ毛のなじみを仕上げます。",
     cta: "🚀 表情・口・睫毛仕上げを依頼する",
     placeholder: "例：笑顔やウインク、あいうえおの口が可愛く自然に動くように、まつ毛の重なりも含めて仕上げてください。",
-    rule: "<b>全顔で先に確認:</b> 通常顔と「う」「お」の50%・100%を同じ倍率・照明で並べます。正面で左右の頬幅と鼻から顎先の長さ、左右斜めで口角脇のくぼみ、真横で唇から顎の輪郭を見てから口元を拡大します。<br><b>表情レベル:</b> 既定は <b>標準表情（基本母音・瞬き・感情）</b>。VRM 配信の高精度トラッキングには <b>パーフェクトシンク対応（ARKit 52種）</b>、映像・UE/Unity には <b>フェイシャルリグ＋フル表情</b> を選択します。<br><b>目・睫毛・外眼角・1:1等倍非クロップ閉眼滲み監査（eye-modeling.md / expression-adjustment.md）:</b> 目尻にすき間が見えても<b>眼球は横へ引き伸ばさず真球・無歪みを保持</b>し、顔側の外眼角皮膚を滑らかに寄せて下まぶた白目貫通 0 を保ちます。睫毛は顔クリーンアップ後に全幅の平滑曲線から再構築し、笑顔（happy）や 0〜100% 中間強度でも斜め閉じ・離れ目見え・目突き刺さり 0 にします。また、<b>1:1等倍・非クロップ（両目端〜端まで切らずに収める）マクロで、閉眼（blink / blinkLeft / blinkRight / happy）時の上まぶた UV 引き伸ばし領域に元の 2D 焼き付き・滲み・まつ毛白縁が出ていないか必ず確認</b>し、残っていれば周囲肌色からの調和補間で除去します。<br><b>口・歯・1:1正面全母音丸み＆真横90°顎プロファイル・閉口3D影・連動（mouth-shapes.md / 5本柱監査）:</b> 既存UV・ウェイト保持の局所細分化＋釣り鐘状の口角減衰＋緩やかな楕円テーパー上下歯（下歯は顎くぼみ裏へ安全配置）＋<code>AVERAGE</code> ドライバー連動（<code>SCRIPTED</code> 禁止）を適用します。<b>1:1等倍・非クロップの正面マクロであいうえお全母音（<code>aa</code> / <code>ih</code> / <code>ou</code> / <code>ee</code> / <code>oh</code> / <code>surprised</code>）の丸み（四角・台形・角張り 0）</b>を確認し、開口時は下唇先端〜顎先までを単一の滑らかな C² 減衰（後方引き＋顎先 35〜40% 下降追従）で動かして <b>真横90°プロフィール＋高コントラスト斜光クレイで開口時顎段差 0・下唇突出なし（上唇リード）</b>を確認します。描き込まれた口線・下唇茶滲み・口腔青残りは顔から除去し、閉口時は唇合わせ目の3D影溝＋上唇のわずかな被さりで陰影ラインが出ることを正面・斜め・横・煽り近接＆高コントラストクレイ表示で確かめ、数値監査には必ず <code>lida_shape_key_sweep.py</code>（表面波打ち <code>ripples</code> 含む）を使用します。",
+    rule: "<b>全顔で先に確認:</b> 通常顔と「う」「お」の50%・100%を同じ倍率・照明で並べます。正面で左右の頬幅と鼻から顎先の長さ、左右斜めで口角脇のくぼみ、真横で唇から顎の輪郭を見てから口元を拡大します。<br><b>表情レベル:</b> 既定は <b>標準表情（基本母音・瞬き・感情）</b>。VRM 配信の高精度トラッキングには <b>パーフェクトシンク対応（ARKit 52種）</b>、映像・UE/Unity には <b>フェイシャルリグ＋フル表情</b> を選択します。<br><b>目・睫毛・外眼角・1:1等倍非クロップ閉眼滲み監査（eye-modeling.md / expression-adjustment.md）:</b> 目尻にすき間が見えても<b>眼球は横へ引き伸ばさず真球・無歪みを保持</b>し、顔側の外眼角皮膚を滑らかに寄せて下まぶた白目貫通 0 を保ちます。睫毛は顔クリーンアップ後に全幅の平滑曲線から再構築し、笑顔（happy）や 0〜100% 中間強度でも斜め閉じ・離れ目見え・目突き刺さり 0 にします。また、<b>1:1等倍・非クロップ（両目端〜端まで切らずに収める）マクロで、閉眼（blink / blinkLeft / blinkRight / happy）時の上まぶた UV 引き伸ばし領域に元の 2D 焼き付き・滲み・まつ毛白縁が出ていないか必ず確認</b>し、残っていれば周囲肌色からの調和補間で除去します。<br><b>口・歯・1:1正面全母音丸み＆真横90°顎プロファイル・閉口3D影・連動（mouth-shapes.md / 5本柱監査）:</b> 頂点順・接続・UV保持＋釣り鐘状の口角減衰＋緩やかな楕円テーパー上下歯（下歯は顎くぼみ裏へ安全配置）＋<code>AVERAGE</code> ドライバー連動（<code>SCRIPTED</code> 禁止）を適用します。<b>1:1等倍・非クロップの正面マクロであいうえお全母音（<code>aa</code> / <code>ih</code> / <code>ou</code> / <code>ee</code> / <code>oh</code> / <code>surprised</code>）の丸み（四角・台形・角張り 0）</b>を確認し、開口時は下唇先端〜顎先までを単一の滑らかな C² 減衰（後方引き＋顎先 35〜40% 下降追従）で動かして <b>真横90°プロフィール＋高コントラスト斜光クレイで開口時顎段差 0・下唇突出なし（上唇リード）</b>を確認します。描き込まれた口線・下唇茶滲み・口腔青残りは顔から除去し、閉口時は唇合わせ目の3D影溝＋上唇のわずかな被さりで陰影ラインが出ることを正面・斜め・横・煽り近接＆高コントラストクレイ表示で確かめ、数値監査には必ず <code>lida_shape_key_sweep.py</code>（表面波打ち <code>ripples</code> 含む）を使用します。",
     refs: ["mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md", "model-tools.md", "expression-sheets.md"],
     tools: ["lida_facial_builder.py", "lida_shape_key_sweep.py", "lida_model_tools.py eye-audit --eyelash", "lida_vrm_check.py"],
     defaultMode: "blender_only",
@@ -3526,14 +3550,14 @@ const STEPS = [
     ]
   },
   {
-    id: 9, cls: "c9", short: "専用トゥーン・質感仕上げ",
-    title: "Step 9: モデル専用トゥーンシェーダーの構築と材質仕上げ",
-    desc: "原画の明色・影色を部位ごとに拾い、このモデルに合わせて影の境界、髪の艶、輪郭を設計します。Step 4 でベース再テクスチャ済みの場合は、骨格・貫通・表情で変化した箇所や追加で詰めたい部位だけ必要に応じて再貼り替え（腕・服・足・靴の個別分割可）し、最終の質感と使用先での見え方を整えます。",
-    cta: "🚀 専用シェーダー構築・材質仕上げを依頼する",
+    id: 9, cls: "c9", short: "シェーダー・質感最終調整",
+    title: "Step 9: 表情確認後のシェーダーと材質の最終調整",
+    desc: "4-4の専用シェーダーを基に、Step 8で気になった影・艶・輪郭を調整します。Step 4 でベース再テクスチャ済みの場合は、骨格・貫通・表情で変化した箇所や追加で詰めたい部位だけ必要に応じて再貼り替え（腕・服・足・靴の個別分割可）し、最終の質感と使用先での見え方を整えます。",
+    cta: "🚀 シェーダー・材質の最終調整を依頼する",
     placeholder: "例：正面画の肌の影色と横顔の髪の艶を基準にし、服は光沢を抑えてください。順光と逆光を比較し、再貼り替えは変更部位だけにしてください。",
-    rule: "<b>専用トゥーン（model-toon.md）</b>　材質とUVを確定後、専用ノードを新規構築。プレビュー値は比較専用です。正面・斜め・横・逆光・開口で陰影と透過を確認します。<br><b>必要部位の再貼り替え＆最終材質（<code>tripo-retexture.md</code> / <code>texture-touchup.md</code>）:</b> Step 4（リグ前）で髪・顔・目・上半身・下半身のベース再テクスチャを終えている場合は、メッシュやUVが変化した部位・さらに細部を詰めたい部位のみ<b>必要に応じて再貼り替え</b>ます（解像度確保や滲み防止が必要なら<b>腕・服・足（脚）・靴を分けて個別に貼る</b>ことも可）。髪の再テクスチャUV転写後は形を置き換えずにUVと画像のみ転写し、旧UV層を残さず依存を確認した上で<b>単一UV層へ統一</b>します。<b>Kanzashi</b> で毛束ごとの UV を作った髪を Tripo へ送るときは <b>Smart UV を使わず</b>、元の UV を保ったまま塗ります。<br><b>パック済みテクスチャ先祖返り防止＆極小UV三角形監査:</b> Blender パック済み画像の差し替え時は旧バッファ残存による先祖返りを防ぐため、必ず<b>新規保存→再読込→再パック後の実画素照合</b>を行い、極小UV三角形の滲み・白フリンジ0を確認します。",
+    rule: "<b>仕上げ（model-toon.md）</b>　4-4の設定を引き継ぎ、変更箇所だけを調整。通常顔と表情の陰影・透過を同条件で再確認します。<br><b>必要部位の再貼り替え＆最終材質（<code>tripo-retexture.md</code> / <code>texture-touchup.md</code>）:</b> Step 4（リグ前）で髪・顔・目・上半身・下半身のベース再テクスチャを終えている場合は、メッシュやUVが変化した部位・さらに細部を詰めたい部位のみ<b>必要に応じて再貼り替え</b>ます（解像度確保や滲み防止が必要なら<b>腕・服・足（脚）・靴を分けて個別に貼る</b>ことも可）。髪の再テクスチャUV転写後は形を置き換えずにUVと画像のみ転写し、旧UV層を残さず依存を確認した上で<b>単一UV層へ統一</b>します。<b>Kanzashi</b> で毛束ごとの UV を作った髪を Tripo へ送るときは <b>Smart UV を使わず</b>、元の UV を保ったまま塗ります。<br><b>パック済みテクスチャ先祖返り防止＆極小UV三角形監査:</b> Blender パック済み画像の差し替え時は旧バッファ残存による先祖返りを防ぐため、必ず<b>新規保存→再読込→再パック後の実画素照合</b>を行い、極小UV三角形の滲み・白フリンジ0を確認します。",
     refs: ["tripo-retexture.md", "texture-touchup.md", "accessory-materials.md", "hair-workflow.md", "cross-engine-look.md", "model-toon.md", "model-tools.md", "generation-feedback.md", "recent-production-lessons.md"],
-    tools: ["lida_model_toon.py", "lida_retexture_kit.py", "lida_model_audit.py"],
+    tools: ["lida_retexture_kit.py", "lida_model_audit.py"],
     defaultMode: "retexture",
     defaultPart: "衣装・上着・スカート",
     checks: [
@@ -3542,7 +3566,7 @@ const STEPS = [
       "原画の色味や雰囲気を勝手に変えず、色ムラやズレがないか確認した",
       "髪のテクスチャや模様がズレずにきれいに出ているか確認した",
       "金属のツヤ・宝石のきらめき・口の中の暗さや影のにじみを整えた",
-      "原画からモデル専用トゥーンを新規構築し、部位別設定・比較画像と使用先での再現結果を記録した"
+      "4-4からの設定差分、表情の再比較画像と使用先での再現結果を記録した"
     ]
   },
   {
@@ -3610,6 +3634,20 @@ const STEP4_SUBS = [
     tools: ["lida_retexture_kit.py"],
     checkIndices: [8]
   }
+,
+  {
+    id: "4-4", badge: "4-4",
+    short: "専用トゥーン・法線編集",
+    title: "Step 4-4: モデル専用シェーダーの構築と法線編集",
+    desc: "再テクスチャ後のモデルと原画から、肌の影、髪の艶、輪郭を設計します。リグを入れる前に通常顔の見え方を決め、表情制作の基準を残します。",
+    cta: "🚀 4-4 専用シェーダー構築と法線編集を依頼する",
+    placeholder: "例：頬の影を整理し、顎のラインと水晶体の透明感を保ってください。",
+    defaultMode: "blender_only",
+    rule: "<b>Blenderのみ（model-toon.md）</b>　原画の色を採取し、部位別に専用ノードを新規構築。複製で顔の法線を調整し、UVと眼球の透過を保護します。通常顔の正面・斜め・横・逆光を比較してStep 8の基準を保存します。",
+    refs: ["model-toon.md", "face-form.md", "cross-engine-look.md"],
+    tools: ["lida_model_toon.py"],
+    checkIndices: [9, 10]
+  }
 ];
 
 const STEP8_SUBS = [
@@ -3622,9 +3660,9 @@ const STEP8_SUBS = [
     cta: "🚀 8-1 基本表情の整備・検収を依頼する",
     placeholder: "例：瞬き・ウインク・笑顔の瞼変形と合わせて睫毛の分離・対称3Dリボン再構築（eye-audit --eyelash 合格）を行い、基本5母音・基本感情を 1:1等倍マクロ・真横90°・lida_shape_key_sweep.py で全クリア＆スナップショット確定してください。",
     defaultMode: "blender_only",
-    rule: "<b>8-1 厳守ルール（基本表情の完全クリア先行）:</b> ARKit 52種やフェイシャルリグを作る場合でも <b>8-1 で一気に作らず</b>、まず基本5母音・瞬き・左右ウインク・基本感情のみを仕上げて非破壊スナップショットを確定します。<br><b>睫毛の分離・対称3Dリボン再構築＆閉眼マクロ監査（<code>eye-modeling.md</code> / <code>expression-adjustment.md</code>）:</b> 前髪・頭ボーン分離済みの状態で、瞬き・ウインク・笑顔の瞼変形とセットで<b>睫毛の分離・顔側旧3Dまつ毛突起除去・目周り局所調和補間（単色肌色ベタ塗り禁止）・瞼開口縁実頂点列からのスプライン密着対称3Dリボン再構築（強引な頂点クランプ禁止）・全表情追従＆ <code>lida_model_tools.py eye-audit --eyelash</code>（外向き法線・根元側 p40 &lt;= 3.0mm・縮退面0）合格</b>を一気通貫で実施します。眼球は真球・無歪みを保持し、外眼角皮膚で密着・下まぶた白目貫通0。<b>1:1等倍・非クロップ（両目端〜端まで切らずに収める）マクロで閉眼時の上まぶたUV引き伸ばし滲み・まつ毛白縁0</b>を確認します。<br><b>口・歯・1:1正面全母音丸み＆真横90°顎プロファイル（mouth-shapes.md / 5本柱監査）:</b> 1:1等倍正面マクロで全母音の丸みを確認し、真横90°プロフィール＋斜光クレイで開口時顎段差0・下唇突出なし（上唇リード）、閉口3D影、緩やかな楕円テーパー上下歯、<code>AVERAGE</code>連動（<code>SCRIPTED</code>禁止）、<code>lida_shape_key_sweep.py</code>（<code>ripples</code>含む）全合格で確定します。",
-    refs: ["mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md", "model-tools.md", "expression-sheets.md"],
-    tools: ["lida_facial_builder.py", "lida_shape_key_sweep.py", "lida_model_tools.py eye-audit --eyelash", "lida_vrm_check.py"],
+    rule: "同一カメラ・照明・表情値で無地・ワイヤーフレーム・4-4専用シェーダーを比較し、変形と陰影を切り分けます。<br><b>8-1 厳守ルール（基本表情の完全クリア先行）:</b> ARKit 52種やフェイシャルリグを作る場合でも <b>8-1 で一気に作らず</b>、まず基本5母音・瞬き・左右ウインク・基本感情のみを仕上げて非破壊スナップショットを確定します。<br><b>睫毛の分離・対称3Dリボン再構築＆閉眼マクロ監査（<code>eye-modeling.md</code> / <code>expression-adjustment.md</code>）:</b> 前髪・頭ボーン分離済みの状態で、瞬き・ウインク・笑顔の瞼変形とセットで<b>睫毛の分離・顔側旧3Dまつ毛突起除去・目周り局所調和補間（単色肌色ベタ塗り禁止）・瞼開口縁実頂点列からのスプライン密着対称3Dリボン再構築（強引な頂点クランプ禁止）・全表情追従＆ <code>lida_model_tools.py eye-audit --eyelash</code>（外向き法線・根元側 p40 &lt;= 3.0mm・縮退面0）合格</b>を一気通貫で実施します。眼球は真球・無歪みを保持し、外眼角皮膚で密着・下まぶた白目貫通0。<b>1:1等倍・非クロップ（両目端〜端まで切らずに収める）マクロで閉眼時の上まぶたUV引き伸ばし滲み・まつ毛白縁0</b>を確認します。<br><b>口・歯・1:1正面全母音丸み＆真横90°顎プロファイル（mouth-shapes.md / 5本柱監査）:</b> 1:1等倍正面マクロで全母音の丸みを確認し、真横90°プロフィール＋斜光クレイで開口時顎段差0・下唇突出なし（上唇リード）、閉口3D影、緩やかな楕円テーパー上下歯、<code>AVERAGE</code>連動（<code>SCRIPTED</code>禁止）、<code>lida_shape_key_sweep.py</code>（<code>ripples</code>含む）全合格で確定します。",
+    refs: ["model-toon.md", "mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md", "model-tools.md", "expression-sheets.md"],
+    tools: ["lida_model_toon.py expression_view", "lida_facial_builder.py", "lida_shape_key_sweep.py", "lida_model_tools.py eye-audit --eyelash", "lida_vrm_check.py"],
     checkIndices: [0, 1, 2, 3, 4, 5, 6]
   },
   {
@@ -3636,9 +3674,9 @@ const STEP8_SUBS = [
     cta: "🚀 8-2 ARKit 52種 / フェイシャルリグ拡張を依頼する",
     placeholder: "例：8-1 スナップショットを保ったまま、①ボーン基盤 → ②目・眉 → ③頬・鼻・顎 → ④口・唇・舌 の段階バッチ順で ARKit 52種 / フェイシャルリグを拡張してください。",
     defaultMode: "blender_only",
-    rule: "<b>8-2 段階バッチ強制ルール（<code>expression-adjustment.md</code>）:</b> 必ず <b>8-1 基本表情の全クリア＆非破壊スナップショット確定後</b> にのみ着手し、8-1 基本キーを崩さないこと。<br><b>小バッチ順（一括生成禁止）:</b> 一気に52種・全ボーンを作らず、<b>①4層ボーン基盤 → ②目・眉系 → ③頬・鼻・顎系 → ④口・唇・舌系</b> の順で、各バッチごとに中間値（0〜100%）・貫通・1:1等倍マクロ・真横90°顎段差0・斜光クレイ・<code>lida_shape_key_sweep.py</code>（<code>ripples</code>含む）を通して積み上げます。<br><b>最終検証:</b> 排他・正規化ブレンド（二重重ね禁止）、全キー0復帰、固定部位保持、VRM/GLB再読込を確認します。",
-    refs: ["expression-adjustment.md", "mouth-shapes.md", "eye-modeling.md", "wink-closure.md", "texture-touchup.md", "model-tools.md", "expression-sheets.md"],
-    tools: ["lida_shape_key_sweep.py", "lida_face_weights.py", "lida_vrm_check.py"],
+    rule: "同一カメラ・照明・表情値で無地・ワイヤーフレーム・4-4専用シェーダーを比較し、変形と陰影を切り分けます。<br><b>8-2 段階バッチ強制ルール（<code>expression-adjustment.md</code>）:</b> 必ず <b>8-1 基本表情の全クリア＆非破壊スナップショット確定後</b> にのみ着手し、8-1 基本キーを崩さないこと。<br><b>小バッチ順（一括生成禁止）:</b> 一気に52種・全ボーンを作らず、<b>①4層ボーン基盤 → ②目・眉系 → ③頬・鼻・顎系 → ④口・唇・舌系</b> の順で、各バッチごとに中間値（0〜100%）・貫通・1:1等倍マクロ・真横90°顎段差0・斜光クレイ・<code>lida_shape_key_sweep.py</code>（<code>ripples</code>含む）を通して積み上げます。<br><b>最終検証:</b> 排他・正規化ブレンド（二重重ね禁止）、全キー0復帰、固定部位保持、VRM/GLB再読込を確認します。",
+    refs: ["model-toon.md", "expression-adjustment.md", "mouth-shapes.md", "eye-modeling.md", "wink-closure.md", "texture-touchup.md", "model-tools.md", "expression-sheets.md"],
+    tools: ["lida_model_toon.py expression_view", "lida_shape_key_sweep.py", "lida_face_weights.py", "lida_vrm_check.py"],
     checkIndices: [7, 8, 9, 10]
   }
 ];
@@ -3689,7 +3727,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.7.0.0";
+const APP_VERSION = "1.8.0.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -3722,6 +3760,7 @@ const QUALITY_PROFILES = {
       basis: "VRChat の Quest 向けランク Medium（上限は Poor）",
       steps: {
         "4-3": "再テクスチャは 2K で受け取り、書き出しで 1K へ縮める前提で、模様が細かすぎないか確認する",
+        "4-4": "1Kでも目元と口元の影が潰れないか比較する",
         5: "骨は揺れ物を含めて 150 本以内。揺れ物は髪とスカートの主な鎖だけにする",
         7: "服や髪に隠れて見えない体の面は消して、面の数を減らす",
         8: "表情キーは基本の母音・瞬き・基本感情に絞る（ARKit 52 は面とデータが増える）",
@@ -3734,6 +3773,7 @@ const QUALITY_PROFILES = {
       basis: "VRChat Quest rank Medium (hard limit Poor)",
       steps: {
         "4-3": "Retexture at 2K and check the patterns still read when shrunk to 1K at export",
+        "4-4": "Check eye and mouth shadows at 1K",
         5: "At most 150 bones including sway bones; keep sway chains to the main hair and skirt",
         7: "Delete body faces hidden under clothes and hair to cut the face count",
         8: "Keep expression keys to the basic vowels, blinks and basic emotions (ARKit 52 adds faces and data)",
@@ -3771,6 +3811,7 @@ const QUALITY_PROFILES = {
       steps: {
         "4-2": "目・まつ毛・口元を 1:1 の寄りで、正面・斜め・横から確認する",
         "4-3": "顔・目・髪は 4K で再テクスチャする",
+        "4-4": "顔・髪の影境界と法線を寄りで比較する",
         6: "手を甲・手のひら・横の寄りで、開き → 握りまで確認する（爪を作る場合は爪も寄りで確認する）",
         8: "表情は顔の寄りで、正面・斜め・横と途中の値（25・50・75%）も確認する",
         9: "顔・目・髪は 4K を保ち、アップで画像の粗さや継ぎ目が見えないか確認する",
@@ -3783,6 +3824,7 @@ const QUALITY_PROFILES = {
       steps: {
         "4-2": "Check eyes, lashes and mouth in 1:1 close-ups from the front, at an angle and from the side",
         "4-3": "Retexture the face, eyes and hair at 4K",
+        "4-4": "Compare face and hair shadow edges and normals up close",
         6: "Check the hands in close-ups (back, palm, side) from open to a fist (if nails are modeled, check them close up too)",
         8: "Check expressions in face close-ups from the front, at an angle and from the side, including in-between values (25, 50, 75%)",
         9: "Keep the face, eyes and hair at 4K and check close-ups for blurry images or visible seams",
@@ -3961,7 +4003,7 @@ function buildAutoDiag(motion, quality) {
   }
   if (isAction) {
     return {
-      mesh: { status: "必要", note: isLightQ ? "軽量基準で関節帯・二重頭部・非多様体を整理" : "二重頭部整理・関節曲がる帯・口のUV保持局所細分化" },
+      mesh: { status: "必要", note: isLightQ ? "軽量基準で関節帯・二重頭部・非多様体を整理" : "二重頭部整理・関節曲がる帯・口周りの密度とUVの確認" },
       chin: { status: "必要", note: "正面H/W（lida_face_ratio.py）と横顔前後差を検品し、必要時はUVシーム保持・滑らか減衰・Taubin平滑化・左右対称で非破壊形状補正（エリース方式）" },
       penetration: { status: "必要", note: "大動作・ダンス時の髪・スカート・飾りの貫通をフル補正" },
       material: { status: "必要", note: "単一UV層統一・陰影破綻と出力先エンジン差を確認" },
@@ -3976,7 +4018,7 @@ function buildAutoDiag(motion, quality) {
       mesh: { status: "必要", note: "二重頭部整理・輪郭確認・基本追従向けメッシュ整備" },
       chin: { status: "必要", note: "正面H/W（lida_face_ratio.py）と横顔前後差を検品し、必要時はUVシーム保持・滑らか減衰・Taubin平滑化・左右対称で非破壊形状補正（エリース方式）" },
       penetration: { status: "必要", note: "立ち絵〜軽い動作範囲での髪・服の貫通を補正" },
-      material: { status: "必要", note: "単一UV層統一・モデル専用トゥーン構築" },
+      material: { status: "必要", note: "単一UV層統一・4-4専用トゥーン・9最終調整" },
       bone: { status: "必要", note: "lida_model_tools.py rig-audit でロール対称性＆接地（Z=0/ToeBase）を監査し、連続モーションの足滑り0・重心移動・腕の脱力を確認" },
       hand: { status: "必要", note: "自然な待機・軽いポーズ用の基本手指ロール確認（大関節曲げ最小限）" },
       eye: { status: "必要", note: "無歪み眼球＋外眼角顔皮膚密着・全幅平滑睫毛・基本母音と瞬きのクリアランス確認" },
@@ -3985,7 +4027,7 @@ function buildAutoDiag(motion, quality) {
   }
   // 配信・アバター標準
   return {
-    mesh: { status: "必要", note: isHigh ? "アップ耐性重視で二重頭部整理・口のUV保持局所細分化" : "上半身・顔輪郭・二重頭部整理・口の局所細分化" },
+    mesh: { status: "必要", note: isHigh ? "アップ耐性重視で二重頭部整理・口周りの密度とUVの確認" : "上半身・顔輪郭・二重頭部整理・口周りの密度確認" },
     chin: { status: "必要", note: "正面H/W（lida_face_ratio.py）と横顔前後差を検品し、必要時はUVシーム保持・滑らか減衰・Taubin平滑化・左右対称で非破壊形状補正（エリース方式）" },
     penetration: { status: "必要", note: "上半身・髪揺れ・衣装の貫通を一覧化して補正" },
     material: { status: "必要", note: "単一UV層統一・睫毛影オフ・配信/アバター向け質感調整" },
@@ -4016,6 +4058,19 @@ function getAutoStepConfig(stepId, motion, quality) {
 }
 
 const IMAGE_STAGES = ["1", "3", "4-1", "4-2", "4-3", "5", "6", "7", "8-1", "8-2", "9"];
+
+// [label, English label, topology guidance, English guidance]
+const EXPRESSION_STYLES = {
+  auto: ["原画から自動判断", "Infer from artwork", "原画の口線・陰影と開口幅を比較し、密度の方針と根拠を記録。資料不足なら現状維持。", "Use lip lines, shadows and opening range. Document the choice or keep the mesh if evidence is missing."],
+  cel: ["セルアニメ調（低密度）", "Cel animation · low density", "大胆な開口を優先。唇と口角を残し、鼻・頬との間の余分な頂点を重点的に整理。面の陰影は法線で整える。", "For broad poses, simplify the area toward the nose and cheeks. Keep lips and corners and smooth the shading with normals."],
+  anime3d: ["アニメ3D調（中密度）", "3D anime · medium density", "立体感と変形を両立。唇の厚みを残し、引きつれがある箇所だけ密度を調整。", "Preserve lip volume and adjust density only where deformation pinches."],
+  doll: ["ドール調（高密度）", "Doll · high density", "繊細な口角と唇の丸みを重視。中間表情で形が潰れる箇所に補助ループを追加し、一括減面しない。", "Preserve rounded lips and delicate corners. Add support loops only where intermediate poses collapse."],
+  semi_real: ["セミリアル調（筋肉・肉付き）", "Semi-realistic · facial volume", "口輪筋に沿うループと頬の肉付きを重視。伸縮に必要な流れを整え、必要な箇所だけ補強。", "Follow the muscle around the mouth and support cheek volume where stretching requires it."],
+  preserve: ["現在の形状を維持", "Keep current geometry", "頂点数・接続・配置を維持。変形と陰影の検品のみ。", "Preserve vertex count, connectivity and positions. Inspect deformation and shading only."]
+};
+function mouthEnabled() {
+  return state.mouthTopology && state.expressionStyle !== "preserve";
+}
 
 function defaultToon() {
   return { preset: "auto", outlineScale: 1, outlineDark: 1, shift1: 0, soft1: 1, shadeDepth: 1, lightYaw: 0 };
@@ -4052,6 +4107,7 @@ function defaultState() {
     irisShape: "平ら（アニメ・VRM標準）",
     faceFormMode: "auto",
     mouthTopology: false,
+    expressionStyle: "auto",
     kanzashiHair: false,
     retopoBake: true,
     step4RetexSplitParts: false,
@@ -4127,7 +4183,7 @@ function mergeState(parsed) {
   if (typeof parsed.mcpService === "string") next.mcpService = parsed.mcpService;
   if (typeof parsed.mcpNote === "string") next.mcpNote = parsed.mcpNote;
   if (typeof parsed.soundEnabled === "boolean") next.soundEnabled = parsed.soundEnabled;
-  next.step4Sub = (parsed.step4Sub === "4-1" || parsed.step4Sub === "4-2" || parsed.step4Sub === "4-3") ? parsed.step4Sub : "4-1";
+  next.step4Sub = STEP4_SUBS.some(sb => sb.id === parsed.step4Sub) ? parsed.step4Sub : "4-1";
   next.step8Sub = (parsed.step8Sub === "8-1" || parsed.step8Sub === "8-2") ? parsed.step8Sub : "8-1";
   next.tripoPartSplit = !!parsed.tripoPartSplit;
   if (typeof parsed.tripoPartSplitNote === "string") next.tripoPartSplitNote = parsed.tripoPartSplitNote;
@@ -4145,7 +4201,9 @@ function mergeState(parsed) {
     next.irisShape = parsed.irisShape;
   }
   next.kanzashiHair = !!parsed.kanzashiHair;
-  next.mouthTopology = parsed.mouthTopology === true;
+  next.expressionStyle = Object.hasOwn(EXPRESSION_STYLES, parsed.expressionStyle) ? parsed.expressionStyle : "auto";
+  next.mouthTopology = next.expressionStyle !== "preserve" && parsed.mouthTopology === true;
+
   if (["auto", "compare", "inspect"].includes(parsed.faceFormMode)) next.faceFormMode = parsed.faceFormMode;
   next.retopoBake = typeof parsed.retopoBake === "boolean" ? parsed.retopoBake : base.retopoBake;
   next.step4RetexSplitParts = !!parsed.step4RetexSplitParts;
@@ -4187,6 +4245,7 @@ function mergeState(parsed) {
   }
   next.outputs = Array.isArray(parsed.outputs) && parsed.outputs.length ? parsed.outputs.slice() : base.outputs.slice();
   next.tripo = Object.assign(base.tripo, parsed.tripo || {});
+  if (next.activeStep === 4 && next.step4Sub === "4-4") next.tripo.mode = "blender_only";
   if (next.tripo.part === "全身（素体・衣装一式）") {
     next.tripo.part = "全身（衣装付きの体＋頭＋飾り）";
   }
@@ -4224,7 +4283,7 @@ function applyAutoSettings(force = false) {
   }
   const auto = getAutoStepConfig(sId, state.motion, state.quality);
   const manualKey = getManualStepKey(sId);
-  if (force || !state.manual.steps[manualKey]) {
+  if (force || manualKey === "4-4" || !state.manual.steps[manualKey]) {
     state.tripo.mode = auto.mode;
     state.tripo.part = auto.part;
     state.tripo.smartmesh = auto.smartmesh;
@@ -4662,6 +4721,7 @@ function renderOutputBox() {
 }
 
 function usesImages(step) {
+  if (step === 4 && getActiveStep4Sub().id === "4-4") return false;
   return [1, 3, 4, 8, 9].includes(step)
     || ([5, 7].includes(step) && state.underwearModeling)
     || (step === 6 && state.nailDesign)
@@ -4674,7 +4734,7 @@ function imageSettings(step = state.activeStep) {
   for (const id of IMAGE_STAGES) {
     const overrides = state.imageOverrides[id];
     if (overrides) Object.assign(values, overrides, {source: id});
-    if (id === key) break;
+    if (id === key || (key === "4-4" && id === "4-3")) break;
   }
   return values;
 }
@@ -4874,7 +4934,7 @@ function renderCreditEstimate() {
 
 function syncDetailSettingsVisibility(sId, newGen) {
   const det = document.getElementById("detTripo");
-  const rule = STEP_DETAIL_RULES[sId];
+  const rule = getPromptKey(sId) === "4-4" ? null : STEP_DETAIL_RULES[sId];
   if (!rule) {
     det.hidden = true;
     return;
@@ -4997,6 +5057,7 @@ function updateTripoUI() {
 const RETOPO_BAKE_REPO_URL = "https://github.com/Lida-V/lida-retopo-bake-Skills";
 const EXPR_MAPS_ALLOWED_MODELS = ["Gemini API（Nanobanana3）", "Antigravityで生成する", "外部MCPサービス（Higgsfield等）"];
 const OPTIONAL_BARS = [
+  { id: "expressionStyleBar", show: (sId, subId) => [2,8,9].includes(sId) || ["4-2","4-4"].includes(subId) },
   { id: "tripoPartSplitOptBar", show: (sId, subId) => sId === 3 || (sId === 4 && subId === "4-1") },
   { id: "step3ExprOptBar",      show: (sId) => sId === 8 },
   { id: "step4OptBar",          show: (sId, subId) => sId === 4 && subId === "4-2" },
@@ -5042,6 +5103,14 @@ function renderOptionToggles(stepId, subId) {
       if (hint) hint.hidden = !on;
     }
   });
+  const styleSel = document.getElementById("expressionStyleSel");
+  const langIndex = LANG === "en" ? 1 : 0;
+  styleSel.replaceChildren(...Object.entries(EXPRESSION_STYLES).map(([id, fields]) => new Option(fields[langIndex], id)));
+  styleSel.value = state.expressionStyle;
+  document.getElementById("expressionStyleHint").textContent = EXPRESSION_STYLES[state.expressionStyle][2 + langIndex];
+  document.getElementById("chkMouthTopology").disabled = state.expressionStyle === "preserve";
+  document.getElementById("lblMouthTopology").hidden = stepId === 9 || subId === "4-4";
+  if (stepId === 9 || subId === "4-4") document.getElementById("mouthTopologyHint").hidden = true;
   const irisSel = document.getElementById("irisShapeSel");
   if (irisSel) irisSel.value = state.irisShape || "平ら（アニメ・VRM標準）";
   document.getElementById("faceFormModeSel").value = state.faceFormMode;
@@ -5144,9 +5213,10 @@ function renderQualityBox(stepId, subId) {
 function stageResources(s, sub) {
   const refs = [...(sub?.refs || s.refs)];
   const tools = [...(sub?.tools || s.tools)];
-  if (state.mouthTopology && (sub?.id === "4-2" || s.id === 8)) {
+  if (mouthEnabled() && (sub?.id === "4-2" || s.id === 8)) {
     refs.push("mouth-topology.md");
-    if (sub?.id === "4-2") tools.push("lida_mouth_topology.py");
+    if (sub?.id === "4-2" && state.expressionStyle === "cel") tools.push("lida_mouth_topology.py mouth_candidate");
+    if (sub?.id === "4-2" && ["doll", "semi_real"].includes(state.expressionStyle)) tools.push("lida_mouth_topology.py support_candidate");
   }
   return {refs, tools};
 }
@@ -5264,7 +5334,7 @@ function renderActiveStep() {
   }
   const promptEl = document.getElementById("stepPrompt");
   const pKey = getPromptKey(s.id);
-  promptEl.value = state.prompts[pKey] !== undefined ? state.prompts[pKey] : ((isS4 || isS8) && state.prompts[s.id] ? state.prompts[s.id] : "");
+  promptEl.value = state.prompts[pKey] !== undefined ? state.prompts[pKey] : ((isS4 || isS8) && pKey !== "4-4" && state.prompts[s.id] ? state.prompts[s.id] : "");
   const curPh = L(sub || s, "placeholder");
   if (curPh) promptEl.placeholder = curPh;
   updateTripoUI();
@@ -5435,13 +5505,15 @@ function buildRequestText() {
   const curChecks = sub ? sub.checkIndices.map(i => s.checks[i]).filter(Boolean) : s.checks;
   const checkLines = curChecks.map(c => `- [ ] ${c}`).join("\n");
   const pKey = getPromptKey(s.id);
-  const customPrompt = state.prompts[pKey] !== undefined ? state.prompts[pKey] : ((isS4 || isS8) && state.prompts[s.id] ? state.prompts[s.id] : "");
+  const customPrompt = state.prompts[pKey] !== undefined ? state.prompts[pKey] : ((isS4 || isS8) && pKey !== "4-4" && state.prompts[s.id] ? state.prompts[s.id] : "");
   const step8PolicyLine = isS8
     ? (sub.id === "8-1"
       ? `Step 8 段階ルール（8-1 基本表情クリア）: 前髪・頭ボーン分離済みの状態で、瞬き・ウインク・笑顔の瞼変形とセットで睫毛の分離・対称3Dリボン再構築＆全表情追従（lida_model_tools.py eye-audit --eyelash 合格）を行い、基本5母音・基本感情を含め 5本柱・1:1等倍非クロップマクロ・真横90°・lida_shape_key_sweep.py 全合格＆非破壊スナップショット確定まで完了すること（8-1 で ARKit 52種や4層フェイシャルボーンを一気に作らないこと）`
       : `Step 8 段階ルール（8-2 段階拡張 / 拡張要否=${step8RequiresExtension() ? "必要" : "不要（スキップ可）"} / 8-1全クリア=${isStep8BaseCleared() ? "済" : "未"}）: 8-1 基本表情の全クリア＆非破壊スナップショット確定後のみ着手し、一気に52種・全ボーンを作らず段階バッチ順（①4層ボーン基盤 → ②目・眉系 → ③頬・鼻・顎系 → ④口・唇・舌系）で各バッチごとに中間値＆貫通・1:1等倍マクロ・真横90°・lida_shape_key_sweep.py（ripples含む）を通すこと`)
     : "";
 
+  const shaderStage = sub?.id === "4-4";
+  const style = EXPRESSION_STYLES[state.expressionStyle];
   return [
     LANG === "en" ? "[Language] The user reads this app in English. Reply, ask and report in English. The rules below are in Japanese; follow them as written." : "",
     `【3Dキャラメイクスタジオ 依頼】`,
@@ -5449,16 +5521,24 @@ function buildRequestText() {
     `動きプリセット: ${state.motion} / 表情レベル: ${state.expression} / 品質目標: ${state.quality}`,
     `出力先（Step 10 最終出力）: ${(state.outputs || ["VRM 1.0"]).join(", ")}`,
     ...qualityRequestLines(s.id, sub ? sub.id : null),
-    (isS4 && sub.id === "4-2" && state.mouthTopology) ? "口周りの頂点補正 ON（mouth-topology.md）: リグ前の複製で唇・口角と顔の輪郭を保護し、鼻・頬との間の不要頂点だけを整理。法線を調整し、閉口・半開・最大開口を比較。既存キーやリグがある場合は検品のみ。" : "",
-    (s.id === 8 && state.mouthTopology) ? "口周りの頂点補正後の検品: 大開口・基本母音・笑顔の途中値で、唇・口角の厚み、頬の引きつれ、法線の陰影、歯の貫通を確認。再減面はしない。" : "",
-    s.id === 9 ? "モデル専用トゥーンシェーダーを新規構築（model-toon.md）。プレビュー設定は参考のみ。原画と実モデルから部位別の明色・影色・境界・艶・輪郭を決め、法線と透過を保持し、正面・斜め・横・逆光・開口を同条件で比較。専用ノード、設定表と使用先での検証結果を残す。" : "",
+    `表情スタイル: ${style[0]}`,
+    (s.id === 2 || sub?.id === "4-2") ? (mouthEnabled()
+      ? `口周りの頂点補正 ON（4-2のみ）: ${style[2]} リグ前の複製で唇・口角・口腔・輪郭を保護し、閉口・半開・最大開口で法線と変形を比較。既存キーやリグがある場合は検品のみ。`
+      : "口周りの頂点補正 OFF。頂点の増減・再配置は行わない。") : "",
+    isS8 ? "4-4の専用シェーダーを先に確認。未構築なら4-4を補完。無地・ワイヤーフレーム・専用シェーダーでカメラ・照明を固定し、表情値0/50/100%で形状と陰影を比較。頂点数・接続は変更しない。" : "",
+    isS8 ? "検品ギャラリー用に、同じ表情・角度・値の比較画像のラベル先頭を [clay] [wire] [toon] に分け、各表示で同じ順に登録。" : "",
+    s.id === 5 ? "4-4のノード・法線・スロット対応を保存し、リグは複製で受け渡す。復元後に通常顔の基準画像と照合。" : "",
+    sub?.id === "4-2" && state.expressionStyle === "preserve" ? "全体リトポでも口周りの頂点・接続を保持できない場合、顔を対象から外す。" : "",
+    (s.id === 8 && mouthEnabled()) ? "口周りの頂点補正の検品: 大開口・基本母音・笑顔の途中値で、唇・口角の厚み、頬の引きつれ、法線の陰影、歯の貫通を確認。再減面はしない。" : "",
+    shaderStage ? "Blenderのみ。4-3後・リグ前にモデル専用トゥーンシェーダーを新規構築（model-toon.md）。プレビュー設定は参考のみ。原画と実モデルから部位別の明色・影色・境界・艶・輪郭を決め、顔の法線を編集。眼球の透過を保持し、通常顔の正面・斜め・横・逆光を比較。専用ノード、設定表と基準画像を残す。" : "",
+    s.id === 9 ? "4-4の専用シェーダーを引き継ぎ、Step 8の検品結果から影・艶・輪郭・透過を最終調整。通常顔と表情を再比較し、変更差分を記録。" : "",
     `現在の工程: ${sub ? sub.title : s.title}`,
     ...designLines,
     `参照すべきスキル章: ${curRefs.join(", ")}`,
     `使用する補助ツール候補: ${curTools.length ? curTools.join(", ") : "なし"}`,
-    s.id === 9 ? `再貼り替え対象部位: ${state.tripo.part}（専用シェーダーの設計は全身）` : `対象部位: ${state.tripo.part}`,
+    shaderStage ? "対象部位: 全身（顔の法線を重点確認）" : s.id === 9 ? `再貼り替え対象部位: ${state.tripo.part}（最終確認は全身）` : `対象部位: ${state.tripo.part}`,
     step8PolicyLine,
-    (s.id === 3 || s.id === 4 || s.id === 5 || s.id === 9) ? `3D生成バックエンド: ${state.backend3d || "TripoMCP（既定）"}` : "",
+    !shaderStage && (s.id === 3 || s.id === 4 || s.id === 5 || s.id === 9) ? `3D生成バックエンド: ${state.backend3d || "TripoMCP（既定）"}` : "",
     activeImgModel ? "画像が必要な場合は選択モデルと指定MCPを使用。3Dバックエンドは別設定。生成前の追加承認は不要。" : "",
     (state.tripo.mode === "retexture" && state.backend3d !== "Tripo InfHeartOS") ? `再テクスチャ実行方針: パーツ分離や 4-1/4-2 形状修正で元の三面図と輪郭・構成が変わった組は lida_retexture_kit.py export のガイドをもとに 選択した画像生成モデルで組ごとの前後 2D 参照画像を作り直し → lida_retexture_kit.py fit-refs で外枠合わせ → TripoMCP（tripo_import_model / tripo_texture_model）で 3D 貼り直しを実施（形が変わっていない組のみ元原画のまま可）。4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して保持` : "",
     (isS8 && state.exprSheet3dMulti) ? `表情シート強化（任意ON）: 2Dアニメ風3Dキャラクターベース＋多角度（正面・斜め45°・真横90°）で生成する` : "",
@@ -5477,15 +5557,17 @@ function buildRequestText() {
     (isS4 && sub.id === "4-3") ? `腕・服・足・靴の分割再テクスチャ（任意）: ${state.step4RetexSplitParts ? ("分けて貼る" + (state.step4RetexNote ? "（" + state.step4RetexNote + "）" : "（標準の髪・顔（皮膚）・上半身・下半身に加え、腕・服・足・靴を個別グループで再テクスチャ／4-2 の4層立体眼球は保持）")) : "標準（髪・顔（皮膚）・上半身・下半身、必要時のみ個別対応／4-2 の4層立体眼球は保持）"}` : "",
     s.id === 6 ? `爪のモデリング（任意）: ${state.nailModeling ? "行う（造形・配置・爪床の末節骨純化・曲げ時の埋没確認・古い爪混入防止）" : "不要（既存の手指形状のまま進める）"}` : "",
     s.id === 6 ? `ネイルデザイン（任意）: ${state.nailDesign ? ("入れる" + (state.nailDesignNote ? "（" + state.nailDesignNote + "）" : "（衣装・キャラに合うデザインを提案・適用）")) : "不要"}` : "",
-    isS8 ? `Step 8 事前選択: 片目閉じ=${({ gentle: "穏やかな閉じ目（通常瞬き準拠）", smile: "笑い目（にっこり弧）", compare: "事前比較して決定" }[state.winkStyle || "gentle"] || state.winkStyle)} / 口開閉方式=${({ jaw_fixed: "顎固定シェイプキー", bone_hybrid: "顎・唇ボーン併用（局所細分化）", auto: "用途に合わせる" }[state.mouthRigMode || "auto"] || state.mouthRigMode)}` : "",
-    tripoRule,
-    `Tripo InfHeartOS クレジット上限: ${creditLimit(state.tripo.creditLimitInfheart) ?? "上限なし"}`,
-    `TripoMCP クレジット上限: ${creditLimit(state.tripo.creditLimitMcp) ?? "上限なし"}`,
-    "依頼範囲の生成は事前承認不要。明示上限や残高を超える処理は実行せず報告する。",
-    (() => {
-      const est = computeMcpEstimate(s.id, state.tripo.mode, state.backend3d, state.tripo.part, state.tripo.estParts);
-      return est ? `TripoMCP 制作見込みクレジット: 約 ${est.credits} cr（${est.desc}）` : "";
-    })(),
+    isS8 ? `Step 8 事前選択: 片目閉じ=${({ gentle: "穏やかな閉じ目（通常瞬き準拠）", smile: "笑い目（にっこり弧）", compare: "事前比較して決定" }[state.winkStyle || "gentle"] || state.winkStyle)} / 口開閉方式=${({ jaw_fixed: "顎固定シェイプキー", bone_hybrid: "顎・唇ボーン併用", auto: "用途に合わせる" }[state.mouthRigMode || "auto"] || state.mouthRigMode)}` : "",
+    ...(shaderStage ? [] : [
+      tripoRule,
+      `Tripo InfHeartOS クレジット上限: ${creditLimit(state.tripo.creditLimitInfheart) ?? "上限なし"}`,
+      `TripoMCP クレジット上限: ${creditLimit(state.tripo.creditLimitMcp) ?? "上限なし"}`,
+      "依頼範囲の生成は事前承認不要。明示上限や残高を超える処理は実行せず報告する。",
+      (() => {
+        const est = computeMcpEstimate(s.id, state.tripo.mode, state.backend3d, state.tripo.part, state.tripo.estParts);
+        return est ? `TripoMCP 制作見込みクレジット: 約 ${est.credits} cr（${est.desc}）` : "";
+      })()
+    ]),
     ``,
     `【この工程のチェックリスト】`,
     checkLines,
@@ -5701,6 +5783,39 @@ function getReqAgeSec(r) {
   return (Date.now() - pendingFirstSeen.get(r.id)) / 1000;
 }
 
+// Keep a review selection across bridge polling.
+const reviewFilters = new Map();
+function bindReviewFilters(card, id) {
+  const views = [...card.querySelectorAll("[data-review]")];
+  if (!views.length) return;
+  const labels = LANG === "en"
+    ? {all:"All", clay:"Clay", wire:"Wireframe", toon:"Model shader"}
+    : {all:"すべて", clay:"無地", wire:"ワイヤー", toon:"専用シェーダー"};
+  const row = document.createElement("div");
+  row.className = "designBar";
+  views[0].before(row);
+  function show(mode) {
+    reviewFilters.set(id, mode);
+    views.forEach(view => view.hidden = mode !== "all" && mode !== view.dataset.review);
+    for (const button of row.children) {
+      const active = mode === button.value;
+      button.className = active ? "primary" : "ghost";
+      button.setAttribute("aria-pressed", String(active));
+    }
+  }
+  for (const [mode, label] of Object.entries(labels)) {
+    if (mode !== "all" && !views.some(v => v.dataset.review === mode)) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.value = mode;
+    button.textContent = label;
+    button.onclick = () => show(mode);
+    row.appendChild(button);
+  }
+  const last = reviewFilters.get(id);
+  show(views.some(v => v.dataset.review === last) ? last : "all");
+}
+
 function renderRequests(reqs) {
   const host = document.getElementById("reqList");
   if (!reqs || !reqs.length) {
@@ -5721,8 +5836,11 @@ function renderRequests(reqs) {
     (r.results || []).forEach(it => {
       if (it.kind === "image" && it.name && BRIDGE) {
         const src = `/api/file?id=${encodeURIComponent(r.id)}&name=${encodeURIComponent(it.name)}&t=${encodeURIComponent(BRIDGE.token)}`;
+        const view = r.step === 8 && /^\[(clay|wire|toon)\]/i.exec(it.label)?.[1].toLowerCase();
+        if (view) resHtml += `<div data-review="${view}">`;
         resHtml += `<a href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="${esc(it.label)}"></a>
           <div class="resBar"><span>${esc(it.label)}</span><button class="ghost keepBtn" data-id="${esc(r.id)}" data-name="${esc(it.name)}" data-label="${esc(it.label)}">＋参照に保存</button></div>`;
+        if (view) resHtml += "</div>";
       } else if (it.kind === "video" && it.name && BRIDGE) {
         const src = `/api/file?id=${encodeURIComponent(r.id)}&name=${encodeURIComponent(it.name)}&t=${encodeURIComponent(BRIDGE.token)}`;
         resHtml += `<video src="${src}" controls></video><div class="resBar"><span>${esc(it.label)}</span></div>`;
@@ -5751,6 +5869,7 @@ function renderRequests(reqs) {
       ${stuckHtml}
       ${msgs ? `<div class="rMsgs">${msgs}</div>` : ""}
       ${resHtml}`;
+    bindReviewFilters(card, r.id);
     card.querySelectorAll(".copyResumeBtn").forEach(b => {
       b.onclick = async () => { await copyText(buildResumePhrase(r.id)); toast("再開合言葉をコピーしました"); };
     });
@@ -6030,7 +6149,7 @@ function renderAll() {
 function goStep(stepId, subId = null) {
   const clamped = Math.max(1, Math.min(STEPS.length, stepId));
   state.activeStep = clamped;
-  if (clamped === 4 && (subId === "4-1" || subId === "4-2" || subId === "4-3")) {
+  if (clamped === 4 && STEP4_SUBS.some(sb => sb.id === subId)) {
     state.step4Sub = subId;
   }
   if (clamped === 8 && (subId === "8-1" || subId === "8-2")) {
@@ -6071,6 +6190,12 @@ function bindHeaderEvents() {
     state.manual.expr = true;
     saveLocal();
     renderStepsNav();
+    renderActiveStep();
+  };
+  document.getElementById("expressionStyleSel").onchange = e => {
+    state.expressionStyle = e.target.value;
+    if (state.expressionStyle === "preserve") state.mouthTopology = false;
+    saveLocal();
     renderActiveStep();
   };
   document.getElementById("designModelSel").onchange = e => {
@@ -6191,11 +6316,11 @@ function bindHeaderEvents() {
 function bindStepDetailEvents() {
   document.getElementById("prevStepBtn").onclick = () => {
     if (state.activeStep === 4) {
-      if (state.step4Sub === "4-3") return goStep4Sub("4-2");
-      if (state.step4Sub === "4-2") return goStep4Sub("4-1");
+      const neighbor = STEP4_SUBS[STEP4_SUBS.indexOf(getActiveStep4Sub()) - 1];
+      if (neighbor) return goStep4Sub(neighbor.id);
       return goStep(3);
     }
-    if (state.activeStep === 5) return goStep(4, "4-3");
+    if (state.activeStep === 5) return goStep(4, STEP4_SUBS.at(-1).id);
     if (state.activeStep === 8) {
       if (state.step8Sub === "8-2") return goStep8Sub("8-1");
       return goStep(7);
@@ -6206,8 +6331,8 @@ function bindStepDetailEvents() {
   document.getElementById("nextStepBtn").onclick = () => {
     if (state.activeStep === 3) return goStep(4, "4-1");
     if (state.activeStep === 4) {
-      if (state.step4Sub === "4-1") return goStep4Sub("4-2");
-      if (state.step4Sub === "4-2") return goStep4Sub("4-3");
+      const neighbor = STEP4_SUBS[STEP4_SUBS.indexOf(getActiveStep4Sub()) + 1];
+      if (neighbor) return goStep4Sub(neighbor.id);
       return goStep(5);
     }
     if (state.activeStep === 7) return goStep(8, "8-1");
@@ -6423,8 +6548,9 @@ function bindRequestEvents() {
     const isS4 = s.id === 4;
     const isS8 = s.id === 8;
     const sub = isS4 ? getActiveStep4Sub() : (isS8 ? getActiveStep8Sub() : null);
+    const shaderStage = sub?.id === "4-4";
     const pKey = getPromptKey(s.id);
-    const curPrompt = state.prompts[pKey] !== undefined ? state.prompts[pKey] : ((isS4 || isS8) && state.prompts[s.id] ? state.prompts[s.id] : "");
+    const curPrompt = state.prompts[pKey] !== undefined ? state.prompts[pKey] : ((isS4 || isS8) && pKey !== "4-4" && state.prompts[s.id] ? state.prompts[s.id] : "");
     const newGen = isNewGenMode(state.tripo.mode);
     if (newGen && (!state.tripo.smartmesh || !state.tripo.tpose)) {
       if (!confirm("TripoMCP の新規3D生成は『Smartmesh P2.0』かつ『Tポーズ』が必須ルールです。このまま送信しますか？")) return;
@@ -6455,15 +6581,15 @@ function bindRequestEvents() {
         credit_limit: null,
         credit_limit_infheart: limIh,
         credit_limit_mcp: limMcp,
-        estimated_mcp_credits: estMcp,
-        tripo: Object.assign({}, state.tripo, { backend: state.backend3d || "TripoMCP（既定）" }),
+        estimated_mcp_credits: shaderStage ? null : estMcp,
+        tripo: shaderStage ? { mode: "blender_only" } : Object.assign({}, state.tripo, { backend: state.backend3d || "TripoMCP（既定）" }),
         design_config: dcfg,
         quality_profile: qualityProfilePayload(s.id, sub ? sub.id : null),
         plan: {
           charaName: state.charaName,
           motion: state.motion,
           expression: state.expression,
-          backend3d: state.backend3d || "TripoMCP（既定）",
+          backend3d: shaderStage ? null : state.backend3d || "TripoMCP（既定）",
           design_config: dcfg,
           outputs: state.outputs,
           quality: state.quality,
@@ -6475,31 +6601,33 @@ function bindRequestEvents() {
           refs: stageResources(s, sub).refs,
           irisShape: state.irisShape || "平ら（アニメ・VRM標準）",
           faceFormMode: isS4 && sub.id === "4-2" ? state.faceFormMode : null,
-          mouthTopology: (isS4 && sub.id === "4-2" || isS8) && state.mouthTopology === true,
-          toonBuild: s.id === 9 ? "model_specific" : null,
+          expressionStyle: state.expressionStyle,
+          mouthTopology: (s.id === 2 || sub?.id === "4-2" || isS8) && mouthEnabled(),
+          toonBuild: shaderStage ? "model_specific" : isS8 ? "expression_review" : s.id === 9 ? "finish" : null,
+          reviewViews: isS8 ? ["clay", "wire", "toon"] : null,
           step8_sub: isS8 ? sub.id : null,
           step8_sub_title: isS8 ? sub.title : null,
           step8_sub_check_indices: isS8 ? sub.checkIndices : null,
           step8_requires_extension: step8RequiresExtension(),
           step8_base_cleared: isStep8BaseCleared(),
-          tripoPartSplit: !!state.tripoPartSplit,
+          tripoPartSplit: !shaderStage && !!state.tripoPartSplit,
           tripoPartSplitNote: state.tripoPartSplitNote || "",
-          grayscaleClayThreeview: !!state.grayscaleClayThreeview,
+          grayscaleClayThreeview: !shaderStage && !!state.grayscaleClayThreeview,
           exprSheet3dMulti: isS8 && !!state.exprSheet3dMulti,
           exprSheetMaps: allowExprMaps,
           exprSheetImageModel: isS8 ? imageModel : "",
           retextureImageModel: (isRetexStep || state.tripo.mode === "retexture") ? imageModel : "",
-          clothFitModeling: !!state.clothFitModeling,
+          clothFitModeling: !shaderStage && !!state.clothFitModeling,
           clothFitNote: state.clothFitNote || "",
-          underwearModeling: !!state.underwearModeling,
+          underwearModeling: !shaderStage && !!state.underwearModeling,
           underwearWear: state.underwearWear || "bottom_only",
           underwearImageModel: (state.underwearModeling && ((isS4 && sub.id === "4-2") || [5, 7].includes(s.id))) ? imageModel : "",
-          kanzashiHair: !!state.kanzashiHair,
-          retopoBake: !!state.retopoBake,
-          ...(state.retopoBake ? { retopoBakeRepoUrl: RETOPO_BAKE_REPO_URL } : {}),
-          step4RetexSplitParts: !!state.step4RetexSplitParts,
+          kanzashiHair: !shaderStage && !!state.kanzashiHair,
+          retopoBake: !shaderStage && !!state.retopoBake,
+          ...(!shaderStage && state.retopoBake ? { retopoBakeRepoUrl: RETOPO_BAKE_REPO_URL } : {}),
+          step4RetexSplitParts: !shaderStage && !!state.step4RetexSplitParts,
           step4RetexNote: state.step4RetexNote || "",
-          nailModeling: !!state.nailModeling,
+          nailModeling: !shaderStage && !!state.nailModeling,
           nailDesign: !!state.nailDesign,
           nailDesignNote: state.nailDesignNote || "",
           winkStyle: state.winkStyle || "gentle",
@@ -9535,21 +9663,21 @@ function createViewer3D() {
       toast("Elyse Toon を初期値へ戻しました");
     };
   }
-  const atCopyBtn = document.getElementById("atCopyToStep9Btn");
+  const atCopyBtn = document.getElementById("atCopyToShaderBtn");
   if (atCopyBtn) {
     atCopyBtn.onclick = () => {
       const cfg = state.elyseToon || defaultToon();
       const pLabel = PRESETS[cfg.preset];
       const noteLine = `・プレビュー参考値（専用シェーダーは新規構築・${pLabel}）: 輪郭線=${Number(cfg.outlineScale).toFixed(1)}× / 濃さ=${Math.round(Number(cfg.outlineDark) * 100)}%, 影位置=${Number(cfg.shift1).toFixed(2)} / ぼかし=${Number(cfg.soft1).toFixed(2)} / 濃さ=${Math.round(Number(cfg.shadeDepth) * 100)}%, 光向き=${Math.round(Number(cfg.lightYaw))}°`;
-      const cur = (state.prompts[9] || "").trim();
+      const cur = (state.prompts["4-4"] || "").trim();
       const filtered = cur ? cur.split("\n").filter(ln => !/^・(?:(?:Elyse Toon|AngelToon)目安|プレビュー参考値)/.test(ln)).join("\n").trim() : "";
-      state.prompts[9] = filtered ? `${filtered}\n${noteLine}` : noteLine;
-      if (state.activeStep === 9) {
+      state.prompts["4-4"] = filtered ? `${filtered}\n${noteLine}` : noteLine;
+      if (state.activeStep === 4 && state.step4Sub === "4-4") {
         const ta = document.getElementById("stepPrompt");
-        if (ta) ta.value = state.prompts[9];
+        if (ta) ta.value = state.prompts["4-4"];
       }
       saveLocal();
-      toast("Step 9 のメモ欄に比較用の参考値を反映しました");
+      toast("Step 4-4 のメモ欄に比較用の参考値を反映しました");
     };
   }
 

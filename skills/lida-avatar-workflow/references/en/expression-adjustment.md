@@ -2,6 +2,8 @@
 
 [日本語 / Japanese](../expression-adjustment.md)
 
+Before posing, restore the [model shader and edited normals](model-toon.md) and match the neutral reference after rigging. Compare clay, wireframe and toon for both basic and extended expressions. Keep connectivity and vertex order fixed.
+
 ## Step 8-2 facial bone weights
 
 Work on a copy. Match upper and lower lid skin rim weights to the corresponding lash roots, blend through adjacent rows and fade toward brows and cheeks. With corrective morphs off, measure paired skin gaps at the inner, middle and outer eye at rest and 25/50/75/100% closure. Record residual gaps in mm, inverted triangles and peak edge stretch. Check both eyes separately. Keep existing bones and use morphs for curvature. Only create inner/middle/outer upper and lower segments plus an inner corner on a separate bone-only variant, with pose, driver and VRM regression checks.

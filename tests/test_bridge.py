@@ -1038,7 +1038,7 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
     def test_step4_substep_and_full_check_counts(self):
         dummy_img = Path(self._tmpdir.name) / "step4_result.png"
         dummy_img.write_bytes(PNG_1X1_BYTES)
-        # 4-3 sub-step request with check_all=True marks only index 8 out of 9
+        # 4-3 sub-step request with check_all=True marks only index 8
         req_sub = chara_bridge.create_request(
             {
                 "step": 4,
@@ -1055,7 +1055,13 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         self.assertEqual(len(checks4_sub), 9)
         self.assertEqual(checks4_sub, [False, False, False, False, False, False, False, False, True])
 
-        # Full Step 4 request (no step4_sub_check_indices) with check_all=True marks all 9
+        shader = chara_bridge.create_request({"step": 4, "type": "blender_only", "plan": {"step4_sub": "4-4"}})
+        chara_bridge.t_result({"id": shader["id"], "path": str(dummy_img), "label": "4-4 check"})
+        chara_bridge.t_complete({"id": shader["id"], "summary": "4-4 done", "check_all": True})
+        project = json.loads(chara_bridge.PROJECT.read_text(encoding="utf-8"))
+        self.assertEqual(project["checks"]["4"], [False] * 8 + [True] * 3)
+
+        # Full Step 4 now includes the shader checks.
         req_full = chara_bridge.create_request(
             {
                 "step": 4,
@@ -1068,7 +1074,7 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         comp_full = chara_bridge.t_complete({"id": req_full["id"], "summary": "Step 4 done", "check_all": True})
         self.assertTrue(comp_full["ok"])
         proj_full = json.loads(chara_bridge.PROJECT.read_text(encoding="utf-8"))
-        self.assertEqual(proj_full["checks"]["4"], [True] * 9)
+        self.assertEqual(proj_full["checks"]["4"], [True] * 11)
 
 
 class TestInfHeartConnection(_IsolatedDataMixin, unittest.TestCase):
@@ -1337,7 +1343,7 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertIn("完全保護", gates10)
         self.assertIn("LW_StrandUV", gates10)
         self.assertNotIn("真横90°", gates10)
-        self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[4], 9)
+        self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[4], 11)
         self.assertEqual(chara_bridge.STEP_CHECK_COUNTS[10], 6)
 
         expected_keys = ("mesh", "chin", "penetration", "material", "bone", "hand", "eye", "expression")
@@ -1838,7 +1844,7 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             (4, "4-2", False, None), (4, "4-2", "false", None),
             (4, "4-1", True, None), (4, "4-3", True, None),
             (4, "4-2", True, "mouth_topology"), (8, "8-1", True, "mouth_motion_review"),
-            (9, None, False, "model_specific_toon"),
+            (4, "4-4", True, "model_specific_toon"), (9, None, False, None),
         ]:
             plan = {"mouthTopology": enabled, "step%d_sub" % step: sub}
             req = chara_bridge.create_request({"step": step, "plan": plan})
@@ -1847,8 +1853,25 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             special = ids & {"mouth_topology", "mouth_motion_review", "model_specific_toon"}
             self.assertEqual(special, {expected} if expected else set())
             refs = {Path(p).name for p in info["skill_reference_paths"]}
-            self.assertEqual("mouth-topology.md" in refs, bool(expected and step != 9))
-            self.assertEqual("model-toon.md" in refs, step == 9)
+            self.assertEqual("mouth-topology.md" in refs, expected in ("mouth_topology", "mouth_motion_review"))
+            self.assertEqual("model-toon.md" in refs, step in (8, 9) or sub == "4-4")
+            if step == 8:
+                self.assertIn("toon_expression_review", ids)
+            if step == 9:
+                self.assertIn("toon_finish", ids)
+            if sub == "4-4":
+                self.assertNotIn("tripo_rule", info)
+                self.assertNotIn("retopo_bake_policy", info)
+
+    def test_mouth_style(self):
+        for style, phrase in [("cel", "不要な頂点"), ("anime3d", "厚み"), ("doll", "補助ループ"),
+                              ("semi_real", "口輪筋"), ("preserve", None), ([], None)]:
+            plan = {"mouthTopology": True, "expressionStyle": style, "step4_sub": "4-2"}
+            req = chara_bridge.create_request({"step": 4, "plan": plan})
+            rules = [g["rule"] for g in chara_bridge.for_agent(req)["active_audit_gates"] if g["id"] == "mouth_topology"]
+            self.assertEqual(bool(rules), bool(phrase))
+            if phrase:
+                self.assertIn(phrase, rules[0])
 
     def test_image_settings_reach_agent_and_do_not_require_unselected_services(self):
         config = {"model": "外部MCPサービス（Higgsfield等）", "mcp_service": "Studio MCP",
@@ -2239,7 +2262,7 @@ class TestEnglishUI(unittest.TestCase):
         self.assertEqual(sorted(ja, key=int), [str(i) for i in range(1, 11)])
         self.assertEqual(ja, en)
         en_block = self._block("const STEP_EN = {", "const I18N_TXT")
-        for sub in ("4-1", "4-2", "4-3", "8-1", "8-2"):
+        for sub in ("4-1", "4-2", "4-3", "4-4", "8-1", "8-2"):
             self.assertIn('"%s": {' % sub, en_block)
 
     def test_language_switch_and_request_language(self):

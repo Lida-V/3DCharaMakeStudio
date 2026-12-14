@@ -1033,7 +1033,7 @@ def resolve_skill_references(plan_data, skills_info, step=None, lang="ja"):
         refs = _default_refs_for_step(step, plan_data)
     if _policies.mouth_topology_enabled(step, plan_data) and "mouth-topology.md" not in refs:
         refs.append("mouth-topology.md")
-    if step == 9 and "model-toon.md" not in refs:
+    if (step in (8, 9) or (step == 4 and isinstance(plan_data, dict) and plan_data.get("step4_sub") == "4-4")) and "model-toon.md" not in refs:
         refs.append("model-toon.md")
     if not refs:
         return [], []
@@ -1093,6 +1093,8 @@ _PLAN_SUMMARY_KEYS = (
     "irisShape",
     "faceFormMode",
     "mouthTopology",
+    "expressionStyle",
+    "reviewViews",
     "toonBuild",
     "winkStyle",
     "mouthRigMode",
@@ -1688,6 +1690,8 @@ def t_complete(a):
         sub_key = "step4_sub_check_indices" if step_num == 4 else "step8_sub_check_indices" if step_num == 8 else None
         if checked_idxs is None and check_all and sub_key:
             sub_idxs = plan.get(sub_key)
+            if step_num == 4 and plan.get("step4_sub") == "4-4":
+                sub_idxs = [9, 10]
             if isinstance(sub_idxs, list):
                 valid_sub_idxs = [i for i in sub_idxs if isinstance(i, int) and not isinstance(i, bool)]
                 if valid_sub_idxs:

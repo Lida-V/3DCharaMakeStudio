@@ -223,8 +223,8 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
 - **注意点**: 一覧シートをそのまま 1 つの頭部生成入力にしない。必ず個別ビュー画像へ分割してから 3D 参考生成へ渡す。各参照画像に役割を付ける。
 - **参照資料**: `part-generation.md`, `input-materials.md`, `multiangle-threeview.md`, `expression-sheets.md`, `hand-shape.md`
 
-### Step 4: 粗 3D 組み立て（`4-1`）・形状補正/服モデリング/毛束（`4-2`）・ベース再テクスチャ（`4-3`）
-- **サブ工程連携（アプリ依頼 `plan.step4Sub`）**: Step 4 は互換性維持のため `step = 4` のまま 3 つのサブ工程に分かれています。受信時は `plan.step4Sub`（`"4-1"` / `"4-2"` / `"4-3"`）と `plan.step4_sub_check_indices` に従って該当範囲を実施し、`complete_request` で該当する `checked_indices`（全 9 項目 `[0..8]`：`4-1: [0, 1, 2]` / `4-2: [3, 4, 5, 6, 7]` / `4-3: [8]`）を更新します。
+### Step 4: 粗 3D 組み立て（`4-1`）・形状補正/服モデリング/毛束（`4-2`）・ベース再テクスチャ（`4-3`）・専用シェーダーと法線（`4-4`）
+- **サブ工程連携（アプリ依頼 `plan.step4Sub`）**: Step 4 は互換性維持のため `step = 4` のまま 4 つのサブ工程に分かれています。受信時は `plan.step4Sub`（`"4-1"` / `"4-2"` / `"4-3"` / `"4-4"`）と `plan.step4_sub_check_indices` に従って該当範囲を実施し、`complete_request` で該当する `checked_indices`（全 11 項目 `[0..10]`：`4-1: [0, 1, 2]` / `4-2: [3, 4, 5, 6, 7]` / `4-3: [8]` / `4-4: [9, 10]`）を更新します。
 - **参照画像の自動登録（アプリ連動）**: アプリ側で Step 4 以降を開いた際（または「🔄 自動登録」ボタン・Step 1〜3 完了時）、`POST /api/sync_refs` により `01_design/` 配下等のキャラクターデザインシート・三面図・頭部/小物画像が重複なしで `library.references` へ自動登録されます（`99_work` や没・旧ファイルは除外）。さらに、上部タブ「**🧊 3Dビュー（現在時点）**」では `GET /api/models` を通じてワークスペース内の現在時点の `.glb` / `.vrm` モデル一覧を確認できるため、Step 3〜4 以降は成果物ファイルを標準フォルダ（`05_tripo/` や `02_model_final/`）にも保存して `add_result` と併用します。
 - **4-1 組み立て・粗3D検品（`checkIndices: [0, 1, 2]` / `lida_model_audit.py`・`lida_model_tools.py neck-audit`）**:
   - 既定の **TripoMCP**（または Tripo InfHeartOS）で、①全身（Tポーズ）の 3D 生成、②髪ありの頭の 3D 生成＆頭皮補完による頭差し替え・首接続（`head-neck-join.md`）、③小物単体の 3D 生成（Tripo パーツ分解は `plan.tripoPartSplit` が ON のときのみ任意使用。追加パーツ「衣装付きの体・髪なしの頭・素体」も必要時のみ任意）を行い、**必要なメッシュ整理（頭・髪・服・小物）と分割境界の溶接/重ね代（`mesh-repair-completion.md`）**・正面・横・斜めでの頭身検品を行う（4 層立体眼球の必須モデリング・睫毛の分離/対称立体リボン再構築・顎補正は **4-2**、表情キー連動の最終調整は **Step 8** で実施）。細部の塗り直し・汚れ消しは `texture-touchup.md` を参照する。
@@ -235,7 +235,7 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
     3. **4-1 完了ゲート**: 上記の首結合・浮遊片・開境界・ギザギザ修正は 4-2 へ先送りせず、必ず **4-1 内で完了**させてから次へ進む。
   - **首の傾き・うなじ S 字ライン＆正面/背面の首肩ライン監査（`head-neck-join.md` / `neck-tilt-nape` / `neck-shoulder-line`）**: 横からは首をまっすぐ立てず原画に合わせて少し前傾とし、後ろの線を **後頭部の丸み → うなじのくぼみ → 背中の上の丸みの S 字** に整える（首だけを筒のまま動かさず、**肌・首・髪・服の全層へ 1 つの滑らかな変形場**をかけ、うなじの隙間と服との新規貫通が出ないか再検品）。正面・斜め 45°・背面では、**①`首幅 ÷ 顔幅` と `肩幅 ÷ 頭幅`、②肩傾斜角（ハンガー型の直角肩を回避）、③首→僧帽筋→肩先の滑らかな曲線・鎖骨まわりの段差解消、④服（襟・パフ袖）を隠した「素体のみ」と「服あり」の 2 層比較、⑤左右対称性** を監査する。
 - **4-2 形状補正・眼球/服モデリング・毛束分け（`checkIndices: [3, 4, 5, 6, 7]` / 通常クレジット消費なし）**:
-  - [口周りの頂点補正](../skills/lida-avatar-workflow/references/mouth-topology.md) は `plan.mouthTopology` が true の場合だけ。唇や口角は残し、鼻・頬との間の頂点をリグ前の複製で整理。法線と大開口を確認し、Step 8 では変形を再検品する。
+  - [口周りの頂点補正](../skills/lida-avatar-workflow/references/mouth-topology.md) は `plan.mouthTopology` が true の場合だけ。Step 2 の `expressionStyle` を引き継ぎ、リグ前の複製で実施。セルアニメ調では周囲を整理し、ドール調では不足した支持線を局所的に追加。現状維持、キーやリグ付き、Step 8 は検品のみ。
   - [斜め顔と水晶体](../skills/lida-avatar-workflow/references/face-form.md)　左右45°で奥の目の幅と頬の張りを確認。必要時は目尻の後退と、正面の稜線より後ろの顎の左右幅を独立して調整する。`plan.faceFormMode` は auto（必要時）、compare（元・半量・全量）、inspect（この2項目は検品のみ）。`lida_face_form.py` は複製に候補を作る。水晶体は眼球全体を覆い、視線・驚きで縁が見えず、Step 8では閉眼途中もまぶたに当たらないことを確認する。
   - **顎の長さ・輪郭検品＆非破壊形状補正（必須診断ボード `chin` / エリース方式 `adjustment-methods.md`）**: 正面で口中心線〜頬交点幅 W と顎高 H の比（H/W）を `lida_face_ratio.py` で測り、横顔で口と顎先の前後差を確認する。補正が必要な場合は、戻せる複製上で **①近接・UV シーム分割頂点のクラスタ統一変位（約 0.1 mm）でシーム割れ防止、②五次スムースステップ（C²）＋左右ベル型減衰で顎周囲だけ動かし口・頬・首へ滑らかに 0 へ戻す、③局所 Taubin 平滑化＋左右対称平均、④本体・`Basis`・全表情キーへ同一変位を同期**し、補正後の再計測と首回転・襟/装飾との交差 0 まで確認する。
   - **4 層立体眼球の必須モデリング＋睫毛の分離・対称立体リボン再構築（必須診断ボード `eye` / `eye-modeling.md` / `lida_model_tools.py eye-audit`）**:
@@ -252,8 +252,9 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
   - **重複防止ルール**: 4-3 は再テクスチャ専用工程である。4 層立体眼球の構築や顎・服のモデリングは **4-2 で完了している前提**とし、4-3 では形状モデリングや眼球再構築を重複実行せずテクスチャ貼り替えのみを行う（眼球や形状が未構築のまま 4-3 へ入った場合は、重複実行せず先に 4-2 相当の構築・補正を完了してから再テクスチャする）。
   - 4-1 組み立て・4-2 形状補正と Kanzashi 毛束分けが固まった段階で、**リグ前に「髪・顔（頭）・目・上半身・下半身」のベース再テクスチャ**を先に行う（`plan.step4RetexSplitParts` が ON、または解像度確保・滲み防止・靴の細部表現が必要なときは `plan.step4RetexNote` に従い **腕・服・足（脚）・靴を分けて個別に貼る**。Kanzashi 毛束 UV 付き髪は Smart UV 不使用）。TripoMCP で行う再テクスチャ（`tripo_import_model` / `tripo_texture_model`）には **Tripo InfHeartOS の起動は不要**なため、InfHeartOS 未起動を理由に確認待ちで止めない。骨格・貫通・表情で変化した部分だけ、後の Step 9 で必要に応じて再貼り替えする。
   - **パック済みテクスチャ先祖返り防止＆極小 UV 滲み監査（`texture-touchup.md`）**: Blender 内でテクスチャを差し替え・補修した際は、`Image.copy()` 等の旧パック済みバッファによる先祖返りを防ぐため、**別ファイルへ新規保存 → 再読込 → 再パック後の実画素／bytes 照合**を行う。あわせて境界や細部の**極小 UV 三角形による色滲み・白フリンジ・ピクセル飛び**が無いか拡大確認する。
-- **参照資料**: `part-generation.md`, `head-neck-join.md`, `hair-workflow.md`, `tripo-retexture.md`, `texture-touchup.md`, `mesh-repair-completion.md`, `eye-modeling.md`, `mouth-shapes.md`, `adjustment-methods.md`, `ai-instructions.md`
-- **補助ツール**: `lida_model_audit.py`, `lida_model_tools.py`（`audit` / `neck-audit` / `eye-audit`）, `lida_face_ratio.py`, `lida_retexture_kit.py`, `lida_cloth_fit.py`, `lida_penetration_check.py`（4-2 静止時貫通確認）
+- **4-4 専用シェーダーと法線編集（`checkIndices: [9, 10]`）**　Blenderで[部位別の専用ノード](../skills/lida-avatar-workflow/references/model-toon.md)を原画から構築し、編集法線・UV・眼球の透過を確認。通常顔の正面・斜め・横・逆光を残す。リグ受け渡しは複製を使い、復元後に基準画像と照合する。
+- **参照資料**: `part-generation.md`, `head-neck-join.md`, `hair-workflow.md`, `tripo-retexture.md`, `texture-touchup.md`, `mesh-repair-completion.md`, `eye-modeling.md`, `mouth-shapes.md`, `adjustment-methods.md`, `ai-instructions.md`, `model-toon.md`
+- **補助ツール**: `lida_model_audit.py`, `lida_model_tools.py`（`audit` / `neck-audit` / `eye-audit`）, `lida_face_ratio.py`, `lida_retexture_kit.py`, `lida_cloth_fit.py`, `lida_penetration_check.py`（4-2 静止時貫通確認）, `lida_model_toon.py`
 
 ### Step 5: Tripo オートリグ＆骨格・関節ウェイトを調整する
 - **やること**: 通常形と関節の網目を整えた後、150MB 以内のアップロード用 FBX で Tripo オートリグ（VRM 1.0 骨格）を導入する。受領版は `lida_rig_return.py` で原本との保持を照合し、**`lida_model_tools.py rig-audit`** で明示リグ・人型対応・指定メッシュを検査したうえで、肘・膝・肩の曲がる帯とウェイト・ポーズ伸び（`lida_pose_stretch.py`）を調整する。既存の良いリグは再生成しない。Blender 内でのポーズ確認に IK/FK 切替を使う場合は `ik-fk-switch.md` を参照する（**VRM 出力には IK を含めない**）。
@@ -280,6 +281,8 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
 - **補助ツール**: `lida_accessory_fit.py`, `lida_penetration_check.py`, `lida_pose_stretch.py`, `lida_spring_build.py`, `kanzashi_guard.py`（Kanzashi 使用時）
 
 ### Step 8: 表情・口・睫毛を仕上げる（`8-1` 基本表情クリア → `8-2` ARKit 52種 / フェイシャルリグ段階拡張）
+- 8-1 / 8-2 とも4-4の材質・法線を確認し、未構築なら先に補う。`lida_model_toon.expression_view` で無地、ワイヤー、専用シェーダーを順に表示し、カメラと照明を固定して表情値0・50・100%で変形と影を比較する。
+- 検品画像はラベルの先頭に `[clay]`、`[wire]`、`[toon]` のどれかを付け、表情・角度・値を同じ順で登録する。ギャラリーで表示を切り替えられる。
 - **サブ工程連携（アプリ依頼 `plan.step8_sub`）**: Step 8 は互換性維持のため `step = 8` のまま **`8-1`**（`checkIndices: [0..6]` の 7 項目）と **`8-2`**（`checkIndices: [7..10]` の 4 項目、計 11 項目）の 2 段階に分かれています。受信時は `plan.step8_sub`（`"8-1"` / `"8-2"`）・`plan.step8_sub_check_indices`・`plan.step8_requires_extension`・`plan.step8_base_cleared` に従って該当範囲のみ実施し、`complete_request` で対応する `checked_indices` を更新します（`8-1` 完了時は `0..6` のみチェックし `8-2` を誤チェックしない）。
 - **表情レベルの選択とスキップ判定**:
   - **標準表情（基本母音・瞬き・感情）［既定］**: `8-1` のみ実施（`8-2` は不要・スキップ）
@@ -299,7 +302,7 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
   - **1:1 等倍・非クロップマクロ**: 圧縮・切り抜きせず 1:1 等倍で、**正面口（全母音の丸み・歯の見え方）**および**両目端〜端まで切らずに収めた閉眼上まぶた・まつ毛の滲み 0** を確認する。
   - **真横 90° プロフィール＆斜光クレイ**: 真横 90° で**開口時の顎段差 0・下唇突出なし（上唇リード維持）**を確認し、さらに**斜光クレイ表示**で頬・口角・顎・まぶたの微小な段差や波打ちが無いことを監査する。
 - **口の修正方法**:
-  - 既存 UV・リップライン・シェイプキーを温存したまま、全属性（座標・シェイプキー・UV・カスタム法線・頂点グループ）を線形補間する**局所 2 段エッジ中点細分化**を行う（Tジャンクション防止のため隣接四角形は短対角線で三角化）。
+  - Step 8 は4-2で決めた頂点数・接続・UV・リップラインを維持する。ボーン併用でも細分化は自動で行わない。支持線に不足がある場合は原因を記録し、補正が選択された場合だけ4-2のリグ前の複製で候補を比較する。
   - 表情ボーン（頭配下に顎 1・上唇 3・口角 2、顎配下に下唇 3・舌 1）を組み合わせる場合は、**上下唇の非癒着分離**・**UV シームクラスタへの同一ウェイト割当**・**口内ウェイト分離（上歯＝頭 100%、下歯＝顎 100%、舌＝舌根〜舌先）**を徹底する。
   - `Basis` を維持したまま口唇リムへ **C² 輪郭平滑化**＋周囲への調和拡散、丸口（「う」「お」等）へ最内ループの**楕円投影**を適用する。開口は控えめな顎回転＋下唇スライドで面長化を防ぎ、真横 90° シルエットで**上唇リード・顎段差 0** を保つ。
   - **`SCRIPTED` ドライバーは禁止**し、安全な組み込みドライバーのみを使う。
@@ -319,16 +322,16 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
 - **参照資料**: `mouth-shapes.md`, `eye-modeling.md`, `expression-adjustment.md`, `wink-closure.md`, `texture-touchup.md`
 - **補助ツール**: `lida_shape_key_sweep.py`
 
-### Step 9: 部分再テクスチャとモデル専用トゥーンの新規構築
+### Step 9: 表情確認後のシェーダー最終調整と部分再テクスチャ
 
-- [専用シェーダーの制作手順](../skills/lida-avatar-workflow/references/model-toon.md) に従い、モデルごとに原画から採色し、影の境界・髪の艶・輪郭を設計。既成プリセットやビューワー設定は比較に限る。部位別の設定・専用ノード・正面と斜めと横、逆光、大開口の比較を残す。水晶体の透過、口の編集法線、使用先での再現結果も確認する。
+- [4-4の専用シェーダー](../skills/lida-avatar-workflow/references/model-toon.md)を引き継ぎ、Step 8の指摘に応じて影境界・艶・輪郭・透過を調整。通常顔と表情を再確認し、差分と使用先の検証結果を材質欄へ残す。
 - **やること**: Step 4（リグ前）で髪・顔・目・上半身・下半身のベース再テクスチャを行っている場合は、骨格・貫通・表情調整などで形が変わった部位や細部を詰めたい部位のみ**必要に応じて部分再貼り替え**を行い（必要時は**腕・服・足（脚）・靴を分けて個別に貼る**ことも可能）、最終の UV・材質（金属・宝石・透過・口内・AO まだら・トゥーン）と使用先エンジンごとの見え方差を仕上げる。
 - **再テクスチャ＆タッチアップ手順（`tripo-retexture.md` / `texture-touchup.md` 準拠）**: Tripo で再テクスチャを行う際は **`lida_retexture_kit.py`** を活用し、**1 組＝1 物体・1 材質の FBX** を用意してガイド＋今の色＋デザインシートの 3 枚から前後参照画像を作成する。返却後は**形を置き換えずに UV と画像のみを元のメッシュへ転写**し、依存を確認した上で旧 UV 層を整理して**単一 UV 層へ統一**する。局所的な色補正・汚れ消しは `texture-touchup.md` を参照する。
 - **パック済みテクスチャ先祖返り防止＆極小 UV 滲み監査**: テクスチャ差し替え・補修後は `Image.copy()` 等の旧バッファ先祖返りを防ぐため、**別ファイルへ新規保存 → 再読込 → 再パック後の実画素／bytes 照合**を行い、境界の**極小 UV 三角形による色滲み・白フリンジ・ピクセル飛び**が無いか拡大確認する。
 - **Kanzashi 毛束 UV 付き髪の厳守ルール**: Kanzashi で毛束 UV（`LW_StrandUV`・`kanzashi_uv_lock`）を作った髪を Tripo 再テクスチャへ送るときは **Smart UV を掛けない**こと（元の毛束 UV を保持したまま塗り、前後で `kanzashi_guard.py` を確認する）。
 - **注意点**: 材質の変更範囲（共有先・画像・UV・ノード）を確認し、未承認の色替えを避ける。
 - **参照資料**: `tripo-retexture.md`, `texture-touchup.md`, `accessory-materials.md`, `hair-workflow.md`, `cross-engine-look.md`, `model-toon.md`
-- **補助ツール**: `lida_model_toon.py`, `lida_retexture_kit.py`, `lida_model_audit.py` / `lida_model_tools.py`
+- **補助ツール**: `lida_retexture_kit.py`, `lida_model_audit.py` / `lida_model_tools.py`
 
 ### Step 10: 合流・出力・最終検品を行う
 - **やること**: 採用差分と依存部品（骨・爪・服・飾り）を一組で合流し、`lida_spring_build.py`（Root 骨中心化・鎖の先端含む）で揺れ物を整えたうえ、別名保存→再読込し、Step 10 で選択された**出力先**（`VRM 1.0` / `Unity (FBX)` / `Unreal Engine (FBX)` / `Blender (.blend) のみ`、複数選択可）に合わせて書き出し・揺れ物検証・確認資料のハッシュ紐づけまで終えて引き渡す。

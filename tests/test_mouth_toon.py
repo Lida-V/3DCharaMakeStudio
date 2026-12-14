@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/lida-avatar-workflow/scripts"))
-from lida_model_toon import palette, toon_candidate
-from lida_mouth_topology import mouth_candidate
+from lida_model_toon import expression_view, palette, toon_candidate
+from lida_mouth_topology import mouth_candidate, support_candidate
 
 
 SKIN = dict(part="Face", evidence="neutral art", albedo="#ffe2c1",
@@ -65,6 +65,38 @@ class BlenderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Inspect only"):
             mouth_candidate(face)
 
+    def test_support_loop(self):
+        import bpy
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8)
+        face = bpy.context.object
+        mesh = face.data
+        for poly in mesh.polygons:
+            poly.use_smooth = True
+        edges = [e.index for e in mesh.edges if min(mesh.vertices[i].co.z for i in e.vertices) < .2
+                 < max(mesh.vertices[i].co.z for i in e.vertices)]
+        field = {i for e in edges for i in mesh.edges[e].vertices}
+        fixed = set(range(len(mesh.vertices))) - field
+        face.vertex_groups.new(name="Mouth_Field").add(list(field), 1, "REPLACE")
+        lock = face.vertex_groups.new(name="Mouth_Lock")
+        lock.add(list(fixed), 1, "REPLACE")
+        before = len(mesh.vertices)
+        with self.assertRaisesRegex(ValueError, "opposite"):
+            support_candidate(face, edges[1:])
+        result = support_candidate(face, edges)
+        out = bpy.data.objects[result["candidate"]].data
+        self.assertEqual(len(mesh.vertices), before)
+        self.assertEqual(len(out.vertices), before + 12)
+        self.assertEqual(len(out.polygons), len(mesh.polygons) + 12)
+        self.assertEqual(len(mesh.uv_layers), len(out.uv_layers))
+        self.assertTrue(out.has_custom_normals)
+        self.assertTrue(all((out.vertices[i].co - mesh.vertices[i].co).length < 1e-7 for i in fixed))
+        lock.add(list(field), 1, "REPLACE")
+        with self.assertRaisesRegex(ValueError, "Protected"):
+            support_candidate(face, edges)
+        face.shape_key_add(name="Basis")
+        with self.assertRaisesRegex(ValueError, "Inspect only"):
+            support_candidate(face, edges)
+
     def test_shaders(self):
         import bpy
         bpy.ops.mesh.primitive_uv_sphere_add()
@@ -79,6 +111,21 @@ class BlenderTests(unittest.TestCase):
         copy = bpy.data.objects[result["candidate"]]
         a, b, c = copy.data.materials
         self.assertNotEqual(a,b)
+        cache = {}
+        copy.material_slots[1].link = "OBJECT"
+        copy.material_slots[1].material = b
+        for mode in ("clay", "wire", "toon"):
+            with self.assertRaisesRegex(RuntimeError, "interrupt"):
+                with expression_view(copy, mode, cache=cache):
+                    self.assertEqual(copy.material_slots[0].material, a if mode == "toon" else cache[mode])
+                    self.assertEqual(copy.material_slots[2].material, mat)
+                    self.assertEqual(copy.data.materials[0], a)
+                    raise RuntimeError("interrupt")
+            self.assertEqual([(s.link, s.material) for s in copy.material_slots],
+                             [("DATA", a), ("OBJECT", b), ("DATA", mat)])
+        with self.assertRaises(ValueError):
+            with expression_view(obj, "clay"):
+                self.fail("Original has no target shader")
         self.assertEqual(c, mat)
         self.assertTrue(all(m == mat for m in obj.data.materials))
         for new in [a, b]:
