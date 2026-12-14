@@ -71,6 +71,7 @@ Lida制作の試行錯誤から、再利用できる判断と具体的な指示�
 | 機械検査を通っても見た目・動作が不自然、確認範囲と採否 | [機械・画像・動作の判定](references/mechanical-visual-review.md) |
 | 網目・UV・ウェイト・キーの実行検査、保存版の差分比較 | [自作制作補助ツール](references/model-tools.md) |
 | 眼球・虹彩・白目・視線、生成のままの平らな目の作り直し、表情で変わる瞳・揺れるハイライト | [眼球の制作](references/eye-modeling.md) |
+| 歯列の基本配置・表情ごとの歯の露出・歯と舌の貫通 | [歯列配置と切り替えの検査](references/mouth-shapes.md#表情ごとの歯列配置) |
 | 目・口・表情 | [表情の調整](references/expression-adjustment.md)、[口型](references/mouth-shapes.md) |
 | 表情の参考が未生成・通常顔から必要パターンを作る | [表情シートと個別画像の生成](references/expression-sheets.md) |
 | 通常の瞬きと笑った閉じ目、左右ウインク | [ウインクの閉じ方](references/wink-closure.md) |

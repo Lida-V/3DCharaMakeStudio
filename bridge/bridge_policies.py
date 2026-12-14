@@ -24,7 +24,7 @@ STEP_DEFAULT_REFS = {
     8: ("model-toon.md", "mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md"),
     "8-1": ("model-toon.md", "mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md"),
     "8-2": ("model-toon.md", "expression-adjustment.md", "mouth-shapes.md", "eye-modeling.md", "wink-closure.md"),
-    9: ("tripo-retexture.md", "texture-touchup.md", "accessory-materials.md", "hair-workflow.md", "cross-engine-look.md", "model-toon.md"),
+    9: ("mouth-shapes.md", "tripo-retexture.md", "texture-touchup.md", "accessory-materials.md", "hair-workflow.md", "cross-engine-look.md", "model-toon.md"),
     10: ("visual-handoff.md", "model-tools.md", "automated-checks.md", "secondary-motion.md", "mechanical-visual-review.md"),
 }
 
@@ -153,7 +153,7 @@ AUDIT_GATE_ITEMS = (
             "パーツ未分離の Step 4-2 で睫毛の分離・旧まつ毛削除・3Dリボン再構築を行うと前髪巻き込みや肌色ベタ塗り事故が起きるため、睫毛の分離・再構築は Step 4-2 では行わず Step 8 へ集約すること。"
             "必ず①瞳テクスチャは外す前の顔／採用原画から正面投影・抽出して保持（Pillow等での新規プロシージャル描画禁止、また原画ハイライト残存による二重ハイライト防止のためベース虹彩から焼き込みハイライトを整理すること）、"
             "②虹彩形状（plan.irisShape：平ら／くぼみ型／ふくらみ）をUI指定または事前比較で確定、"
-            "③視線±20°振りでも端・穴が出ない広い白目面＋眼窩内壁の色分け（目頭・目尻＝白目色、上下＝まぶた影色）を満たすこと。"
+            "③視線±20°振りでも端・穴が出ない広い白目面と、白目から色が連続する眼窩内壁を作る。まぶたの影は滑らかにし、eye-audit に --face-object と --socket-objects を指定。socket_material_contrast の指摘と実際の見え方を左右の下あおりで確認する。"
             "face-form.md に従い正面・左右45°・真横・あおり・俯瞰を比較。奥の目の幅と視線を確認し、必要時は眼球に沿い目尻だけを後方へ。正面輪郭の稜線を前方に保ち、後ろの顎ラインだけを左右から内へ寄せる。顔の奥行きは変えない。"
             "plan.faceFormMode が compare なら元・半量・全量を比較、inspect ならこの目尻・顎幅調整は検品のみ。既定は必要時のみ補正。候補作成は lida_face_form.py を利用可。"
             "水晶体（L2）は白目を含む眼球全体を連続して覆い、虹彩で切らない。輪郭線と影を切り、視線移動・驚きでも境界リングが見えないことを実表示で確認。eye と chin に結果を分けて記録する。"

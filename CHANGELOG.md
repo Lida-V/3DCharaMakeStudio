@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [1.9.0.0] - 2026-12-14
+
+- 3Dプレビューで頂点アルファを反映し、透過と輪郭の切り抜きを修正。眼窩内壁の明暗差を検出する検査と、表情別の歯列作成・貫通検査用のBlenderスクリプトを追加しました。
+- Apply vertex alpha to blended surfaces and masked outlines. Check socket contrast and build and inspect dental arches across expressions in Blender.
+
 ## [1.8.0.0] - 2026-12-14
 
 - 表情レベルと独立した6種類の表情スタイルと、口周りの頂点補正の任意選択を追加。4-4で専用シェーダーと法線を準備し、Step 8で3表示を比較。Step 9で最終調整します。

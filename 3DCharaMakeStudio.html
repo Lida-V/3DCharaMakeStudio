@@ -2329,7 +2329,7 @@ const STEP_EN = {
       "Checked the swapped head and neck join (slight forward lean, round back of the head → nape hollow → round upper back S-curve, all layers matching) and part overlaps for gaps or steps",
       "Verified zero floating scraps, exposed neck cut loops and jagged collar rims with lida_model_tools.py neck-audit, and confirmed zero neck hollows in 2-mode 4-view close-ups (bare neck with chokers/collars/hair hidden vs clothed: left/right 90°, back-diagonal, top-down)",
       "Checked from the front, side and at an angle that the head-to-body ratio, chin length (H/W, profile depth) and face outline match the art. Checked far-eye and cheek widths at ±45°, gaze from below and the lens edge as the eyes turn",
-      "Modeled required 4-layer 3D eyeballs (front-extracted iris texture from original face/art with no procedural redraw, wide sclera for ±20° gaze + color-split orbit wall, iris, pupil, corneal highlight) with zero over-recession/inverted normals and zero blackened L4 highlights (Alpha linked, BLENDED, Emission/Unlit, in front of L3 shadow, L2 Metallic=0), verified via lida_model_tools.py eye-audit and front/45°/90° close-ups",
+      "Modeled required 4-layer 3D eyeballs (front-extracted iris texture from original face/art with no procedural redraw, wide sclera for ±20° gaze + continuous sclera-toned socket wall with soft shading, iris, pupil, corneal highlight) with zero over-recession/inverted normals and zero blackened L4 highlights (Alpha linked, BLENDED, Emission/Unlit, in front of L3 shadow, L2 Metallic=0), verified via lida_model_tools.py eye-audit and front/45°/90° close-ups",
       "Locked and protected the original eyelashes and nearby bangs untouched during eye-opening cutout, removing only the inner flat eye mesh (sclera floor / iris plate); eyelash separation and 3D lash ribbon rebuild are deferred to Step 8-1 after part separation and rigging",
       "Completely removed the inner original eye floor and iris-rim scraps with zero leftovers, and verified zero front occlusion and Principled BSDF transparent emissive L4 highlights (no Mix Shader blackening in GLB) via lida_model_tools.py eye-audit (without --eyelash) and GLB preview",
       "Fixed penetration in the still T-pose, and (only when chosen) modeled the specified clothing to fit the skin and split the hair with Kanzashi",
@@ -2388,13 +2388,13 @@ const STEP_EN = {
     desc: "Choose how detailed the expressions are, then finish a natural open mouth, blinks, winks and how the lashes sit.",
     cta: "🚀 Request expression, mouth and lash finishing",
     placeholder: "e.g. Make the smile, wink and a-i-u-e-o mouth shapes move cutely and naturally, including how the lashes overlap.",
-    rule: "<b>Look at the whole face first:</b> Line up the neutral face and \"u\" and \"o\" at 50% and 100% at the same zoom and lighting. Check the cheek width and the nose-to-chin length from the front, the hollows beside the mouth corners from both diagonals, and the lip-to-chin outline from the side, then zoom in on the mouth.<br><b>Expression level:</b> The default is <b>standard expressions (basic vowels, blinks, emotions)</b>. Choose <b>Perfect Sync (ARKit 52)</b> for high-precision VRM tracking, and <b>facial rig + full expressions</b> for video or UE/Unity.<br><b>Eyes, lashes, outer corners and 1:1 uncropped closed-eye bleed check (eye-modeling.md / expression-adjustment.md):</b> Even if a gap shows at the outer corner, <b>keep the eyeball a perfect, undistorted sphere instead of stretching it sideways</b>; smoothly move the outer-corner skin on the face side so the lower lid never shows the white poking through. Rebuild lashes from a smooth full-width curve after cleaning the face so that the smile (happy) and any strength from 0 to 100% show no slanted closing, gap or lashes stabbing the eye. Also, <b>in a 1:1 uncropped macro (both eyes fully in frame, end to end), always check that closed eyes (blink / blinkLeft / blinkRight / happy) show no baked 2D marks, bleeding or white lash fringes in the stretched upper-lid UVs</b>, and remove any by blending from the surrounding skin.<br><b>Mouth, teeth, 1:1 front roundness for all vowels, 90° side chin profile, closed-mouth 3D shadow and linking (mouth-shapes.md / 5-pillar check):</b> Preserve vertex order, connectivity and UVs. Use a bell-shaped falloff at the mouth corners, gently tapering elliptical upper and lower teeth (the lower teeth tucked safely behind the chin hollow) and <code>AVERAGE</code> drivers (<code>SCRIPTED</code> is not allowed). <b>In a 1:1 uncropped front macro, check every vowel (<code>aa</code> / <code>ih</code> / <code>ou</code> / <code>ee</code> / <code>oh</code> / <code>surprised</code>) is round (no square, trapezoid or angular shapes)</b>. When opening, move the lower-lip tip to the chin as one smooth C² falloff (pulled back, chin following down 35-40%), and confirm <b>in a 90° side profile with high-contrast raking clay light that the open mouth has no chin step and the lower lip does not jut out (the upper lip leads)</b>. Remove painted mouth lines, brown bleeding on the lower lip and leftover blue in the mouth from the face; for the closed mouth, check from the front, at an angle, from the side and from below, close up and in high-contrast clay, that a 3D shadow groove at the lip seam plus a slight overlap of the upper lip makes the line. Always use <code>lida_shape_key_sweep.py</code> (including surface ripples <code>ripples</code>) for numeric checks.",
+    rule: "<b>Look at the whole face first:</b> Line up the neutral face and \"u\" and \"o\" at 50% and 100% at the same zoom and lighting. Check the cheek width and the nose-to-chin length from the front, the hollows beside the mouth corners from both diagonals, and the lip-to-chin outline from the side, then zoom in on the mouth.<br><b>Expression level:</b> The default is <b>standard expressions (basic vowels, blinks, emotions)</b>. Choose <b>Perfect Sync (ARKit 52)</b> for high-precision VRM tracking, and <b>facial rig + full expressions</b> for video or UE/Unity.<br><b>Eyes, lashes, outer corners and 1:1 uncropped closed-eye bleed check (eye-modeling.md / expression-adjustment.md):</b> Even if a gap shows at the outer corner, <b>keep the eyeball a perfect, undistorted sphere instead of stretching it sideways</b>; smoothly move the outer-corner skin on the face side so the lower lid never shows the white poking through. Rebuild lashes from a smooth full-width curve after cleaning the face so that the smile (happy) and any strength from 0 to 100% show no slanted closing, gap or lashes stabbing the eye. Also, <b>in a 1:1 uncropped macro (both eyes fully in frame, end to end), always check that closed eyes (blink / blinkLeft / blinkRight / happy) show no baked 2D marks, bleeding or white lash fringes in the stretched upper-lid UVs</b>, and remove any by blending from the surrounding skin.<br><b>Mouth, teeth, 1:1 front roundness for all vowels, 90° side chin profile, closed-mouth 3D shadow and linking (mouth-shapes.md / 5-pillar check):</b> Preserve vertex order, connectivity and UVs. Use a bell-shaped falloff at the mouth corners, gently tapered upper and lower arches with reference-based exposure per expression (the lower teeth tucked safely behind the chin hollow) and <code>AVERAGE</code> drivers (<code>SCRIPTED</code> is not allowed). <b>In a 1:1 uncropped front macro, check every vowel (<code>aa</code> / <code>ih</code> / <code>ou</code> / <code>ee</code> / <code>oh</code> / <code>surprised</code>) is round (no square, trapezoid or angular shapes)</b>. When opening, move the lower-lip tip to the chin as one smooth C² falloff (pulled back, chin following down 35-40%), and confirm <b>in a 90° side profile with high-contrast raking clay light that the open mouth has no chin step and the lower lip does not jut out (the upper lip leads)</b>. Remove painted mouth lines, brown bleeding on the lower lip and leftover blue in the mouth from the face; for the closed mouth, check from the front, at an angle, from the side and from below, close up and in high-contrast clay, that a 3D shadow groove at the lip seam plus a slight overlap of the upper lip makes the line. Always use <code>lida_shape_key_sweep.py</code> (including surface ripples <code>ripples</code>) for numeric checks.",
     checks: [
       "Decided the expression detail needed (standard, Perfect Sync, video, neutral face only)",
       "With bangs and head bones separated, paired eyelid deformation (blink/wink/smile) with eyelash separation, symmetric 3D lash ribbon rebuild and full-expression follow-through (passing lida_model_tools.py eye-audit --eyelash), and confirmed undistorted eyeballs, outer-corner skin seal and zero lower-lid penetration",
       "In a 1:1 uncropped macro, confirmed every vowel is round from the front and closed upper lids show zero bleeding and white lash fringes across both eyes",
       "Removed painted mouth lines, brown on the outer lips and leftover blue in the mouth, and checked a natural line from the 3D shadow at the lip seam when closed",
-      "Placed tapering elliptical upper and lower teeth safely behind the chin hollow, and confirmed a modest glimpse of the upper teeth when open and zero penetration open or closed",
+      "For models with teeth, preserved the lips, fitted both arches inside the chin and cheeks, compared exposure in front and oblique vowel and smile views, and checked concealment at rest and clearance during transitions",
       "Checked blinks, winks and mouth shapes at in-between values (0-100%) and non-scripted AVERAGE links (zero SCRIPTED) for breaks or leaks",
       "Checked close-ups from the front, both 45° diagonals, a 90° side profile (no chin step when open, no jutting lower lip / upper lip leads) and from below in raking clay light for zero folds, bleeding and teeth penetration",
       "Started 8-2 only after clearing all 8-1 basic expressions and locking a non-destructive snapshot, and the 8-1 basic keys are intact",
@@ -2416,7 +2416,7 @@ const STEP_EN = {
       "Kept the original colors and mood, and checked for uneven or shifted colors",
       "Checked that hair textures and patterns show cleanly without shifting",
       "Tuned metal gloss, gem sparkle, the darkness inside the mouth and shadow bleeding",
-      "Recorded changes from 4-4, expression comparisons and target results"
+      "Checked both eyes from the front and from below on both sides in the exported model for apparent gaps caused by shading. Compared teeth in open and smiling mouths from front and oblique views and recorded changes from 4-4 and target results"
     ]
   },
   10: {
@@ -2449,7 +2449,7 @@ const STEP_EN = {
     desc: "Non-destructively fix the chin length (H/W ratio, profile depth), complete required 4-layer 3D eyeball modeling (locking original lashes and nearby bangs untouched; cutting only the inner flat eye mesh) with lida_model_tools.py eye-audit (eye-modeling.md), fix hair and clothing penetration in the still T-pose (lida_penetration_check.py), and optionally model specified clothing to fit the skin (lida_cloth_fit.py) and split and bend hair strands with Kanzashi (normally no credits used).",
     cta: "🚀 Request 4-2 shape, eyes and clothing",
     placeholder: "e.g. Fix the chin H/W non-destructively, build 4-layer eyeballs (leaving original lashes and bangs locked for Step 8-1) with eye-audit, fix penetration in the still T-pose, and do the optional clothing fit and Kanzashi strand work",
-    rule: "<b>Three-quarter view (face-form.md)</b> Check outer eye curvature and adjust the rear jaw independently of the frontal ridge. Cover the whole eyeball with the lens and keep its rim hidden.<br><b>Chin length check and non-destructive shape fix (<code>adjustment-methods.md</code> Elyse method / <code>lida_face_ratio.py</code>):</b> From the front, measure the ratio of the chin height H to the width W between the mouth center line and the cheek intersections with <code>lida_face_ratio.py</code>; from the side, check the depth difference between the mouth and the chin tip. If a fix is needed, on an undoable copy <b>① cluster nearby split vertices such as UV seams (about 0.1 mm) and move them together (no seam cracks), ② move only the chin area with a quintic smoothstep (C²) and a bell-shaped left-right falloff that returns smoothly to 0 toward the mouth, cheeks and neck, ③ prevent steps and lost roundness with local Taubin smoothing and a symmetric average, ④ apply the same offset to the mesh, Basis and every expression key</b>, and recheck until neck rotation shows zero intersections with collars and decorations.<br><b>Required 4-layer 3D eyeball modeling &amp; <code>eye-audit</code> (<code>eye-modeling.md</code> / <code>model-tools.md</code>):</b> Focus 4-2 on completing <b>4-layer 3D eyeballs (front-extracted iris texture from original face/art with no procedural redraw, wide sclera for ±20° gaze, color-split orbit wall, iris, pupil, corneal highlight)</b>. ① <b>Keep original eyelashes and nearby bangs locked and untouched</b> and remove only the inner flat eye mesh (sclera floor / iris plate) with zero front occlusion, zero over-recession and zero inverted normals. ② <b>Do NOT separate or rebuild eyelashes in 4-2</b> (before part separation and rigging, touching lashes risks pulling bangs or causing flat skin fills; eyelash separation and symmetric 3D lash ribbon rebuild are unified in <b>Step 8-1</b> alongside blinks/winks). ③ Prevent <b>blackened L4 highlights in GLB</b>: always use <b><code>Principled BSDF</code></b> (never <code>Mix Shader(Transparent+Emission)</code>, which exports black in glTF/GLB) with <code>Base Color=white</code>, <code>Alpha</code> connected, <code>BLENDED</code> transparency, <code>Emission</code>, placed in front of the L3 shadow layer, and L2 cornea/glass <code>Metallic=0</code>. Always verify with <code>lida_model_tools.py eye-audit</code> (without <code>--eyelash</code>) plus GLB preview and front, 45° diagonal and 90° side close-ups.<br><b>Penetration fix in the still T-pose (<code>lida_penetration_check.py</code>):</b> Before rigging and retexturing, list and fix hair penetrating the outfit and body in the still T-pose with <code>lida_penetration_check.py</code> (penetration after adding bones and moving, and fitting accessories, continue in Step 7).<br><b>Modeling specified clothing to fit the skin (optional, <code>part-generation.md</code> Elyse method / diagram <code>cloth-skin-modeling</code>):</b> Only when the checkbox above is on. Use as fits: ① <b>a planar cut from the skin mesh, offset +1 mm outward along the normals</b>, ② <b>band and tube meshes from the center axis CX(z) and 360° ray measurements, with hidden lower faces removed</b>, ③ <b>a BVH outward push with smoothing that protects the needed amount (<code>lida_cloth_fit.py push-out</code>), surface fitting with a ray grid (<code>lida_cloth_fit.py conform</code>) and a gap check (<code>inspect</code>)</b>.<br><b>Splitting and bending hair strands (optional, Kanzashi / <code>hair-workflow.md</code>):</b> Only when the Kanzashi checkbox is on. Because it cuts the mesh at strand borders, do it <b>before rigging (Step 5), expression keys (Step 8) and retexturing (4-3)</b>, including bending wires to clear the shoulders, face and collar (work on a copy, confirm before committing or redoing, protect <code>LW_StrandUV</code>)."
+    rule: "<b>Three-quarter view (face-form.md)</b> Check outer eye curvature and adjust the rear jaw independently of the frontal ridge. Cover the whole eyeball with the lens and keep its rim hidden.<br><b>Chin length check and non-destructive shape fix (<code>adjustment-methods.md</code> Elyse method / <code>lida_face_ratio.py</code>):</b> From the front, measure the ratio of the chin height H to the width W between the mouth center line and the cheek intersections with <code>lida_face_ratio.py</code>; from the side, check the depth difference between the mouth and the chin tip. If a fix is needed, on an undoable copy <b>① cluster nearby split vertices such as UV seams (about 0.1 mm) and move them together (no seam cracks), ② move only the chin area with a quintic smoothstep (C²) and a bell-shaped left-right falloff that returns smoothly to 0 toward the mouth, cheeks and neck, ③ prevent steps and lost roundness with local Taubin smoothing and a symmetric average, ④ apply the same offset to the mesh, Basis and every expression key</b>, and recheck until neck rotation shows zero intersections with collars and decorations.<br><b>Required 4-layer 3D eyeball modeling &amp; <code>eye-audit</code> (<code>eye-modeling.md</code> / <code>model-tools.md</code>):</b> Focus 4-2 on completing <b>4-layer 3D eyeballs (front-extracted iris texture from original face/art with no procedural redraw, wide sclera for ±20° gaze, continuous sclera-toned socket wall with soft shading, iris, pupil, corneal highlight)</b>. ① <b>Keep original eyelashes and nearby bangs locked and untouched</b> and remove only the inner flat eye mesh (sclera floor / iris plate) with zero front occlusion, zero over-recession and zero inverted normals. ② <b>Do NOT separate or rebuild eyelashes in 4-2</b> (before part separation and rigging, touching lashes risks pulling bangs or causing flat skin fills; eyelash separation and symmetric 3D lash ribbon rebuild are unified in <b>Step 8-1</b> alongside blinks/winks). ③ Prevent <b>blackened L4 highlights in GLB</b>: always use <b><code>Principled BSDF</code></b> (never <code>Mix Shader(Transparent+Emission)</code>, which exports black in glTF/GLB) with <code>Base Color=white</code>, <code>Alpha</code> connected, <code>BLENDED</code> transparency, <code>Emission</code>, placed in front of the L3 shadow layer, and L2 cornea/glass <code>Metallic=0</code>. Always verify with <code>lida_model_tools.py eye-audit</code> (without <code>--eyelash</code>) plus GLB preview and front, 45° diagonal and 90° side close-ups.<br><b>Penetration fix in the still T-pose (<code>lida_penetration_check.py</code>):</b> Before rigging and retexturing, list and fix hair penetrating the outfit and body in the still T-pose with <code>lida_penetration_check.py</code> (penetration after adding bones and moving, and fitting accessories, continue in Step 7).<br><b>Modeling specified clothing to fit the skin (optional, <code>part-generation.md</code> Elyse method / diagram <code>cloth-skin-modeling</code>):</b> Only when the checkbox above is on. Use as fits: ① <b>a planar cut from the skin mesh, offset +1 mm outward along the normals</b>, ② <b>band and tube meshes from the center axis CX(z) and 360° ray measurements, with hidden lower faces removed</b>, ③ <b>a BVH outward push with smoothing that protects the needed amount (<code>lida_cloth_fit.py push-out</code>), surface fitting with a ray grid (<code>lida_cloth_fit.py conform</code>) and a gap check (<code>inspect</code>)</b>.<br><b>Splitting and bending hair strands (optional, Kanzashi / <code>hair-workflow.md</code>):</b> Only when the Kanzashi checkbox is on. Because it cuts the mesh at strand borders, do it <b>before rigging (Step 5), expression keys (Step 8) and retexturing (4-3)</b>, including bending wires to clear the shoulders, face and collar (work on a copy, confirm before committing or redoing, protect <code>LW_StrandUV</code>)."
   },
   "4-3": {
     short: "Base retexture (pre-rig)",
@@ -2473,7 +2473,7 @@ const STEP_EN = {
     desc: "With bangs and head bones separated, finish eyelash separation, symmetric 3D lash ribbon rebuild & full-expression follow-through (lida_model_tools.py eye-audit --eyelash) alongside the 5 basic vowels, blinks, left/right winks and basic emotions; pass the 5 pillars, 1:1 uncropped macro, 90° side view and lida_shape_key_sweep.py, then lock a non-destructive snapshot.",
     cta: "🚀 Request 8-1 basic expressions and check",
     placeholder: "e.g. Pair blinks/winks/smiles with eyelash separation & symmetric 3D lash ribbon rebuild (eye-audit --eyelash), finish the 5 basic vowels and basic emotions, pass the 1:1 macro, 90° side view and lida_shape_key_sweep.py, and lock a snapshot.",
-    rule: "Compare clay, wireframe and the 4-4 shader at matching camera, lighting and expression weights.<br><b>8-1 rule (clear the basic expressions first):</b> Even when ARKit 52 or a facial rig will be made, <b>do not build them all at once in 8-1</b>; first finish only the 5 basic vowels, blinks, left/right winks and basic emotions, and lock a non-destructive snapshot.<br><b>Eyelash separation, symmetric 3D lash ribbon rebuild &amp; closed-eye macro check (<code>eye-modeling.md</code> / <code>expression-adjustment.md</code>):</b> With bangs and head bones already separated, pair eyelid deformation (blink/wink/smile) with <b>separating eyelashes, removing old 3D lash protrusions on the face, local harmonic skin touchup around the eyes (no flat skin-color fills), rebuilding symmetric 3D lash ribbons fitted along the actual eyelid-opening vertices (no forced vertex clamping), full-expression follow-through, and passing <code>lida_model_tools.py eye-audit --eyelash</code></b> (outward normals, root p40 &lt;= 3.0 mm, zero degenerate faces). Keep the eyeball a true, undistorted sphere, seal it with the outer-corner skin and keep zero lower-lid penetration. <b>In a 1:1 uncropped macro (both eyes fully in frame), confirm zero bleeding in the stretched upper-lid UVs and zero white lash fringes when the eyes are closed</b>.<br><b>Mouth, teeth, 1:1 front roundness for all vowels and 90° side chin profile (mouth-shapes.md / 5-pillar check):</b> Check that every vowel is round in a 1:1 front macro; confirm in a 90° side profile with raking clay light that the open mouth has no chin step and the lower lip does not jut out (the upper lip leads), plus the closed-mouth 3D shadow, gently tapering elliptical upper and lower teeth, <code>AVERAGE</code> links (<code>SCRIPTED</code> not allowed), and a full pass of <code>lida_shape_key_sweep.py</code> (including <code>ripples</code>)."
+    rule: "Compare clay, wireframe and the 4-4 shader at matching camera, lighting and expression weights.<br><b>8-1 rule (clear the basic expressions first):</b> Even when ARKit 52 or a facial rig will be made, <b>do not build them all at once in 8-1</b>; first finish only the 5 basic vowels, blinks, left/right winks and basic emotions, and lock a non-destructive snapshot.<br><b>Eyelash separation, symmetric 3D lash ribbon rebuild &amp; closed-eye macro check (<code>eye-modeling.md</code> / <code>expression-adjustment.md</code>):</b> With bangs and head bones already separated, pair eyelid deformation (blink/wink/smile) with <b>separating eyelashes, removing old 3D lash protrusions on the face, local harmonic skin touchup around the eyes (no flat skin-color fills), rebuilding symmetric 3D lash ribbons fitted along the actual eyelid-opening vertices (no forced vertex clamping), full-expression follow-through, and passing <code>lida_model_tools.py eye-audit --eyelash</code></b> (outward normals, root p40 &lt;= 3.0 mm, zero degenerate faces). Keep the eyeball a true, undistorted sphere, seal it with the outer-corner skin and keep zero lower-lid penetration. <b>In a 1:1 uncropped macro (both eyes fully in frame), confirm zero bleeding in the stretched upper-lid UVs and zero white lash fringes when the eyes are closed</b>.<br><b>Mouth, teeth, 1:1 front roundness for all vowels and 90° side chin profile (mouth-shapes.md / 5-pillar check):</b> Check that every vowel is round in a 1:1 front macro; confirm in a 90° side profile with raking clay light that the open mouth has no chin step and the lower lip does not jut out (the upper lip leads), plus the closed-mouth 3D shadow, gently tapered upper and lower arches with reference-based exposure per expression, <code>AVERAGE</code> links (<code>SCRIPTED</code> not allowed), and a full pass of <code>lida_shape_key_sweep.py</code> (including <code>ripples</code>)."
   },
   "8-2": {
     short: "ARKit 52 / facial-rig extension",
@@ -3459,7 +3459,7 @@ const STEPS = [
       "差し替えた頭・首のつながり（少し前傾＋後頭部丸み→うなじくぼみ→背中上丸みのS字・全層整合）やパーツ重なりに隙間・段差がないか確認した",
       "lida_model_tools.py neck-audit で孤立浮遊片（切りカス）0・首帯の露出開境界/襟ギザギザ0を確認し、チョーカー・襟・髪を隠した裸首状態と着衣状態の2モード近接4視点アップ（左右横90°・斜め後ろ・上覗き込み）で首筋の空洞0を確認した",
       "正面・横・斜めから見て頭身・顎の長さ（H/W比・横顔前後差）・顔輪郭を照合し、左右45°の奥の目の幅と頬幅、あおりの視線、視線移動時の水晶体の縁を確認した",
-      "4層立体眼球（原画/元顔から正面抽出した瞳テクスチャ保持・プロシージャル描画禁止／視線±20°対応の広い白目＆眼窩内壁色分け／虹彩・瞳孔・角膜ハイライト）の過陥没・法線反転0と L4ハイライト黒化防止（Alpha接続・BLENDED・Emission/Unlit・L3影より手前・L2 Metallic=0）を lida_model_tools.py eye-audit＋正面/斜め45°/横90°近接アップで確認した",
+      "4層立体眼球（原画/元顔から正面抽出した瞳テクスチャ保持・プロシージャル描画禁止／視線±20°対応の広い白目と色が連続する眼窩内壁／虹彩・瞳孔・角膜ハイライト）の過陥没・法線反転0と L4ハイライト黒化防止（Alpha接続・BLENDED・Emission/Unlit・L3影より手前・L2 Metallic=0）を lida_model_tools.py eye-audit＋正面/斜め45°/横90°近接アップで確認した",
       "開口くり抜き時は元の睫毛と近接する前髪をロック・保護して触らず、内側の板の目（白目床・虹彩板）のみ除去した（睫毛の分離・対称3Dリボン再構築はパーツ分離・リグ後の Step 8-1 で瞼の曲げと合わせて実施）",
       "内側の元の目の床面・虹彩縁を切り残し0で完全除去し、顔メッシュによる前面遮蔽0とL4ハイライトのPrincipled BSDF透過発光（Mix ShaderによるGLB黒化禁止）を lida_model_tools.py eye-audit（--eyelashなし）＋ GLB 実表示で確認した",
       "静止時（Tポーズ）の貫通補正と、（任意選択時のみ）指定箇所の服モデリング＆肌沿わせ・Kanzashi 毛束分けを行った",
@@ -3530,7 +3530,7 @@ const STEPS = [
     desc: "表情の細かさを選び、口を開けたときの自然な形やまばたき・ウインク・まつ毛のなじみを仕上げます。",
     cta: "🚀 表情・口・睫毛仕上げを依頼する",
     placeholder: "例：笑顔やウインク、あいうえおの口が可愛く自然に動くように、まつ毛の重なりも含めて仕上げてください。",
-    rule: "<b>全顔で先に確認:</b> 通常顔と「う」「お」の50%・100%を同じ倍率・照明で並べます。正面で左右の頬幅と鼻から顎先の長さ、左右斜めで口角脇のくぼみ、真横で唇から顎の輪郭を見てから口元を拡大します。<br><b>表情レベル:</b> 既定は <b>標準表情（基本母音・瞬き・感情）</b>。VRM 配信の高精度トラッキングには <b>パーフェクトシンク対応（ARKit 52種）</b>、映像・UE/Unity には <b>フェイシャルリグ＋フル表情</b> を選択します。<br><b>目・睫毛・外眼角・1:1等倍非クロップ閉眼滲み監査（eye-modeling.md / expression-adjustment.md）:</b> 目尻にすき間が見えても<b>眼球は横へ引き伸ばさず真球・無歪みを保持</b>し、顔側の外眼角皮膚を滑らかに寄せて下まぶた白目貫通 0 を保ちます。睫毛は顔クリーンアップ後に全幅の平滑曲線から再構築し、笑顔（happy）や 0〜100% 中間強度でも斜め閉じ・離れ目見え・目突き刺さり 0 にします。また、<b>1:1等倍・非クロップ（両目端〜端まで切らずに収める）マクロで、閉眼（blink / blinkLeft / blinkRight / happy）時の上まぶた UV 引き伸ばし領域に元の 2D 焼き付き・滲み・まつ毛白縁が出ていないか必ず確認</b>し、残っていれば周囲肌色からの調和補間で除去します。<br><b>口・歯・1:1正面全母音丸み＆真横90°顎プロファイル・閉口3D影・連動（mouth-shapes.md / 5本柱監査）:</b> 頂点順・接続・UV保持＋釣り鐘状の口角減衰＋緩やかな楕円テーパー上下歯（下歯は顎くぼみ裏へ安全配置）＋<code>AVERAGE</code> ドライバー連動（<code>SCRIPTED</code> 禁止）を適用します。<b>1:1等倍・非クロップの正面マクロであいうえお全母音（<code>aa</code> / <code>ih</code> / <code>ou</code> / <code>ee</code> / <code>oh</code> / <code>surprised</code>）の丸み（四角・台形・角張り 0）</b>を確認し、開口時は下唇先端〜顎先までを単一の滑らかな C² 減衰（後方引き＋顎先 35〜40% 下降追従）で動かして <b>真横90°プロフィール＋高コントラスト斜光クレイで開口時顎段差 0・下唇突出なし（上唇リード）</b>を確認します。描き込まれた口線・下唇茶滲み・口腔青残りは顔から除去し、閉口時は唇合わせ目の3D影溝＋上唇のわずかな被さりで陰影ラインが出ることを正面・斜め・横・煽り近接＆高コントラストクレイ表示で確かめ、数値監査には必ず <code>lida_shape_key_sweep.py</code>（表面波打ち <code>ripples</code> 含む）を使用します。",
+    rule: "<b>全顔で先に確認:</b> 通常顔と「う」「お」の50%・100%を同じ倍率・照明で並べます。正面で左右の頬幅と鼻から顎先の長さ、左右斜めで口角脇のくぼみ、真横で唇から顎の輪郭を見てから口元を拡大します。<br><b>表情レベル:</b> 既定は <b>標準表情（基本母音・瞬き・感情）</b>。VRM 配信の高精度トラッキングには <b>パーフェクトシンク対応（ARKit 52種）</b>、映像・UE/Unity には <b>フェイシャルリグ＋フル表情</b> を選択します。<br><b>目・睫毛・外眼角・1:1等倍非クロップ閉眼滲み監査（eye-modeling.md / expression-adjustment.md）:</b> 目尻にすき間が見えても<b>眼球は横へ引き伸ばさず真球・無歪みを保持</b>し、顔側の外眼角皮膚を滑らかに寄せて下まぶた白目貫通 0 を保ちます。睫毛は顔クリーンアップ後に全幅の平滑曲線から再構築し、笑顔（happy）や 0〜100% 中間強度でも斜め閉じ・離れ目見え・目突き刺さり 0 にします。また、<b>1:1等倍・非クロップ（両目端〜端まで切らずに収める）マクロで、閉眼（blink / blinkLeft / blinkRight / happy）時の上まぶた UV 引き伸ばし領域に元の 2D 焼き付き・滲み・まつ毛白縁が出ていないか必ず確認</b>し、残っていれば周囲肌色からの調和補間で除去します。<br><b>口・歯・1:1正面全母音丸み＆真横90°顎プロファイル・閉口3D影・連動（mouth-shapes.md / 5本柱監査）:</b> 頂点順・接続・UV保持＋釣り鐘状の口角減衰＋表情資料に沿って上歯・下歯の露出を調整する緩やかな楕円テーパー上下歯（下歯は顎くぼみ裏へ安全配置）＋<code>AVERAGE</code> ドライバー連動（<code>SCRIPTED</code> 禁止）を適用します。<b>1:1等倍・非クロップの正面マクロであいうえお全母音（<code>aa</code> / <code>ih</code> / <code>ou</code> / <code>ee</code> / <code>oh</code> / <code>surprised</code>）の丸み（四角・台形・角張り 0）</b>を確認し、開口時は下唇先端〜顎先までを単一の滑らかな C² 減衰（後方引き＋顎先 35〜40% 下降追従）で動かして <b>真横90°プロフィール＋高コントラスト斜光クレイで開口時顎段差 0・下唇突出なし（上唇リード）</b>を確認します。描き込まれた口線・下唇茶滲み・口腔青残りは顔から除去し、閉口時は唇合わせ目の3D影溝＋上唇のわずかな被さりで陰影ラインが出ることを正面・斜め・横・煽り近接＆高コントラストクレイ表示で確かめ、数値監査には必ず <code>lida_shape_key_sweep.py</code>（表面波打ち <code>ripples</code> 含む）を使用します。",
     refs: ["mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md", "model-tools.md", "expression-sheets.md"],
     tools: ["lida_facial_builder.py", "lida_shape_key_sweep.py", "lida_model_tools.py eye-audit --eyelash", "lida_vrm_check.py"],
     defaultMode: "blender_only",
@@ -3540,7 +3540,7 @@ const STEPS = [
       "前髪・頭ボーン分離済みの状態で、瞬き・ウインク・笑顔の瞼変形とセットで睫毛の分離・対称3Dリボン再構築＆全表情追従（lida_model_tools.py eye-audit --eyelash 合格）を行い、眼球無歪み・目尻皮膚密着・下まぶた貫通0を確認した",
       "1:1等倍・非クロップマクロで、正面口全母音の丸みと両目端〜端までの閉眼上まぶた滲み・まつ毛白縁0を確認した",
       "口のラインの描き込みと外唇の茶色・口腔の青残りを消し、閉口時は唇合わせ目の3D影で自然なラインが出るか確認した",
-      "上下歯は緩やかな楕円テーパー＋顎くぼみ裏に安全配置し、開口時の控えめな上歯見えと閉口・開口の貫通0を確認した",
+      "歯のあるモデルでは、唇を保って上下歯を顎くぼみ・頬の内側に沿わせた。資料に応じた歯の露出を母音・笑顔の正面と斜めで比べ、閉口時の漏れと切り替え途中の貫通がないことを確認した",
       "まばたき・ウインク・口型の中間値（0〜100%）と非スクリプトAVERAGE連動（SCRIPTED 0）で崩れやリークがないか確認した",
       "正面・左右斜め45°・真横90°プロフィール（開口時顎段差0・下唇突出なし／上唇リード）・煽りの近接と斜光クレイ表示で折れ・滲み・歯貫通0を確認した",
       "8-1 基本表情の全クリア＆非破壊スナップショット確定後に 8-2 を開始し、8-1 基本キーが崩れていない",
@@ -3566,7 +3566,7 @@ const STEPS = [
       "原画の色味や雰囲気を勝手に変えず、色ムラやズレがないか確認した",
       "髪のテクスチャや模様がズレずにきれいに出ているか確認した",
       "金属のツヤ・宝石のきらめき・口の中の暗さや影のにじみを整えた",
-      "4-4からの設定差分、表情の再比較画像と使用先での再現結果を記録した"
+      "書き出したモデルの両目を正面・左右の下あおりで確認し、影や材質境界で白目が欠けて見えないことを確認した。開口と笑顔で歯列を正面と斜めから比較し、4-4からの差分と使用先での結果を記録した"
     ]
   },
   {
@@ -3615,7 +3615,7 @@ const STEP4_SUBS = [
     cta: "🚀 4-2 形状・眼球・服モデリングを依頼する",
     placeholder: "例：顎の H/W 比の非破壊補正、4層立体眼球の構築＆eye-audit監査（元の睫毛と前髪はロック保護してStep 8-1へ送る）、静止時（Tポーズ）の貫通補正、任意ONの服肌沿わせや Kanzashi 毛束調整を進めてください",
     defaultMode: "blender_only",
-    rule: "<b>斜め顔（face-form.md）</b>　奥の目の幅は目尻の回り込みで、頬の幅は正面輪郭より後ろの顎ラインで調整します。水晶体は白目を含む眼球全体を覆い、縁を見せません。<br><b>顎の長さ検品＆非破壊形状補正（<code>adjustment-methods.md</code> エリース方式 / <code>lida_face_ratio.py</code>）:</b> 正面は口中心線〜頬交点幅 W と顎高 H の比（H/W）を <code>lida_face_ratio.py</code> で測り、横顔は口と顎先の前後差を確認します。補正が必要な場合は、戻せる複製上で<b>①UVシーム等の近接分割頂点をクラスタ化（約0.1mm）して同じ変位を適用（シーム割れ防止）、②五次スムースステップ（C²）＋左右ベル型減衰で顎周囲だけ動かし口・頬・首へ滑らかに0へ戻す、③局所 Taubin 平滑化＋対称平均で段差・丸み崩れを防止、④本体・Basis・全表情キーへ同一変位を同期</b>し、首回転と襟/装飾との交差 0 まで再検品します。<br><b>4 層立体眼球のモデリング＆ <code>eye-audit</code>（必須・<code>eye-modeling.md</code> / <code>model-tools.md</code>）:</b> 4-2 は <b>4層立体眼球（原画/元顔から正面抽出した瞳テクスチャ保持［プロシージャル描画禁止］・視線±20°対応の広い白目・色分け眼窩内壁・虹彩・瞳孔・角膜ハイライト）</b>の構築に専念します。① <b>元の睫毛と近接する前髪はロック・保護して触らず</b>、内側の板の目（白目床・虹彩板）のみを切り残し0で除去し、顔メッシュによる前面遮蔽0・過陥没0・法線反転0を保持。② <b>パーツ未分離・リグ前の 4-2 では睫毛の分離・旧まつ毛削除・3Dリボン再構築を行わない</b>（前髪巻き込み・肌色ベタ塗り事故を防ぐため、睫毛の分離と対称3Dリボン再構築は <b>Step 8-1</b> の瞬き/ウインク瞼変形とセットで実施）。③ <b>L4 ハイライトの GLB 黒化防止</b>のため、<code>Mix Shader(Transparent+Emission)</code> は GLB で黒化するため禁止とし、必ず <b><code>Principled BSDF</code></b>（<code>Base Color=白</code>・<code>Alpha</code>接続・<code>BLENDED</code>透過・<code>Emission</code>発光・L3影層より手前配置・L2ガラス<code>Metallic=0</code>）を使用。必ず <code>lida_model_tools.py eye-audit</code>（<code>--eyelash</code> なし）＋ GLB 実表示・正面/斜め45°/横90°近接アップで監査してから 4-3 再テクスチャへ進みます。<br><b>静止時（Tポーズ）の髪・服の貫通補正（<code>lida_penetration_check.py</code>）:</b> リグ前・再テクスチャ前の T ポーズ静止状態で髪と衣装・素体の貫通を <code>lida_penetration_check.py</code> で一覧化・補正します（骨を入れて動かした後の貫通補正と飾り合わせは Step 7 へ引き継ぎます）。<br><b>指定箇所の服モデリング＆肌沿わせ（任意・<code>part-generation.md</code> エリース方式 / 図解 <code>cloth-skin-modeling</code>）:</b> 上のチェックが ON の場合のみ実施。①<b>肌メッシュからの平面切断＋法線外向き +1mm 切り出し</b>、②<b>中心軸 CX(z) と 360° 光線計測による帯・筒メッシュ生成＋隠れた下層面切除</b>、③<b>必要量保護平滑化付き BVH 外向き押し出し（<code>lida_cloth_fit.py push-out</code>）＋格子光線の曲面沿わせ（<code>lida_cloth_fit.py conform</code>）＋すき間検査（<code>inspect</code>）</b>を使い分けます。<br><b>髪の毛束分け・曲げ調整（任意・Kanzashi / <code>hair-workflow.md</code>）:</b> Kanzashi チェックが ON の場合のみ実施。毛束境界でメッシュを切るため、<b>リグ（Step 5）・表情キー（Step 8）・再テクスチャ（4-3）の前</b>に行い、ワイヤー曲げによる肩・顔・襟との干渉回避まで済ませます（写しで作業し、確定ややり直しは事前確認、<code>LW_StrandUV</code> 保護）。",
+    rule: "<b>斜め顔（face-form.md）</b>　奥の目の幅は目尻の回り込みで、頬の幅は正面輪郭より後ろの顎ラインで調整します。水晶体は白目を含む眼球全体を覆い、縁を見せません。<br><b>顎の長さ検品＆非破壊形状補正（<code>adjustment-methods.md</code> エリース方式 / <code>lida_face_ratio.py</code>）:</b> 正面は口中心線〜頬交点幅 W と顎高 H の比（H/W）を <code>lida_face_ratio.py</code> で測り、横顔は口と顎先の前後差を確認します。補正が必要な場合は、戻せる複製上で<b>①UVシーム等の近接分割頂点をクラスタ化（約0.1mm）して同じ変位を適用（シーム割れ防止）、②五次スムースステップ（C²）＋左右ベル型減衰で顎周囲だけ動かし口・頬・首へ滑らかに0へ戻す、③局所 Taubin 平滑化＋対称平均で段差・丸み崩れを防止、④本体・Basis・全表情キーへ同一変位を同期</b>し、首回転と襟/装飾との交差 0 まで再検品します。<br><b>4 層立体眼球のモデリング＆ <code>eye-audit</code>（必須・<code>eye-modeling.md</code> / <code>model-tools.md</code>）:</b> 4-2 は <b>4層立体眼球（原画/元顔から正面抽出した瞳テクスチャ保持［プロシージャル描画禁止］・視線±20°対応の広い白目・白目から色が連続する眼窩内壁・虹彩・瞳孔・角膜ハイライト）</b>の構築に専念します。① <b>元の睫毛と近接する前髪はロック・保護して触らず</b>、内側の板の目（白目床・虹彩板）のみを切り残し0で除去し、顔メッシュによる前面遮蔽0・過陥没0・法線反転0を保持。② <b>パーツ未分離・リグ前の 4-2 では睫毛の分離・旧まつ毛削除・3Dリボン再構築を行わない</b>（前髪巻き込み・肌色ベタ塗り事故を防ぐため、睫毛の分離と対称3Dリボン再構築は <b>Step 8-1</b> の瞬き/ウインク瞼変形とセットで実施）。③ <b>L4 ハイライトの GLB 黒化防止</b>のため、<code>Mix Shader(Transparent+Emission)</code> は GLB で黒化するため禁止とし、必ず <b><code>Principled BSDF</code></b>（<code>Base Color=白</code>・<code>Alpha</code>接続・<code>BLENDED</code>透過・<code>Emission</code>発光・L3影層より手前配置・L2ガラス<code>Metallic=0</code>）を使用。必ず <code>lida_model_tools.py eye-audit</code>（<code>--eyelash</code> なし）＋ GLB 実表示・正面/斜め45°/横90°近接アップで監査してから 4-3 再テクスチャへ進みます。<br><b>静止時（Tポーズ）の髪・服の貫通補正（<code>lida_penetration_check.py</code>）:</b> リグ前・再テクスチャ前の T ポーズ静止状態で髪と衣装・素体の貫通を <code>lida_penetration_check.py</code> で一覧化・補正します（骨を入れて動かした後の貫通補正と飾り合わせは Step 7 へ引き継ぎます）。<br><b>指定箇所の服モデリング＆肌沿わせ（任意・<code>part-generation.md</code> エリース方式 / 図解 <code>cloth-skin-modeling</code>）:</b> 上のチェックが ON の場合のみ実施。①<b>肌メッシュからの平面切断＋法線外向き +1mm 切り出し</b>、②<b>中心軸 CX(z) と 360° 光線計測による帯・筒メッシュ生成＋隠れた下層面切除</b>、③<b>必要量保護平滑化付き BVH 外向き押し出し（<code>lida_cloth_fit.py push-out</code>）＋格子光線の曲面沿わせ（<code>lida_cloth_fit.py conform</code>）＋すき間検査（<code>inspect</code>）</b>を使い分けます。<br><b>髪の毛束分け・曲げ調整（任意・Kanzashi / <code>hair-workflow.md</code>）:</b> Kanzashi チェックが ON の場合のみ実施。毛束境界でメッシュを切るため、<b>リグ（Step 5）・表情キー（Step 8）・再テクスチャ（4-3）の前</b>に行い、ワイヤー曲げによる肩・顔・襟との干渉回避まで済ませます（写しで作業し、確定ややり直しは事前確認、<code>LW_StrandUV</code> 保護）。",
     refs: ["adjustment-methods.md", "eye-modeling.md", "face-form.md", "model-tools.md", "part-generation.md", "hair-workflow.md", "ai-instructions.md", "penetration-check.md", "texture-touchup.md"],
     tools: ["lida_face_ratio.py", "lida_face_form.py", "lida_model_tools.py eye-audit", "lida_cloth_fit.py", "lida_penetration_check.py", "lida_model_audit.py"],
     checkIndices: [3, 4, 5, 6, 7]
@@ -3660,7 +3660,7 @@ const STEP8_SUBS = [
     cta: "🚀 8-1 基本表情の整備・検収を依頼する",
     placeholder: "例：瞬き・ウインク・笑顔の瞼変形と合わせて睫毛の分離・対称3Dリボン再構築（eye-audit --eyelash 合格）を行い、基本5母音・基本感情を 1:1等倍マクロ・真横90°・lida_shape_key_sweep.py で全クリア＆スナップショット確定してください。",
     defaultMode: "blender_only",
-    rule: "同一カメラ・照明・表情値で無地・ワイヤーフレーム・4-4専用シェーダーを比較し、変形と陰影を切り分けます。<br><b>8-1 厳守ルール（基本表情の完全クリア先行）:</b> ARKit 52種やフェイシャルリグを作る場合でも <b>8-1 で一気に作らず</b>、まず基本5母音・瞬き・左右ウインク・基本感情のみを仕上げて非破壊スナップショットを確定します。<br><b>睫毛の分離・対称3Dリボン再構築＆閉眼マクロ監査（<code>eye-modeling.md</code> / <code>expression-adjustment.md</code>）:</b> 前髪・頭ボーン分離済みの状態で、瞬き・ウインク・笑顔の瞼変形とセットで<b>睫毛の分離・顔側旧3Dまつ毛突起除去・目周り局所調和補間（単色肌色ベタ塗り禁止）・瞼開口縁実頂点列からのスプライン密着対称3Dリボン再構築（強引な頂点クランプ禁止）・全表情追従＆ <code>lida_model_tools.py eye-audit --eyelash</code>（外向き法線・根元側 p40 &lt;= 3.0mm・縮退面0）合格</b>を一気通貫で実施します。眼球は真球・無歪みを保持し、外眼角皮膚で密着・下まぶた白目貫通0。<b>1:1等倍・非クロップ（両目端〜端まで切らずに収める）マクロで閉眼時の上まぶたUV引き伸ばし滲み・まつ毛白縁0</b>を確認します。<br><b>口・歯・1:1正面全母音丸み＆真横90°顎プロファイル（mouth-shapes.md / 5本柱監査）:</b> 1:1等倍正面マクロで全母音の丸みを確認し、真横90°プロフィール＋斜光クレイで開口時顎段差0・下唇突出なし（上唇リード）、閉口3D影、緩やかな楕円テーパー上下歯、<code>AVERAGE</code>連動（<code>SCRIPTED</code>禁止）、<code>lida_shape_key_sweep.py</code>（<code>ripples</code>含む）全合格で確定します。",
+    rule: "同一カメラ・照明・表情値で無地・ワイヤーフレーム・4-4専用シェーダーを比較し、変形と陰影を切り分けます。<br><b>8-1 厳守ルール（基本表情の完全クリア先行）:</b> ARKit 52種やフェイシャルリグを作る場合でも <b>8-1 で一気に作らず</b>、まず基本5母音・瞬き・左右ウインク・基本感情のみを仕上げて非破壊スナップショットを確定します。<br><b>睫毛の分離・対称3Dリボン再構築＆閉眼マクロ監査（<code>eye-modeling.md</code> / <code>expression-adjustment.md</code>）:</b> 前髪・頭ボーン分離済みの状態で、瞬き・ウインク・笑顔の瞼変形とセットで<b>睫毛の分離・顔側旧3Dまつ毛突起除去・目周り局所調和補間（単色肌色ベタ塗り禁止）・瞼開口縁実頂点列からのスプライン密着対称3Dリボン再構築（強引な頂点クランプ禁止）・全表情追従＆ <code>lida_model_tools.py eye-audit --eyelash</code>（外向き法線・根元側 p40 &lt;= 3.0mm・縮退面0）合格</b>を一気通貫で実施します。眼球は真球・無歪みを保持し、外眼角皮膚で密着・下まぶた白目貫通0。<b>1:1等倍・非クロップ（両目端〜端まで切らずに収める）マクロで閉眼時の上まぶたUV引き伸ばし滲み・まつ毛白縁0</b>を確認します。<br><b>口・歯・1:1正面全母音丸み＆真横90°顎プロファイル（mouth-shapes.md / 5本柱監査）:</b> 1:1等倍正面マクロで全母音の丸みを確認し、真横90°プロフィール＋斜光クレイで開口時顎段差0・下唇突出なし（上唇リード）、閉口3D影、表情資料に沿って上歯・下歯の露出を調整する緩やかな楕円テーパー上下歯、<code>AVERAGE</code>連動（<code>SCRIPTED</code>禁止）、<code>lida_shape_key_sweep.py</code>（<code>ripples</code>含む）全合格で確定します。",
     refs: ["model-toon.md", "mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md", "model-tools.md", "expression-sheets.md"],
     tools: ["lida_model_toon.py expression_view", "lida_facial_builder.py", "lida_shape_key_sweep.py", "lida_model_tools.py eye-audit --eyelash", "lida_vrm_check.py"],
     checkIndices: [0, 1, 2, 3, 4, 5, 6]
@@ -3727,7 +3727,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "1.8.0.0";
+const APP_VERSION = "1.9.0.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -5213,6 +5213,8 @@ function renderQualityBox(stepId, subId) {
 function stageResources(s, sub) {
   const refs = [...(sub?.refs || s.refs)];
   const tools = [...(sub?.tools || s.tools)];
+  if (s.id === 8) tools.push("lida_dental_arch.py");
+  if (s.id === 9 && !refs.includes("mouth-shapes.md")) refs.push("mouth-shapes.md");
   if (mouthEnabled() && (sub?.id === "4-2" || s.id === 8)) {
     refs.push("mouth-topology.md");
     if (sub?.id === "4-2" && state.expressionStyle === "cel") tools.push("lida_mouth_topology.py mouth_candidate");
@@ -5538,6 +5540,9 @@ function buildRequestText() {
     `使用する補助ツール候補: ${curTools.length ? curTools.join(", ") : "なし"}`,
     shaderStage ? "対象部位: 全身（顔の法線を重点確認）" : s.id === 9 ? `再貼り替え対象部位: ${state.tripo.part}（最終確認は全身）` : `対象部位: ${state.tripo.part}`,
     step8PolicyLine,
+    isS8 && sub.id === "8-1" ? "歯のあるモデルでは mouth-shapes.md の表情ごとの歯列配置を参照。唇の造形を保持し、実測した口内に上下独立の丸い歯列を配置。資料に合わせて上歯中心・下歯中心・上下・合わせる・隠すを選ぶ。舌との奥行き、左右斜めでの弧、途中の貫通と閉口時の格納を検査する。" : "",
+    isS8 && sub.id === "8-2" ? "歯列は8-1で採用した見え方を引き継ぎ、顎ボーンと口型の二重変形、舌との交差、全キー0復帰を検査する。" : "",
+    s.id === 9 ? "歯のあるモデルでは mouth-shapes.md を参照し、書き出し後に通常顔・母音・笑顔を再生する。歯の弧と口内・舌の明度差を正面と左右斜めで比較し、初期表情と0復帰も確認する。" : "",
     !shaderStage && (s.id === 3 || s.id === 4 || s.id === 5 || s.id === 9) ? `3D生成バックエンド: ${state.backend3d || "TripoMCP（既定）"}` : "",
     activeImgModel ? "画像が必要な場合は選択モデルと指定MCPを使用。3Dバックエンドは別設定。生成前の追加承認は不要。" : "",
     (state.tripo.mode === "retexture" && state.backend3d !== "Tripo InfHeartOS") ? `再テクスチャ実行方針: パーツ分離や 4-1/4-2 形状修正で元の三面図と輪郭・構成が変わった組は lida_retexture_kit.py export のガイドをもとに 選択した画像生成モデルで組ごとの前後 2D 参照画像を作り直し → lida_retexture_kit.py fit-refs で外枠合わせ → TripoMCP（tripo_import_model / tripo_texture_model）で 3D 貼り直しを実施（形が変わっていない組のみ元原画のまま可）。4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して保持` : "",
@@ -5549,7 +5554,7 @@ function buildRequestText() {
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `Tripo パーツ分け機能（任意）: ${state.tripoPartSplit ? ("使う" + (state.tripoPartSplitNote ? "（" + state.tripoPartSplitNote + "）" : "（Tripo パーツ分解で部位分けし、分割境界は mesh-repair-completion.md に従いリグ前溶接・重ね代＋リグ後5関節曲げ空洞監査を実施）")) : "使わない（既定：不要な切断面・曲げ空洞を避けるため Tripo パーツ分解は行わず、全身・髪あり頭差し替え・小物単体＋必要時のみ個別編集生成で進める）"}` : "",
     (s.id === 3 || (isS4 && sub.id === "4-1")) ? `パーツ生成方針（part-generation.md）: 基本はハイクオリティ前提のため、全身（Tポーズ三面図）・髪ありの頭（頭皮補完で差し替え）・小物単体を基本とし、Tripo パーツ分解は任意設定 ON 時のみ実施、分けたい部位（衣装付きの体・髪なしの頭・飾りシート）や素体は必要時のみ追加する（別段の指示がない限り必要パーツを省略せず、上限・残高不足時のみ勝手に省かず確認・相談すること）` : "",
     (isS4 && sub.id === "4-2") ? `斜め顔（face-form.md）: ${({auto:"必要時のみ補正",compare:"元・半量・全量の候補を比較",inspect:"目尻と顎幅は検品のみ、変更しない"})[state.faceFormMode]}。目尻の後方への回り込みと、正面輪郭より後ろの顎ラインの左右幅を別々に検品。正面・左右45°・真横・あおり・俯瞰で比較。水晶体は白目を含む眼球全体を覆い、輪郭線を切り、視線移動時にも縁のリングが見えないこと。` : "",
-    (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止・原画ハイライト残存による二重ハイライト防止］・視線±20°対応の広い白目＆眼窩内壁色分け［目頭/目尻＝白目色、上下＝まぶた影色］・元の睫毛と近接する前髪はロック保護して触らず内側の板の目のみくり抜き、睫毛の分離・対称3Dリボン再構築は Step 8-1 へ集約）` : "",
+    (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止・原画ハイライト残存による二重ハイライト防止］・視線±20°対応の広い白目＆白目に連続する眼窩内壁［面で色を切り替えず影を滑らかに。eye-audit に --face-object と --socket-objects を指定し、書き出し後も左右の下あおりで欠けに見える境界がないか確認］・元の睫毛と近接する前髪はロック保護して触らず内側の板の目のみくり抜き、睫毛の分離・対称3Dリボン再構築は Step 8-1 へ集約）` : "",
     (isS4 && sub.id === "4-2") ? `指定箇所の服モデリング＆肌沿わせ（任意）: ${state.clothFitModeling ? ("行う" + (state.clothFitNote ? "（" + state.clothFitNote + "）" : "（part-generation.md エリース方式：肌切り出し／360°光線帯生成／lida_cloth_fit.py push-out & conform）")) : "不要"}` : "",
     (((isS4 && sub.id === "4-2") || s.id === 5 || s.id === 7) && state.underwearModeling) ? `下着3D生成・着せ付け＆監査（任意ON / 着用範囲=${state.underwearWear === "both" ? "上下両方着せる" : "下のみ着せる（既定）"} / 画像生成モデル=${activeImgModel}）: 指定画像生成モデルで単体3Dアセット形式の下着三面図を生成→TripoMCP で3D化・素体密着（lida_cloth_fit.py inspect）・外衣装への突き抜け0（lida_penetration_check.py）・外衣装非表示＆着衣の2モード多視点・リグ後の股関節曲げ確認を実施` : "",
     (isS4 && sub.id === "4-2") ? `Kanzashi 髪の毛束分け・曲げ調整（任意）: ${state.kanzashiHair ? "行う（hair-workflow.md / リグ・4-3 再テクスチャ前に毛束境界分割・ワイヤー曲げによる干渉回避・LW_StrandUV 保護）" : "不要"}` : "",
@@ -7182,8 +7187,8 @@ function createViewer3D() {
   layout(location=0) in vec3 aPos;
   layout(location=1) in vec3 aNorm;
   layout(location=2) in vec2 aUv;
-  layout(location=3) in vec3 aColor;
-  out vec3 vColor;
+  layout(location=3) in vec4 aColor;
+  out vec4 vColor;
   uniform mat4 uProj, uView, uModel;
   uniform mat3 uNormMat;
   out vec3 vWorldPos, vWorldNorm, vViewNorm;
@@ -7204,11 +7209,12 @@ function createViewer3D() {
 
   const MAIN_FS = `#version 300 es
   precision highp float;
-  in vec3 vColor;
+  in vec4 vColor;
   in vec3 vWorldPos, vWorldNorm, vViewNorm;
   in vec2 vUv;
   uniform int uMode;
   uniform bool uLens;
+  uniform bool uBlend;
   uniform vec4 uBaseColor;
   uniform int uHasTex;
   uniform sampler2D uTex;
@@ -7232,6 +7238,7 @@ function createViewer3D() {
   void main(){
     vec4 tex = uHasTex == 1 ? texture(uTex, vUv) : vec4(1.0);
     vec4 base = tex * uBaseColor;
+    base.a *= vColor.a;
     if (uAlphaCut >= 0.0 && base.a < uAlphaCut) discard;
     vec3 N = safeNorm(vWorldNorm) * (gl_FrontFacing ? 1.0 : -1.0);
     vec3 VN = safeNorm(vViewNorm) * (gl_FrontFacing ? 1.0 : -1.0);
@@ -7253,7 +7260,7 @@ function createViewer3D() {
     } else if (uMode == 1) {
       vec3 L = safeNorm(uKey);
       float nl = dot(N,L), nv = max(dot(N,V),0.0);
-      vec3 pigment = linearRGB(tex.rgb) * uBaseColor.rgb * vColor;
+      vec3 pigment = linearRGB(tex.rgb) * uBaseColor.rgb * vColor.rgb;
       vec3 band = mix(uDeep,uMid,smoothstep(0.0,0.065,nl));
       band = mix(band,uLight,smoothstep(uBand.x-uBand.y,uBand.x+uBand.y,nl));
       vec3 c = pigment * max(mix(uLight,band,uBand.z),vec3(0.0));
@@ -7283,7 +7290,7 @@ function createViewer3D() {
     } else {
       col = N * 0.5 + 0.5;
     }
-    oCol = vec4(clamp(col, 0.0, 1.0), base.a);
+    oCol = vec4(clamp(col, 0.0, 1.0), uBlend ? base.a : 1.0);
   }`;
 
   const OUTLINE_VS = `#version 300 es
@@ -7294,6 +7301,8 @@ function createViewer3D() {
   uniform mat4 uProj, uView, uModel;
   uniform mat3 uNormMat;
   uniform float uWidth;
+  layout(location=3) in vec4 aColor;
+  out float vAlpha;
   out vec2 vUv;
   void main(){
     vec4 wp = uModel * vec4(aPos, 1.0);
@@ -7301,6 +7310,7 @@ function createViewer3D() {
     wp.xyz += wn * (uWidth / max(length(wn), 1e-8));
     vec4 posCS = uProj * uView * wp;
     vUv = aUv;
+    vAlpha = aColor.a;
     gl_Position = posCS;
   }`;
 
@@ -7311,12 +7321,12 @@ function createViewer3D() {
   uniform int uHasTex;
   uniform sampler2D uTex;
   uniform float uAlphaCut;
+  in float vAlpha;
   uniform vec3 uOutlineTint;
   out vec4 oCol;
   void main(){
     vec4 tex = uHasTex == 1 ? texture(uTex, vUv) : vec4(1.0);
-    vec4 base = tex * uBaseColor;
-    if (uAlphaCut >= 0.0 && base.a < uAlphaCut) discard;
+    if (uAlphaCut >= 0.0 && tex.a * uBaseColor.a * vAlpha < uAlphaCut) discard;
     oCol = vec4(uOutlineTint, 1.0);
   }`;
 
@@ -7396,6 +7406,7 @@ function createViewer3D() {
     norm: gl.getUniformLocation(mainProg, "uNormMat"),
     mode: gl.getUniformLocation(mainProg, "uMode"),
     lens: gl.getUniformLocation(mainProg, "uLens"),
+    blend: gl.getUniformLocation(mainProg, "uBlend"),
     base: gl.getUniformLocation(mainProg, "uBaseColor"),
     hasTex: gl.getUniformLocation(mainProg, "uHasTex"),
     tex: gl.getUniformLocation(mainProg, "uTex"),
@@ -7821,6 +7832,7 @@ function createViewer3D() {
     paw:   { thumb: [0.30, 0.55, 0.50], thumbOppose: 0.45, index: [0.55, 1.45, 0.95], middle: [0.60, 1.50, 1.00], ring: [0.62, 1.50, 1.00], little: [0.60, 1.45, 0.95] },
   };
   const EXPR_JA_LABELS = {
+    smileopen: "開口笑顔", grin: "歯を合わせた笑顔", winksmile: "ウインク笑顔",
     neutral: "通常", happy: "笑顔", joy: "笑顔", angry: "怒り", sad: "悲しみ", sorrow: "悲しみ",
     relaxed: "穏やか", fun: "楽しい", surprised: "驚き", surprise: "驚き",
     blink: "瞬き", blinkleft: "左ウインク", blink_l: "左ウインク", blinkright: "右ウインク", blink_r: "右ウインク",
@@ -9174,12 +9186,19 @@ function createViewer3D() {
         // Elyse uses SkinTone on the neck seam only. Textured parts share the same color layer.
         const ci = prim.attributes.COLOR_0;
         let bColor = null;
-        if (ci != null && (!isElyse || !tex)) {
+        const skipTint = isElyse && tex != null;
+        const hasAlpha = ci != null && gltf.accessors[ci].type === "VEC4";
+        if (ci != null && (!skipTint || hasAlpha)) {
+          const colors = readAccessor(gltf, bin, ci);
+          // Keep the Elyse RGB exception without removing opacity. VEC3 gets alpha 1 from WebGL.
+          if (skipTint) {
+            for (let i = 0; i < colors.length; i += 4) colors[i] = colors[i+1] = colors[i+2] = 1;
+          }
           bColor = gl.createBuffer();
           gl.bindBuffer(gl.ARRAY_BUFFER, bColor);
-          gl.bufferData(gl.ARRAY_BUFFER, readAccessor(gltf, bin, ci), gl.STATIC_DRAW);
+          gl.bufferData(gl.ARRAY_BUFFER, colors, gl.STATIC_DRAW);
           gl.enableVertexAttribArray(3);
-          gl.vertexAttribPointer(3, gltf.accessors[ci].type === "VEC4" ? 4 : 3, gl.FLOAT, false, 0, 0);
+          gl.vertexAttribPointer(3, hasAlpha ? 4 : 3, gl.FLOAT, false, 0, 0);
         }
 
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bIdx);
@@ -9431,7 +9450,7 @@ function createViewer3D() {
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
     if (mode !== 5) {
       gl.useProgram(mainProg);
-      gl.vertexAttrib3f(3, 1, 1, 1);
+      gl.vertexAttrib4f(3, 1, 1, 1, 1);
       gl.uniformMatrix4fv(uM.proj, false, proj);
       gl.uniformMatrix4fv(uM.view, false, view);
       gl.uniform1i(uM.mode, mode);
@@ -9451,9 +9470,11 @@ function createViewer3D() {
         if (m.doubleSided && !lens) gl.disable(gl.CULL_FACE);
         else { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
 
-        if (m.alphaMode === "BLEND") {
+        const blend = m.alphaMode === "BLEND";
+        gl.uniform1i(uM.blend, blend ? 1 : 0);
+        if (blend) {
           gl.enable(gl.BLEND);
-          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
           gl.depthMask(false);
         } else {
           gl.disable(gl.BLEND);

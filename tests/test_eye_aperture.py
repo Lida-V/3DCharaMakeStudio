@@ -54,6 +54,16 @@ class ApertureTests(unittest.TestCase):
         self.assertNotIn('aperture', legacy['eyes']['eye'])
         self.assertGreater(legacy['eyes']['eye']['front_occlusion_ratio'], .1)
 
+    def test_socket_color_transition(self):
+        rgb = [(.86, .89, .985)] * len(self.socket["faces"])
+        self.socket["face_rgb"] = rgb
+        self.assertNotIn("socket_material_contrast", self.codes())
+        rgb[0] = (.19, .205, .285)
+        issues = [f for f in self.audit()["eye_issues"] if f["code"] == "socket_material_contrast"]
+        self.assertEqual([f["shared_edges"] for f in issues], [2])
+        rgb[0] = None
+        self.assertNotIn("socket_material_contrast", self.codes())
+
     def test_deep_eye(self):
         self.eye['vertices'][:,1] += .004
         self.assertIn('eye_excessive_recess', self.codes())

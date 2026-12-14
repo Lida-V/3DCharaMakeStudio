@@ -1531,6 +1531,40 @@ def _aperture_metrics(socket, face_verts, face_faces, verts, faces, center, radi
     }
 
 
+def _socket_contrast_edges(socket):
+    """Flag high-contrast flat colors across shared edges, independent of slot names."""
+    colors = socket.get("face_rgb")
+    if colors is None:
+        return 0
+    if len(colors) != len(socket["faces"]):
+        raise ValueError("Expected one color or None per socket polygon")
+    seen = {}
+    jumps = set()
+    for face, rgb in zip(socket["faces"], colors):
+        if rgb is None:
+            continue
+        y = sum(float(v) * w for v, w in zip(rgb, (.2126, .7152, .0722)))
+        for a, b in zip(face, (*face[1:], face[0])):
+            edge = tuple(sorted((int(a), int(b))))
+            prev = seen.setdefault(edge, y)
+            # Review threshold for an abrupt light/dark transition in linear RGB.
+            if max(y, prev) + .05 >= 3 * (min(y, prev) + .05):
+                jumps.add(edge)
+    return len(jumps)
+
+
+def _socket_flat_rgb(material):
+    if material is None:
+        return None
+    if not material.node_tree:
+        return tuple(material.diffuse_color[:3])
+    shaders = [n for n in material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']
+    if len(shaders) != 1:
+        return None
+    color = shaders[0].inputs['Base Color']
+    return None if color.is_linked else tuple(color.default_value[:3])
+
+
 def audit_eye_meshes_data(
     eye_meshes,
     *,
@@ -1653,6 +1687,10 @@ def audit_eye_meshes_data(
             aperture = _aperture_metrics(socket_meshes[name], face_verts, face_faces,
                                          verts, faces, center, r_est)
             recess_mm = aperture.pop("recess_mm")
+            jumps = _socket_contrast_edges(socket_meshes[name])
+            if jumps:
+                add_issue(eye_issues, "socket_material_contrast", object=name,
+                          shared_edges=jumps, min_luminance_ratio=3.0)
         elif face_verts is not None and len(face_verts):
             rx = max(1.15 * r_est, 0.012)
             rz = max(1.15 * r_est, 0.012)
@@ -2099,6 +2137,9 @@ def audit_eye_meshes(
     socket_meshes = None
     if socket_objects is not None:
         sockets = extract(socket_objects)
+        for sock in _meshes(socket_objects):
+            colors = {i: _socket_flat_rgb(slot.material) for i, slot in enumerate(sock.material_slots)}
+            sockets[sock.name]["face_rgb"] = [colors.get(p.material_index) for p in sock.data.polygons]
         if (len(sockets) != len(eye_meshes) or len(sockets) != len(socket_objects)
                 or len(eye_meshes) != len(eye_objects)):
             raise ValueError("Provide one unique socket per eye, in eye order")
