@@ -13,6 +13,23 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.1.0.0] - 2026-12-17
+
+- macOS 用の `start-bridge.command` とフォルダ選択を追加。Blender.app の検出、Python 3 の案内、Finder が作る付随ファイルの除外に対応。エリース r4 とファイターの専用条件が公式 Studio 配布にも適用されることを明記しました。
+- Added a macOS launcher, native folder selection, Blender.app detection and Python 3 instructions. Scans ignore Finder metadata. Clarified how the Elyse r4 and Fighter terms apply to official Studio downloads.
+
+## [2.0.1.0] - 2026-12-17
+
+- エリースの参照Blendをr4に更新。左右の画角と表情の連動、髪の差し色、髪飾り、イヤリングを確認できます。
+- Updated the editable Elyse reference to r4 with view-dependent facial correctives, hair streaks, a floral ribbon and earrings.
+
+## [2.0.0.1] - 2026-12-17
+
+- 顔の角度補正は画角に応じて頂点を動かせるモデルでだけ表示します。舌や閉唇の補助キーは表情の一覧に出さず、引き続き口の動きに連動します。
+- 左右の補正を滑らかに補間し、横顔の笑顔補正は従来の happy と ARKit の左右の笑顔に対応しました。
+
+Show angle correction only for usable view morphs. Keep oral helpers internal. Blend both sides smoothly and support ARKit smile pairs alongside happy for profile correction.
+
 ## [2.0.0.0] - 2026-12-17
 
 v1.9.0.0 からの主な変更 / Highlights since v1.9.0.0

@@ -20,10 +20,10 @@
    - 本アプリは、単体で動くように `3DCharaMakeSkills-Lida` 1.16.0 をベースに顔の調整手順と補助ツールを加えたスキルを `skills/lida-avatar-workflow/` に**同梱**しています（著作者 Lida 自身による同梱）。同梱したスキルの文書・図解・手順は Skills の `LICENSE`（Lida Attribution License 1.0）、上記の補助スクリプトは同じフォルダの `scripts/LICENSE-GPL-3.0-or-later.txt` と各ファイルの条件に従います。GPL コードへ本アプリの LICENSE（組み込みの事前相談を含む）を上乗せしません。
    - `data/settings.json` の `skills_dir` や隣接フォルダに別の版の Skills があれば、そちらを優先して読みます。
 
-2. **参照モデル（ファイター r1）について**
+2. **参照モデル（ファイター r1・エリース r4）について**
    - 動作確認用のサンプルとして、ファイター参照モデル本体 `skills/lida-avatar-workflow/assets/model-reference/fighter/Fighter-Reference-r1.vrm`（VRM 1.0）を同梱しています。ブリッジは初回起動時、作業フォルダ（`data/workspace/`）が空のときだけ、これを `02_model_final/` へ写します。
    - 参照モデル本体には専用条件（同じフォルダの `MODEL-TERMS.md`）が適用され、本アプリの LICENSE の再配布許諾には含みません。モデル本体の再配布・改変による販売、およびモデルを含む一式 ZIP の利用者による再配布は禁止です。
-   - エリースの参照モデル（`assets/model-reference/elyse/Elyse-Reference-r3.blend`、フェイシャルリグ付きの Blend）も同梱しています。条件は同じフォルダの `MODEL-TERMS.md` です。
+   - エリースの参照モデル（`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r4.blend`、フェイシャルリグ付きの Blend）も同梱しています。条件は同じフォルダの `MODEL-TERMS.md` です。
    - チャイナ和服新キャラ r35 の参照モデルは同梱していません（必要なら `3DCharaMakeSkills-Lida` のリリースから取得）。
 
 2 の 3. **Kanzashi（`addons/kanzashi/`）について**

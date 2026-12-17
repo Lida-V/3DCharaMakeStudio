@@ -2,25 +2,18 @@
 
 [Japanese source](../model-reference.md) · Source baseline: 2026-10-21.
 
-The finished **r35** example of the new China/Wafuku character is included as a production-reference component of the Skills pack for understanding the relationships among face shape, bones, weights, clothing, materials, and expressions. Adapt the reasons and checks you observe to your own art, proportions, and use. This guide does not recommend copying parts into another model or using the character design without authorization.
-
-## Download and install together
-
-1. Download and extract the [official finished Skills 1.16.0 ZIP](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/download/v1.16.0/3DCharaMakeSkills-Lida-1.16.0.zip). It includes the reference VRM, approximately 41 MB.
-2. Copy the entire `skills/lida-avatar-workflow` folder to your skill location, including `assets`, `references`, `scripts`, and terms. The reference model is at `assets/model-reference/china-wafuku/ChinaWafuku-Reference-r35.vrm`.
-3. Read the [model-specific terms](../../assets/model-reference/china-wafuku/MODEL-TERMS.en.md), then inspect only the parts needed for production in a separate session of a VRM-compatible tool. Reading alone must not start model processing or environment changes.
-
-GitHub **Code → Download ZIP / Source code ZIP** is the maintenance source and does not contain the model itself. Use the finished distribution ZIP above for normal installation. The [standalone official r35 download](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-r35) remains available if only the model needs to be retrieved again.
+Studio bundles [Elyse r4](../../assets/model-reference/elyse/README.en.md) for Blender and [Fighter r1](../../assets/model-reference/fighter/MODEL-TERMS.en.md) for the VRM viewer. The China/Wafuku r35 example described below is a [separate Skills download](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-r35). Follow the terms packaged with each model.
 
 ## Elyse (Blend with facial rig)
 
-`assets/model-reference/elyse/Elyse-Reference-r3.blend` is an editable reference with the head and body combined. Saved in Blender 5.3.1, it contains 151 bones, 328 drivers and 26 packed images. Open it separately from your work and experiment on a copy.
+`assets/model-reference/elyse/Elyse-Reference-r4.blend` is an editable reference with the head and body combined. Saved in Blender 5.3.1, it contains 151 bones, 360 drivers and 32 packed images. Open it separately from your work and experiment on a copy.
 
 1. Inspect the 52 ARKit shape keys on `Face.Head52`. Set `eyeBlinkLeft` to 1 to check the left lids and lashes, then `jawOpen` to 0.6 to compare the mouth and tongue. Reset both to zero.
 2. In Pose Mode, bend `LowerLeg.L` or `LowerLeg.R` around negative local X. Inspect `KneeBend.L`, `KneeBend.R`, the left and right `AFXF_Knee` correctives, and thigh and calf thickness. Check garment overlap in deep flexion.
 3. Match hair and hem bones to their weights. When exporting, restore the corrective drivers or bake them into the animation and check playback.
+4. Use the pink streaks and accessories as landmarks while checking smiles, open mouths and blinks from both sides. Turn the head or move the camera targeted by the Copy Location constraint on `Elyse.View.Camera`. Orbiting the viewport alone leaves the 12 view correctives unchanged. Toggle `Enabled` on `Elyse.View` between 0 and 1 and compare the cheeks, nose and lips with the same expression. Both helpers are hidden initially.
 
-Embedded text blocks and production paths were removed. The 70 scripted drivers were preserved. The model was reopened and checked with automatic script execution disabled.
+Embedded text blocks and production paths were removed. The 102 scripted drivers were preserved. The model was reopened and checked with automatic script execution disabled.
 
 Follow the [model-specific terms](../../assets/model-reference/elyse/MODEL-TERMS.en.md). Redistribution of the model and sale of modified versions are prohibited.
 
@@ -56,7 +49,7 @@ Obtaining this reference model does not guarantee LidaAngelToon compatibility, t
 
 For example, give the AI this request:
 
-> Use the r35 reference VRM included in the skill to inspect only hand/finger and sleeve structure. Compare the neutral shape with intermediate arm/finger bends. Briefly report the relationships among bones, weights, and adjacent parts, why they may be useful as a reference, and what the VRM alone cannot establish. The new model will be designed for my own art and use, so do not adopt the example's numbers as defaults or transfer its parts.
+> Use the separately downloaded r35 reference VRM to inspect only hand/finger and sleeve structure. Compare the neutral shape with intermediate arm/finger bends. Briefly report the relationships among bones, weights, and adjacent parts, why they may be useful as a reference, and what the VRM alone cannot establish. The new model will be designed for my own art and use, so do not adopt the example's numbers as defaults or transfer its parts.
 
 Record the input version, software, inspected views/motions, observed relationships, and unchecked items. Separate completion of the example from acceptance of the model currently being made or of another destination.
 

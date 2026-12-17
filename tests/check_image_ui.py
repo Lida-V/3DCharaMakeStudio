@@ -10,6 +10,13 @@ from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
 source=(root/'3DCharaMakeStudio.html').read_text(encoding='utf8')
+if '--mac' in sys.argv:
+    assert '<head>' in source
+    source=source.replace('<head>', '''<head><script>
+Object.defineProperty(navigator, 'platform', {value:'MacIntel'});
+Object.defineProperty(navigator, 'userAgentData', {value:undefined});
+window.testMacLauncher=true;
+</script>''',1)
 source=source.replace('function bindToon(role,cfg,sin,cos) {',
                       'window.testNose = noseRestData; window.testSurface = toonSurface; function bindToon(role,cfg,sin,cos) {')
 source=source.replace('  return { reviewMeshes, loadBuffer,',r'''
@@ -28,6 +35,13 @@ test=r"""
 (async()=>{
  const el=id=>document.getElementById(id);
  function check(cond,msg){if(!cond)throw Error(msg)}
+ if(window.testMacLauncher){
+   check(BRIDGE_LAUNCHER==='start-bridge.command','Mac launcher');
+   el("pickFolderBtn").click();
+   await Promise.resolve();
+   check(el("toast").textContent.includes("start-bridge.command"),"Mac folder hint");
+   check(!document.body.innerText.includes('start-bridge.cmd'),"Windows launcher on Mac");
+ }
  if(window.testSurface){
    const mode=document.querySelector('[data-vmode="1"]');
    check(mode.classList.contains("on") && mode.textContent===(LANG==="en"?"Standard Toon":"標準トゥーン"),"standard mode");

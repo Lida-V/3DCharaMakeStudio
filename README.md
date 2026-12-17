@@ -1,12 +1,12 @@
 # Lida3DCharaMakeStudio v2（3Dキャラメイクスタジオ）
 
-日本語 · [English](README.en.md) · [v2.0.0.0 をダウンロード（ZIP）](https://github.com/Lida-V/3DCharaMakeStudio/archive/refs/tags/v2.0.0.0.zip) · [変更履歴](CHANGELOG.md)
+日本語 · [English](README.en.md) · [main をダウンロード（ZIP）](https://github.com/Lida-V/3DCharaMakeStudio/archive/refs/heads/main.zip) · [バージョン](VERSION) · [変更履歴](CHANGELOG.md)
 
 ![3DCharaMakeStudio v2 ー 3Dキャラ制作を10工程でガイド](docs/ogp.png)
 
 イラストやメモを出発点に、デザイン、3D化、リグ、表情、書き出しまでを **10工程** で進めるブラウザアプリです。工程ごとの依頼文を Claude Code や Codex に渡し、返ってきたモデルをその場で動かして確認できます。
 
-**まず試すには**、ZIP を展開して `3DCharaMakeStudio.html` を開きます。Python が入っている Windows なら、`start-bridge.cmd` から起動すると、初回の空の標準ワークスペースで同梱のファイターを試せます。[接続手順を見る](#はじめかた)
+**まず試すには**、ZIP を展開して `3DCharaMakeStudio.html` を開きます。Python が入っていれば、Windows は `start-bridge.cmd`、macOS は `start-bridge.command` から起動すると、初回の空の標準ワークスペースで同梱のファイターを試せます。[接続手順を見る](#はじめかた)
 
 ## v2 の主な変更
 
@@ -42,7 +42,10 @@
 
 ### 方法 2：ローカルブリッジでエージェントと直接つなぐ（おすすめ）
 
-1. `start-bridge.cmd` を開きます（またはコマンドで `python bridge/chara_bridge.py serve --open`）。ブラウザで `http://127.0.0.1:8766/` が開きます。
+1. 書き込みできるフォルダに ZIP を展開し、Python 3.9 以降を用意します。起動するとブラウザで `http://127.0.0.1:8766/` が開きます。使用中はターミナルを開いたままにし、終了時に Ctrl+C を押します。
+   - **Windows** では `start-bridge.cmd` を開くか、`python bridge/chara_bridge.py serve --open` を実行します。
+   - **macOS** ではターミナルで `python3 --version` を確認し、`start-bridge.command` を開きます。ダブルクリックで開けない場合は、展開先でターミナルを開いて `sh ./start-bridge.command` または `python3 bridge/chara_bridge.py serve --open` を実行します。
+   - macOS では、以下の MCP 設定とコマンド例の `python` を `python3` に置き換えます。GUI アプリから見つからないときは `command -v python3` で表示されたフルパスを指定してください。
 2. MCP サーバー `3d-chara-make-studio` を 1 回だけ登録します。
 
    **Claude Code の登録例：**
@@ -134,7 +137,7 @@ Step 1〜2では表情の動きや唇の見え方を目安に方向性を選び�
 - **モーション・ポーズ**：歩き・立ち・しぐさ・舞・跳び・剣舞・格闘と、決めポーズ 5 種（肩ごしに振り返る／しゃがんで両手を頬に／ピース／歩きかけて振り向く／猫の手にゃんにゃん）。足は接地中に床へ固定し、体格の違うモデルでも滑らないよう脚を解き直します。
 - **剣**：剣舞の「構え・正面斬り・袈裟斬り 二連・横薙ぎ・突き」は剣を持って再生します（両手持ちの間は左手も柄に添えます）。右上の「⚔ 剣」で、ほかのモーションでも持たせたり外したりできます。
 - **同梱のサンプル**：初めてブリッジを起動すると、同梱のファイター参照モデル（`Fighter-Reference-r1.vrm`、VRM 1.0）を作業フォルダ（`data/workspace/02_model_final/`）へ置くので、すぐに試せます。作業フォルダにモデルが 1 つでもあるときや、作業フォルダを自分で指定したときは置きません（モデル本体の再配布・改変販売は禁止。[MODEL-TERMS](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.md)）。
-- **エージェント用の参照モデル**：ファイター（VRM）に加えて、エリースの編集用 Blend（`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r3.blend`、Blender 5.3、骨151本・ドライバー328本）を同梱しています。エージェントが顔の表情と膝の補正を観察するための物で、3D ビューには出ません（[README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)）。
+- **エージェント用の参照モデル**：ファイター（VRM）に加えて、エリースの編集用 Blend（`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r4.blend`、Blender 5.3、骨151本・ドライバー360本）を同梱しています。エージェントが表情、画角補正、膝の補正を観察するための物で、3D ビューには出ません（[README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)）。
 
 モーション 28 本と剣の形は [motions/](motions/README.md) に同梱しています（`data/settings.json` の `motion_library_dir` を書くと、そちらを優先）。**M で始まる 14 本は、取り出しに使ったツールの条件により非商用のみ**です（K・P・S の 14 本と剣は商用も可）。作り直しは `bridge/convert_motions.py`（元データ → JSON）・`bridge/pose_motions.py`（決めポーズ）・`bridge/sword_motions.py`（剣のモーションと形）です。
 
@@ -163,11 +166,11 @@ Step 1〜2では表情の動きや唇の見え方を目安に方向性を選び�
 
 ## 3DCharaMakeSkills-Lida との連携
 
-`3DCharaMakeSkills-Lida` 1.16.0 をベースに顔と水晶体の調整を追加したスキル本体を `skills/lida-avatar-workflow/` に同梱しているので、追加の取得は要りません（同梱した版は `skills/SKILLS_VERSION`）。ブリッジは起動時に、次の順でスキル本体（`SKILL.md`）を探します（読み取りのみ）。新しい版の Skills を使いたいときは、1 か 2 に置きます。
+`3DCharaMakeSkills-Lida` 1.16.0 をベースに顔と水晶体の調整を追加したスキル本体を `skills/lida-avatar-workflow/` に同梱しているので、追加の取得は要りません（同梱した版は `skills/SKILLS_VERSION`）。ブリッジは起動時に、次の順でスキル本体（`SKILL.md`）を探します（読み取りのみ）。新しい版の Skills を使いたいときは、1 の設定で場所を指定します。
 
 1. `data/settings.json` の `"skills_dir"` に指定したフォルダ
-2. 隣接フォルダ：`../3DCharaMakeSkills-Lida/skills/lida-avatar-workflow`
-3. 同梱：`./skills/lida-avatar-workflow`
+2. 同梱：`./skills/lida-avatar-workflow`
+3. 隣接フォルダ：`../3DCharaMakeSkills-Lida/skills/lida-avatar-workflow`
 
 アプリの外にある制作フォルダから起動すると、空のフォルダでもその場所をセッションの作業フォルダにします。以前の `workspace_dir` は書き換えません。アプリ内から起動した場合は、隣に `.chara_studio`・`01_design`・`02_model_final`・`05_tripo` がある制作フォルダ、設定の `workspace_dir`、`data/workspace/` の順に選びます。`--workspace "フォルダのパス"` を指定すると最優先になります。
 
@@ -181,6 +184,8 @@ Skills・Blender・作業フォルダの場所を指定したいときは、`dat
   "retopo_bake_dir": "<任意: ローカル配置した lida-retopo-bake-Skills のフォルダ>"
 }
 ```
+
+macOS では `/Applications` と `~/Applications` から Blender を探します。手動で指定するときは `"blender": "/Applications/Blender.app"` またはアプリ内の実行ファイルのパスを使えます。
 
 ## プライバシーと安全
 
@@ -200,7 +205,7 @@ Skills・Blender・作業フォルダの場所を指定したいときは、`dat
 
 ## 版と変更履歴
 
-今の版は [VERSION](VERSION) にあり、アプリの見出しの横にも出ます。変わった所は [CHANGELOG.md](CHANGELOG.md) に版ごとに書いています。リポジトリを更新したのに見出しの版に ⚠ が出るときは、前の版のブリッジが動いたままです。ブリッジの窓を閉じて `start-bridge.cmd` を起動し直してください。
+今の版は [VERSION](VERSION) にあり、アプリの見出しの横にも出ます。変わった所は [CHANGELOG.md](CHANGELOG.md) に版ごとに書いています。リポジトリを更新したのに見出しの版に ⚠ が出るときは、前の版のブリッジが動いたままです。ブリッジの窓を閉じて、Windows は `start-bridge.cmd`、macOS は `start-bridge.command` で再起動してください。
 
 ## ライセンス
 
@@ -210,7 +215,7 @@ Skills・Blender・作業フォルダの場所を指定したいときは、`dat
 |---|---|
 | アプリを使ってモデル・画像・動画を作る（商用も可） | 成果物へのクレジットは不要 |
 | 自分の制作のために手元で改変して使う | 相談は不要 |
-| 改変せずに再配布する | LICENSE と NOTICE を保持 |
+| アプリ本体を改変せずに再配布する | LICENSE と NOTICE を保持。参照モデルを含む一式 ZIP の再配布は不可。別条件の同梱物は下表を参照 |
 | 他のアプリ・Web サービス・ツール・プラグイン・Skills・製品へ組み込む／改変・流用したアプリを公開・配布・販売する | **事前に相談して許可を得る**（相談先：[GitHub Issues](https://github.com/Lida-V/3DCharaMakeStudio/issues)）。許可後も README 等へ名称・Lida・URL・変更点を記載 |
 
 キャラクターデザイン・3D モデル・第三者の素材・商標などの利用許可は含みません。同梱している物のうち、次はそれぞれの条件に従います。
@@ -219,13 +224,13 @@ Skills・Blender・作業フォルダの場所を指定したいときは、`dat
 |---|---|
 | `skills/lida-avatar-workflow/`（3DCharaMakeSkills-Lida 1.16.0） | Skills の [LICENSE](skills/lida-avatar-workflow/LICENSE)（Lida Attribution License 1.0）。中の補助スクリプトの一部は GPL-3.0-or-later（[NOTICE](skills/lida-avatar-workflow/NOTICE.md)） |
 | ファイター参照モデル（`Fighter-Reference-r1.vrm`） | [モデル専用条件](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.md)。モデル本体の再配布・改変による販売は禁止 |
-| エリース参照モデル（`Elyse-Reference-r3.blend`） | [モデル専用条件](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.md)。モデル本体の再配布・改変による販売は禁止 |
+| エリース参照モデル（`Elyse-Reference-r4.blend`） | [モデル専用条件](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.md)。モデル本体の再配布・改変による販売は禁止 |
 | `addons/kanzashi/`（Kanzashi 0.4.2） | **GPL-3.0**（[LICENSE](addons/kanzashi/scripts/LICENSE)）。本アプリの LICENSE は上乗せしない |
 | `motions/` の M で始まる 14 本 | **非商用のみ**（[motions/README.md](motions/README.md)） |
 
 ## 出典
 
-表紙と動画サムネイルは、エリースの制作モデル（Body61）に髪飾りとイヤリングを合わせ、表情キーで笑顔とウィンクを作って動画用のトゥーンシェーダーで描画しました。アプリには編集用の[エリース参照モデル r3](skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)を同梱しています。
+表紙と動画サムネイルは、エリースの制作モデル（Body61）に髪飾りとイヤリングを合わせ、表情キーで笑顔とウィンクを作って動画用のトゥーンシェーダーで描画しました。アプリには編集用の[エリース参照モデル r4](skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)を同梱しています。
 
 本アプリの制作手順・工程ガイド・必須診断・AI への指示設計は、Lida の「**3DCharaMakeSkills-Lida**」を参照・組み込みしています。
 

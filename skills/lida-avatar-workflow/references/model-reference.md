@@ -2,25 +2,18 @@
 
 [日本語](model-reference.md) · [English](en/model-reference.md)
 
-チャイナ和服の新キャラクターの完成例 **r35** を、顔・骨・ウェイト・衣装・材質・表情の関係を学ぶ制作参照用のSkills構成要素として同梱しています。自分の制作では、観察した理由と確認方法を、自分の原画・体型・用途へ合わせて使います。部品のコピー移植や、キャラクターデザインの無断流用を勧める資料ではありません。
-
-## 一緒に取得・配置する
-
-1. [公式Skills 1.16.0の完成配布ZIP](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/download/v1.16.0/3DCharaMakeSkills-Lida-1.16.0.zip)を取得し、展開します。参照VRMは約41MBで、このZIPに含まれます。
-2. `skills/lida-avatar-workflow`フォルダを、`assets`・`references`・`scripts`・利用条件を含めて丸ごとスキル保存先へコピーします。参照モデルの場所は`assets/model-reference/china-wafuku/ChinaWafuku-Reference-r35.vrm`です。
-3. [モデル専用条件](../assets/model-reference/china-wafuku/MODEL-TERMS.md)を確認し、制作で必要な部位だけをVRM対応ソフトの別セッションで観察します。読むだけでモデル処理や環境変更を始めません。
-
-GitHubの **Code → Download ZIP / Source code ZIP** は保守用ソースであり、参照モデル本体は含みません。通常の導入は上記の完成配布ZIPを使ってください。既に導入したモデルだけを再取得する場合は[単独の公式r35配布](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-r35)も利用できます。
+Studio には Blender 用の[エリース r4](../assets/model-reference/elyse/README.md)と VRM 表示用の[ファイター r1](../assets/model-reference/fighter/MODEL-TERMS.md)を同梱しています。後述のチャイナ和服 r35 は [Skills の別配布](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-r35)です。各モデルに付属する専用条件に従ってください。
 
 ## エリース（Blend・フェイシャルリグ付き）
 
-`assets/model-reference/elyse/Elyse-Reference-r3.blend` は、顔と体を結合した編集用の参照モデルです。Blender 5.3.1 で保存し、骨151本、ドライバー328本、内蔵画像26枚を収録しています。作業中のファイルとは別に開き、変更を試すときはコピーを使います。
+`assets/model-reference/elyse/Elyse-Reference-r4.blend` は、顔と体を結合した編集用の参照モデルです。Blender 5.3.1 で保存し、骨151本、ドライバー360本、内蔵画像32枚を収録しています。作業中のファイルとは別に開き、変更を試すときはコピーを使います。
 
 1. `Face.Head52` のシェイプキーで、ARKit 52項目を確認します。`eyeBlinkLeft` を1にして左まぶたとまつ毛を、`jawOpen` を0.6にして口と舌を見比べ、確認後は0に戻します。
 2. ポーズモードで `LowerLeg.L` または `LowerLeg.R` をローカルの負のX方向に曲げます。`KneeBend.L` と `KneeBend.R`、左右の `AFXF_Knee` 補正、太ももとふくらはぎの厚みを確認します。深く曲げたときは布の重なりも確認します。
 3. 髪と裾はボーン名とウェイトを照合します。別形式に書き出す場合は、補正の連動を再設定するか、動きに焼き込んで確認します。
+4. 髪のピンクの差し色と飾りを目印に、笑顔・開口・瞬きを左右から確認します。頭を回すか、`Elyse.View.Camera` の位置コピー制約が参照するカメラを動かします。自由視点の移動だけでは12個の画角補正は変わりません。`Elyse.View` の `Enabled` を0と1に切り替え、同じ表情で頬・鼻・唇を比べます。ヘルパーは初期状態で非表示です。
 
-埋め込みテキストと制作環境のパスを取り除きました。式を使うドライバー70本は保持しています。スクリプトの自動実行を無効にした状態で開き直して検査しました。
+埋め込みテキストと制作環境のパスを取り除きました。式を使うドライバー102本は保持しています。スクリプトの自動実行を無効にした状態で開き直して検査しました。
 
 [モデル専用条件](../assets/model-reference/elyse/MODEL-TERMS.md)に従って使用してください。モデル本体の再配布・改変による販売は禁止です。
 
@@ -56,7 +49,7 @@ VRM 1.0 構成はメッシュ16・ノード75・スキン1・内蔵画像7・揺
 
 AIへは、例えば次のように渡します。
 
-> スキルに同梱された参照用r35のVRMを使い、今回は手指と袖の構造を読み取ってください。通常形と腕・指を曲げた途中を比較し、骨・ウェイト・隣接部品の関係、参考にできる理由、VRMだけでは分からない点を短く報告してください。新規モデルでは自分の原画と用途に合わせて設計するため、作例の数値を既定値にせず、部品移植は行わないでください。
+> 別途取得した参照用r35のVRMを使い、今回は手指と袖の構造を読み取ってください。通常形と腕・指を曲げた途中を比較し、骨・ウェイト・隣接部品の関係、参考にできる理由、VRMだけでは分からない点を短く報告してください。新規モデルでは自分の原画と用途に合わせて設計するため、作例の数値を既定値にせず、部品移植は行わないでください。
 
 観察結果には入力版、使用ソフト、確認した向き・動作、読み取れた関係、未確認の項目を残します。作例の完成と、今作っているモデルや別の使用先の合格を分けてください。
 

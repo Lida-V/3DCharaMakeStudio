@@ -41,7 +41,7 @@ Protect original lashes at 4-2. Rebuild them after hair separation in 8-1. Follo
 
 ## Choosing the expression level (settled in the expression stage)
 
-When building a new rig under the built-in-driver policy below, check that the new drivers meet its `SCRIPTED = 0` target. When inspecting an existing model, inventory its driver types and test what they control before editing. The Elyse r3 reference contains 70 drivers of type `SCRIPTED`. Preserve those drivers and verify the expressions they drive when reopening the model.
+When building a new rig under the built-in-driver policy below, check that the new drivers meet its `SCRIPTED = 0` target. When inspecting an existing model, inventory its driver types and test what they control before editing. The Elyse r4 reference contains 102 drivers of type `SCRIPTED`. Preserve those drivers and verify the expressions they drive when reopening the model.
 
 Choose how far to build expressions in this stage to match the use and destination. The default is **standard expressions**; do not apply a heavier setup than needed automatically.
 

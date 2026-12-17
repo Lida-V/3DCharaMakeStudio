@@ -18,24 +18,37 @@ def bind(cb):
     _CB = cb
 
 
+def _mac_blender_apps():
+    for root in (Path("/Applications"), Path.home() / "Applications"):
+        yield root / "Blender.app"
+        yield from sorted(root.glob("Blender *.app"), reverse=True)
+        yield from sorted(root.glob("Blender*/Blender.app"), reverse=True)
+
+
 def find_blender():
     cands = []
     s = _CB._settings().get("blender")
     if s:
-        cands.append(Path(s))
+        cands.append(Path(s).expanduser())
     w = shutil.which("blender")
     if w:
         cands.append(Path(w))
-    for d in ("C:", "D:", "E:"):
-        cands.append(Path(d + "/Program Files/blender.exe"))
-        for base in (Path(d + "/Program Files/Blender Foundation"), Path(d + "/Program Files")):
-            try:
-                cands += sorted(base.glob("Blender*/blender.exe"), reverse=True)
-            except OSError:
-                pass
+    if sys.platform == "darwin":
+        cands.extend(_mac_blender_apps())
+    elif os.name == "nt":
+        for d in ("C:", "D:", "E:"):
+            programs = Path(d + "/Program Files")
+            cands.append(programs / "blender.exe")
+            for base in (programs / "Blender Foundation", programs):
+                try:
+                    cands += sorted(base.glob("Blender*/blender.exe"), reverse=True)
+                except OSError:
+                    pass
     for c in cands:
         try:
-            if c.is_file():
+            if sys.platform == "darwin" and c.suffix.lower() == ".app":
+                c = c / "Contents" / "MacOS" / "Blender"
+            if c.is_file() and (os.name == "nt" or os.access(c, os.X_OK)):
                 return c
         except OSError:
             pass

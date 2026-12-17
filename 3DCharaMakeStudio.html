@@ -2632,6 +2632,9 @@ const STEP_EN = {
   }
 };
 
+const BRIDGE_LAUNCHER = /Mac/i.test(navigator.userAgentData?.platform || navigator.platform || "")
+  ? "start-bridge.command" : "start-bridge.cmd";
+
 const I18N_TXT = {
   // ---- header
   "キャラ": "Character",
@@ -3183,10 +3186,10 @@ const I18N_TXT = {
 
   // ---- toasts
   "再開合言葉をコピーしました": "Copied the resume phrase",
-  "start-bridge.cmd から開くと起動できます": "Open the app with start-bridge.cmd to start it",
+  [`${BRIDGE_LAUNCHER} から開くと起動できます`]: `Open the app with ${BRIDGE_LAUNCHER} to start it`,
   "Blender (InfHeartOS) を起動しています…": "Starting Blender (InfHeartOS)…",
   "InfHeartOS 起動エラー": "InfHeartOS start error",
-  "start-bridge.cmd から開くと接続確認が使えます": "Open the app with start-bridge.cmd to check connections",
+  [`${BRIDGE_LAUNCHER} から開くと接続確認が使えます`]: `Open the app with ${BRIDGE_LAUNCHER} to check connections`,
   "接続ステータスを再確認しました": "Rechecked the connection status",
   "接続確認エラー": "Connection check error",
   "実行中へ戻しました": "Set back to running",
@@ -3200,7 +3203,7 @@ const I18N_TXT = {
   "チェックリスト・8項目診断を自動更新しました": "Updated the checklist and the 8-item diagnostics",
   "品質目標に合わせて自動設定を更新しました": "Updated the automatic settings for the quality goal",
   "Midjourney パラメータをクリアしました": "Cleared the Midjourney parameters",
-  "start-bridge.cmd から開くとローカルへ安全に保存できます": "Open the app with start-bridge.cmd to save it safely on this PC",
+  [`${BRIDGE_LAUNCHER} から開くとローカルへ安全に保存できます`]: `Open the app with ${BRIDGE_LAUNCHER} to save it safely on this PC`,
   "APIキーを入力してください": "Enter an API key",
   "APIキーをローカル専用領域（data/secrets.json）へ保存しました": "Saved the API key in the local-only area (data/secrets.json)",
   "APIキー保存失敗": "Could not save the API key",
@@ -3215,7 +3218,7 @@ const I18N_TXT = {
   "作業フォルダ切替を検知し、進捗を再読込しました": "Workspace switch detected; reloaded project progress",
   "確認待ち通知音を ON にしました": "Turned the confirmation sound ON",
   "確認待ち通知音を OFF にしました": "Turned the confirmation sound OFF",
-  "start-bridge.cmd から開くと標準 6 フォルダを自動作成できます": "Open the app with start-bridge.cmd to create the 6 standard folders",
+  [`${BRIDGE_LAUNCHER} から開くと標準 6 フォルダを自動作成できます`]: `Open the app with ${BRIDGE_LAUNCHER} to create the 6 standard folders`,
   "標準 6 フォルダを作成・確認しました": "Created and checked the 6 standard folders",
   "フォルダ整備エラー": "Folder setup error",
   "ブリッジ未接続のため不要データ整理依頼文をコピーしました": "The bridge is not connected, so the cleanup request was copied",
@@ -3223,18 +3226,18 @@ const I18N_TXT = {
   "不要データ整理依頼エラー": "Cleanup request error",
   "目的に合わせた自動設定へ戻しました": "Reset to the automatic settings",
   "表示できる 3D モデルがまだありません": "No 3D model to show yet",
-  "start-bridge.cmd から開くとフォルダ選択が使えます": "Open the app with start-bridge.cmd to pick folders",
+  [`${BRIDGE_LAUNCHER} から開くとフォルダ選択が使えます`]: `Open the app with ${BRIDGE_LAUNCHER} to pick folders`,
   "モデルフォルダを登録しました": "Added the model folder",
   "依頼文をクリップボードにコピーしました": "Copied the request to the clipboard",
   "TripoMCP の新規3D生成は『Smartmesh P2.0』かつ『Tポーズ』が必須ルールです。このまま送信しますか？": "New 3D generation with TripoMCP requires both Smartmesh P2.0 and the T-pose. Send anyway?",
   "ブリッジ未接続のため依頼文をコピーしました": "The bridge is not connected, so the request was copied",
   "送信失敗": "Send failed",
-  "start-bridge.cmd から開くと参照画像を自動登録できます": "Open the app with start-bridge.cmd to register references automatically",
+  [`${BRIDGE_LAUNCHER} から開くと参照画像を自動登録できます`]: `Open the app with ${BRIDGE_LAUNCHER} to register references automatically`,
   "新しいデザイン・三面図画像は見つかりませんでした（登録済み）": "No new design or turnaround images were found (already registered)",
   "参照画像の自動登録エラー": "Reference auto-register error",
-  "start-bridge.cmd から起動すると一覧から直接読み込めます": "Start the app with start-bridge.cmd to load directly from the list",
+  [`${BRIDGE_LAUNCHER} から起動すると一覧から直接読み込めます`]: `Start the app with ${BRIDGE_LAUNCHER} to load directly from the list`,
   "3D モデル一覧の取得エラー": "Could not get the 3D model list",
-  "start-bridge.cmd から起動するとモーションを読み込めます": "Start the app with start-bridge.cmd to load motions",
+  [`${BRIDGE_LAUNCHER} から起動するとモーションを読み込めます`]: `Start the app with ${BRIDGE_LAUNCHER} to load motions`,
   "モーション形式が不正です": "The motion format is not valid",
   "モーション読込エラー": "Motion load error",
   "剣のデータがありません": "No sword data",
@@ -3973,7 +3976,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "2.0.0.0";
+const APP_VERSION = "2.1.0.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -3984,8 +3987,8 @@ function renderAppVersion(bridgeVersion) {
   el.classList.toggle("stale", stale);
   el.title = stale
     ? (LANG === "en"
-      ? `The bridge is running version ${bridgeVersion}. Close it and start start-bridge.cmd again to use ${APP_VERSION}.`
-      : `動いているブリッジは v${bridgeVersion} です。閉じてから start-bridge.cmd を起動し直すと v${APP_VERSION} になります。`)
+      ? `The bridge is running version ${bridgeVersion}. Close it and start ${BRIDGE_LAUNCHER} again to use ${APP_VERSION}.`
+      : `動いているブリッジは v${bridgeVersion} です。閉じてから ${BRIDGE_LAUNCHER} を起動し直すと v${APP_VERSION} になります。`)
     : "";
 }
 if (document.readyState === "loading") {
@@ -6418,7 +6421,7 @@ function renderConnectionState(conn) {
 }
 
 async function startInfHeart() {
-  if (!BRIDGE) { toast("start-bridge.cmd から開くと起動できます"); return; }
+  if (!BRIDGE) { toast(`${BRIDGE_LAUNCHER} から開くと起動できます`); return; }
   try {
     toast("Blender (InfHeartOS) を起動しています…");
     await api("/api/infheart_start", {});
@@ -6430,7 +6433,7 @@ async function startInfHeart() {
 
 async function requestConnectionCheck(showToast = false) {
   if (!BRIDGE) {
-    if (showToast) toast("start-bridge.cmd から開くと接続確認が使えます");
+    if (showToast) toast(`${BRIDGE_LAUNCHER} から開くと接続確認が使えます`);
     return;
   }
   try {
@@ -6449,7 +6452,7 @@ function renderConnOffline() {
     <div class="connRow">
       <span class="cLabel">エージェント</span>
       <span class="badge warn">○ 直開きモード</span>
-      <div class="cNote">1クリック連携は <b>start-bridge.cmd</b> から起動（このままでも「📋 コピー」で使えます）</div>
+      <div class="cNote">1クリック連携は <b>${BRIDGE_LAUNCHER}</b> から起動（このままでも「📋 コピー」で使えます）</div>
     </div>
     <div class="connRow">
       <span class="cLabel">TripoMCP (3D)</span>
@@ -7020,7 +7023,7 @@ function bindHeaderEvents() {
   document.getElementById("mcpServiceInput").oninput = e => changeImageSetting("service", e.target.value);
   document.getElementById("mcpNoteInput").oninput = e => changeImageSetting("note", e.target.value);
   document.getElementById("saveGpt26KeyBtn").onclick = async () => {
-    if (!BRIDGE) { toast("start-bridge.cmd から開くとローカルへ安全に保存できます"); return; }
+    if (!BRIDGE) { toast(`${BRIDGE_LAUNCHER} から開くとローカルへ安全に保存できます`); return; }
     const inp = document.getElementById("gpt26KeyInput");
     const val = (inp.value || "").trim();
     if (!val) { toast("APIキーを入力してください"); return; }
@@ -7203,7 +7206,7 @@ function bindStepDetailEvents() {
     }
   };
   document.getElementById("initFoldersBtn").onclick = async () => {
-    if (!BRIDGE) { toast("start-bridge.cmd から開くと標準 6 フォルダを自動作成できます"); return; }
+    if (!BRIDGE) { toast(`${BRIDGE_LAUNCHER} から開くと標準 6 フォルダを自動作成できます`); return; }
     try {
       const res = await api("/api/init_folders", {});
       const createdCount = Array.isArray(res && res.created) ? res.created.length : 0;
@@ -7328,7 +7331,7 @@ function bindLibraryEvents() {
   dz.ondragleave = () => dz.classList.remove("over");
   dz.ondrop = e => { e.preventDefault(); dz.classList.remove("over"); handleFiles(e.dataTransfer.files); };
   document.getElementById("pickFolderBtn").onclick = async () => {
-    if (!BRIDGE) { toast("start-bridge.cmd から開くとフォルダ選択が使えます"); return; }
+    if (!BRIDGE) { toast(`${BRIDGE_LAUNCHER} から開くとフォルダ選択が使えます`); return; }
     try {
       const p = await api("/api/pick_folder", {});
       if (!p.path) return;
@@ -7518,7 +7521,7 @@ function syncViewerVisibility() {
 
 async function syncWorkspaceRefs(silent = true) {
   if (!BRIDGE) {
-    if (!silent) toast("start-bridge.cmd から開くと参照画像を自動登録できます");
+    if (!silent) toast(`${BRIDGE_LAUNCHER} から開くと参照画像を自動登録できます`);
     return;
   }
   if (syncRefsInFlight) return;
@@ -7577,7 +7580,7 @@ function renderModelGallery() {
   const host = document.getElementById("modelGalleryList");
   if (!host) return;
   if (!workspaceModels.length) {
-    host.innerHTML = `<div class="box">${BRIDGE ? "ワークスペースに .glb / .vrm モデルがまだありません。Step 3〜4 で生成すると自動で一覧表示されます（右側のビューアーへ直接 .glb / .vrm をドロップして確認もできます）。" : "start-bridge.cmd から起動するとワークスペースの .glb / .vrm 一覧が表示されます（左のビューアーへ直接 .glb / .vrm をドロップして確認もできます）。"}</div>`;
+    host.innerHTML = `<div class="box">${BRIDGE ? "ワークスペースに .glb / .vrm モデルがまだありません。Step 3〜4 で生成すると自動で一覧表示されます（右側のビューアーへ直接 .glb / .vrm をドロップして確認もできます）。" : `${BRIDGE_LAUNCHER} から起動するとワークスペースの .glb / .vrm 一覧が表示されます（左のビューアーへ直接 .glb / .vrm をドロップして確認もできます）。`}</div>`;
     return;
   }
   host.innerHTML = "";
@@ -7608,7 +7611,7 @@ function renderModelGallery() {
 async function loadModelFromDescriptor(m, silent = false, opts = {}) {
   if (!m || !viewer3D) return;
   if (!BRIDGE) {
-    if (!silent) toast("start-bridge.cmd から起動すると一覧から直接読み込めます");
+    if (!silent) toast(`${BRIDGE_LAUNCHER} から起動すると一覧から直接読み込めます`);
     return;
   }
   try {
@@ -9037,7 +9040,7 @@ function createViewer3D() {
       return;
     }
     if (!BRIDGE) {
-      toast("start-bridge.cmd から起動するとモーションを読み込めます");
+      toast(`${BRIDGE_LAUNCHER} から起動するとモーションを読み込めます`);
       return;
     }
     try {
@@ -10327,9 +10330,8 @@ function createViewer3D() {
       }
       if (mBinds && sceneData.review.pivot && faceUI("Correct").checked && m.targetNames) {
         const profile=m.targetNames.indexOf("AFXF_SmileProfile");
-        const smile=m.targetNames.indexOf("happy");
-        if (profile>=0 && smile>=0 && !mBinds.some(b=>b.targetIdx===profile)) {
-          const amount=mBinds.reduce((sum,b)=>sum+(b.targetIdx===smile ? b.weight : 0),0);
+        if (profile>=0 && !mBinds.some(b=>b.targetIdx===profile)) {
+          const amount=profileAmount(m.targetNames,mBinds);
           const yaw=Math.abs(noseYaw);
           const w=Math.min(1,Math.max(0,amount))*smooth01((yaw-58)/33)*
             (1-smooth01((yaw-103)/38))*(1-smooth01((Math.abs(nosePitch)-24)/38));
@@ -10671,7 +10673,7 @@ function createViewer3D() {
     const available = buildExpressions(gltf, meshes);
     const review = reviewSetup(gltf, available, bin);
     const knees=kneeFlexSetup(gltf,bodyRig,meshes);
-    const expressions = available.filter(e=>!review.keys.includes(e) && !["AFXF_ShoutPull","AFXF_Seal"].includes(e.key) &&
+    const expressions = available.filter(e=>!internalFaceKey(e.key) &&
       !(knees && /^AFXF_Knee[LR][0-9]+$/.test(e.key)));
     showFaceStructure(gltf,expressions);
     sceneData = {
@@ -10730,7 +10732,32 @@ function createViewer3D() {
   let portraitYaw = 0, portraitSign = 1, savedView = null, faceFov = Math.PI/5;
   let headBasis = m4NormalMat3(m4Ident());
   let viewYaw = 0, viewPitch = 0, noseYaw = 0, nosePitch = 0;
-  const angleKey = /^AFXF_(Design(30|45|60|90)_[LR]|High25|Low25|HighOblique25|SmileProfile|TongueLift|TonguePass)$/;
+  const angleKey = /^AFXF_(Design(30|45|60|90)_[LR]|High25|Low25|HighOblique25|SmileProfile)$/;
+  // A hidden facial helper is not necessarily a view-dependent morph.
+  function internalFaceKey(key) {
+    return angleKey.test(key) || /^AFXF_(ShoutPull|Seal|TongueLift|TonguePass)$/.test(key);
+  }
+  function usableAngle(e) {
+    if (!angleKey.test(e.key)) return false;
+    return e.binds.some(({mesh,targetIdx})=>{
+      const pos=mesh.morphTargets[targetIdx]?.pos;
+      if (!pos || !pos.some(v=>Number.isFinite(v) && v!==0)) return false;
+      if (e.key!=="AFXF_SmileProfile") return true;
+      const names=mesh.targetNames;
+      return names?.[targetIdx]===e.key && names.some(name=>
+        name==="happy" || name==="mouthSmileLeft" || name==="mouthSmileRight");
+    });
+  }
+  function profileAmount(names, binds) {
+    let legacy=0, left=0, right=0;
+    for(const b of binds) {
+      const name=names[b.targetIdx];
+      if(name==="happy") legacy+=b.weight;
+      if(name==="mouthSmileLeft") left+=b.weight;
+      if(name==="mouthSmileRight") right+=b.weight;
+    }
+    return Math.min(1,Math.max(0,legacy,(left+right)*.5));
+  }
   let faceTime=null, faceStart=null;
   function studyLabel(eyeClip) {
     if(eyeClip?.tracks.some(t=>t.path==="weights" && t.parts.some(p=>p.targetNames?.includes("eyeLookInLeft"))))
@@ -10769,7 +10796,7 @@ function createViewer3D() {
   faceUI("Play").onclick=()=>{
     if(faceTime!==null){stopStudy();portraitShot();return;}
     portraitShot();
-    if(sceneData.review.eyeClip?.motionRoot!=null && sceneData.review.span && !sceneData.review.keys.some(e=>e.key==="AFXF_SmileProfile")){
+    if(sceneData.review.eyeClip?.motionRoot!=null && sceneData.review.span && (!sceneData.review.keys.some(e=>e.key==="AFXF_SmileProfile") || sceneData.expressions.some(e=>e.key==="mouthSmileLeft") && !sceneData.expressions.some(e=>e.key==="happy"))){
       const size=sceneData.review.span;
       cam.dist=size*1.29/Math.tan(faceFov/2);
       cam.ty-=size*.45;
@@ -10950,7 +10977,7 @@ function createViewer3D() {
     faceUI("Play").hidden=!eyeClip && !["aa","mouthSmileLeft","mouthSmileRight","blink","blinkLeft","blinkRight","ou"].every(k=>expressions.some(e=>e.key===k));
     const spec = gltf.asset?.extras?.faceReview;
     const ready = spec?.version===1 && Array.isArray(spec.pivot) && spec.pivot.length===3 && spec.pivot.every(Number.isFinite);
-    const keys = ready ? expressions.filter(e=>angleKey.test(e.key)) : [];
+    const keys = ready ? expressions.filter(usableAngle) : [];
     const auto = keys.length>0;
     faceUI("Correct").parentElement.hidden = !auto;
     faceUI("Width").checked = STANDARD_TOON.stabilizeWidth;
@@ -11040,7 +11067,7 @@ function createViewer3D() {
     for(let i=1;i<stops.length-1;i++){
       const lo=stops[i-1],mid=stops[i],hi=stops[i+1];
       const k=a<=mid?(a-lo)/(mid-lo):(hi-a)/(hi-mid);
-      if(k>0) w["AFXF_Design"+mid+"_"+side]=k;
+      if(k>0) w["AFXF_Design"+mid+"_"+side]=smooth01(k);
     }
     w[pitch>0?"AFXF_High25":"AFXF_Low25"]=smooth01(Math.abs(pitch)/25)*(1-smooth01((a-60)/45));
     // Optional cheek/jaw corrective, restricted to elevated three-quarter views.

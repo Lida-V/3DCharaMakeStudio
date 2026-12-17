@@ -2543,7 +2543,18 @@ class TestStandaloneBundle(_IsolatedDataMixin, unittest.TestCase):
         for m in idx["motions"]:
             self.assertTrue((ROOT / "motions" / (m["id"] + ".json")).is_file(), m["id"])
         self.assertTrue((ROOT / "motions" / "PROP_sword.json").is_file())
-        self.assertTrue((sk / "assets" / "model-reference" / "elyse" / "Elyse-Reference-r3.blend").is_file())
+        import hashlib
+        elyse = sk / "assets" / "model-reference" / "elyse"
+        manifest = json.loads((elyse / "reference-manifest.json").read_text(encoding="utf-8"))
+        blend = elyse / ("Elyse-Reference-%s.blend" % manifest["version"])
+        self.assertEqual(list(elyse.glob("*.blend")), [blend])
+        self.assertEqual(blend.stat().st_size, manifest["distribution_blend_bytes"])
+        self.assertEqual(hashlib.sha256(blend.read_bytes()).hexdigest(), manifest["distribution_blend_sha256"])
+        self.assertEqual(manifest["view_correctives"], 12)
+        for terms in ("MODEL-TERMS.md", "MODEL-TERMS.en.md"):
+            content = (elyse / terms).read_text(encoding="utf-8")
+            self.assertIn(blend.name, content)
+            self.assertIn("3DCharaMakeStudio", content)
         kz = ROOT / "addons" / "kanzashi"
         self.assertTrue(list(kz.glob("Kanzashi-addon-*.zip")))
         self.assertTrue((kz / "scripts" / "kanzashi_run.py").is_file())
@@ -2553,7 +2564,7 @@ class TestStandaloneBundle(_IsolatedDataMixin, unittest.TestCase):
     def test_bundled_references_and_kanzashi_are_detected(self):
         refs = chara_bridge.detect_skills()["reference_models"]
         self.assertIn("Fighter-Reference-r1.vrm", refs)
-        self.assertIn("Elyse-Reference-r3.blend", refs)
+        self.assertIn("Elyse-Reference-r4.blend", refs)
         kz = chara_bridge.detect_kanzashi()
         self.assertTrue(kz["found"] and kz["bundled"])
         self.assertEqual(kz["version"], "0.4.2")

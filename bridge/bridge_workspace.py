@@ -82,7 +82,11 @@ def seed_sample_models():
     if ws.resolve() != (_CB.DATA / "workspace").resolve():
         return []
     dest_dir = ws / "02_model_final"
-    if dest_dir.is_dir() and any(p.suffix.lower() in _CB.MODEL_EXT for p in dest_dir.rglob("*")):
+    if dest_dir.is_dir() and any(
+        p.suffix.lower() in _CB.MODEL_EXT and p.is_file()
+        and not any(is_mac_metadata(part) for part in p.relative_to(dest_dir).parts)
+        for p in dest_dir.rglob("*")
+    ):
         return []
     skills = _CB.detect_skills()
     if not skills.get("found"):
@@ -124,9 +128,13 @@ def _file_sha1(path):
     return h.hexdigest()
 
 
+def is_mac_metadata(name):
+    return name.startswith("._") or name.lower() in ("__macosx", ".ds_store")
+
+
 def _is_excluded_name(name):
     low = str(name or "").lower()
-    if low in _EXCLUDED_SEGMENTS:
+    if low in _EXCLUDED_SEGMENTS or is_mac_metadata(name):
         return True
     if "没" in name or "旧" in name:
         return True

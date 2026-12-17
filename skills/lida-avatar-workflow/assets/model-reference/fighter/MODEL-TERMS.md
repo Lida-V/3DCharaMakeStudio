@@ -2,15 +2,17 @@
 
 日本語 · [English](MODEL-TERMS.en.md)
 
-© 2026 Lida. 対象は公式Skills一式ZIP内の `assets/model-reference/fighter/Fighter-Reference-r1.vrm` と、そのメッシュ・材質・画像等の構成素材です。単独参照ZIPの同一モデルにも適用します。このモデルはSkillsの制作参照資料の一部で、文書・図解・補助コードとは利用条件が異なります。
+© 2026 Lida. 対象はLidaが公式に配布する3DCharaMakeStudioおよび3DCharaMakeSkills-Lidaに含まれる `assets/model-reference/fighter/Fighter-Reference-r1.vrm` と、そのメッシュ・材質・画像等の構成素材です。単独参照ZIPの同一モデルにも適用します。このモデルはSkillsの制作参照資料の一部で、文書・図解・補助コードとは利用条件が異なります。
 
 ## 許諾する範囲
 
 このモデルは**3Dキャラクターの制作参照用**として提供します。形状・骨・ウェイト・表情・材質・揺れの構造を閲覧・解析し、手元のコピーで動作確認や調整を試して学べます。商用プロジェクトの制作参照にも使えます。
 
-**モデル本体の再配布、および改変による販売は禁止です。** 原本・改変版・別形式への変換や構成素材の取り出しを通じて、この禁止を回避しないでください。Lidaが配布する公式Skills一式には、作者の許可により同梱しています。利用者がモデルデータを含む一式ZIPを再配布したり、他のSkillsやアプリへモデルを同梱して配布したりすることはできません。取得希望者には[公式Skills配布元](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/latest)を案内してください。
+**モデル本体の再配布、および改変による販売は禁止です。** 原本・改変版・別形式への変換や構成素材の取り出しを通じて、この禁止を回避しないでください。作者が公式のStudioとSkillsに同梱しています。利用者がモデルデータを含む一式ZIPを再配布したり、他のSkillsやアプリへモデルを同梱して配布したりすることはできません。取得希望者には[公式Studio配布元](https://github.com/Lida-V/3DCharaMakeStudio)または[公式Skills配布元](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/latest)を案内してください。
 
 手順・考え方を学んで**独自に制作した別のモデル**の販売を、この条件で禁止するものではありません。この参照配布は、本モデルを自身のアバターやゲーム同梱アセットとして使うための許諾とは別です。参照目的を超える利用は作者へ確認してください。
+
+この条件はLidaが権利を有する範囲に適用します。第三者から既に許諾された権利や、[GitHubの利用規約](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service)に基づく公開リポジトリのGitHub内での閲覧・フォークを制限しません。フォークによって、モデルを他の場所へ再配布する権利が新たに生じることはありません。
 
 ## Skillsとの区別
 

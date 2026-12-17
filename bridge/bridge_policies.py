@@ -2,6 +2,8 @@
 for 3D Chara Make Studio bridge.
 """
 
+import sys
+
 DIAG_KEYS = ("mesh", "chin", "penetration", "material", "bone", "hand", "eye", "expression")
 STEP_CHECK_COUNTS = {1: 3, 2: 4, 3: 4, 4: 11, 5: 7, 6: 4, 7: 3, 8: 11, 9: 6, 10: 6}
 
@@ -441,7 +443,8 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
         "InfHeartOS" in image_model if image_model else step in (1, 3) or is_retexture
     )
     if needs_infheart:
-        out["infheart_cli"] = "python bridge/chara_bridge.py infheart <tool> [JSON | @file]"
+        python = "python3" if sys.platform == "darwin" else "python"
+        out["infheart_cli"] = f"{python} bridge/chara_bridge.py infheart <tool> [JSON | @file]"
 
     if is_retexture and backend != "Tripo InfHeartOS":
         retex_model_note = (

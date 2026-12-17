@@ -174,7 +174,11 @@ def detect_skills():
             scripts_dir = p / "scripts"
             tools = sorted(f.name for f in scripts_dir.glob("lida_*.py")) if scripts_dir.is_dir() else []
             mref = p / "assets" / "model-reference"
-            refs = sorted(f.name for f in mref.glob("*/*") if f.suffix.lower() in (".vrm", ".blend")) if mref.is_dir() else []
+            refs = sorted(
+                f.name for f in mref.glob("*/*")
+                if f.suffix.lower() in (".vrm", ".blend") and f.is_file()
+                and not _workspace.is_mac_metadata(f.name) and not _workspace.is_mac_metadata(f.parent.name)
+            ) if mref.is_dir() else []
             return {
                 "found": True,
                 "path": str(p.resolve()),
@@ -562,8 +566,11 @@ def scan_path(body):
     if p.is_file():
         return {"exists": True, "is_dir": False, "counts": {p.suffix.lower(): 1}}
     counts, seen = {}, 0
-    for _, _, files in os.walk(p):
+    for _, dirs, files in os.walk(p):
+        dirs[:] = [d for d in dirs if not _workspace.is_mac_metadata(d)]
         for f in files:
+            if _workspace.is_mac_metadata(f):
+                continue
             e = os.path.splitext(f)[1].lower()
             if e in exts:
                 counts[e] = counts.get(e, 0) + 1
@@ -574,8 +581,20 @@ def scan_path(body):
 
 
 def pick_folder(_body=None):
-    r = subprocess.run([sys.executable, "-c", PICK_CODE], capture_output=True, timeout=600)
-    return {"path": r.stdout.decode("utf-8", "replace").strip()}
+    # Finder's native dialog works even when the Python installation omits Tk.
+    if sys.platform == "darwin":
+        script = (
+            'try\n'
+            'return POSIX path of (choose folder with prompt "モデル・素材フォルダを選択 / Choose a model folder")\n'
+            'on error number -128\nreturn ""\nend try'
+        )
+        command = ["/usr/bin/osascript", "-e", script]
+    else:
+        command = [sys.executable, "-c", PICK_CODE]
+    r = subprocess.run(command, capture_output=True, timeout=600)
+    if r.returncode:
+        raise RuntimeError("フォルダ選択を開けませんでした / Could not open the folder picker")
+    return {"path": r.stdout.decode("utf-8", "replace").rstrip("\r\n")}
 
 
 # ---------------------------------------------------------------- ローカル API キー管理（Git 除外）

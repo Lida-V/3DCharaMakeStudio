@@ -1,12 +1,12 @@
 # Lida3DCharaMakeStudio v2
 
-[日本語](README.md) · English · [Download v2.0.0.0 (ZIP)](https://github.com/Lida-V/3DCharaMakeStudio/archive/refs/tags/v2.0.0.0.zip) · [Changelog](CHANGELOG.md)
+[日本語](README.md) · English · [Download main (ZIP)](https://github.com/Lida-V/3DCharaMakeStudio/archive/refs/heads/main.zip) · [Version](VERSION) · [Changelog](CHANGELOG.md)
 
 ![3DCharaMakeStudio v2 guides you through 10 steps of 3D character creation](docs/ogp.png)
 
 Turn a sketch or written brief into a rigged, expressive 3D character in **10 steps**. Studio runs in your browser. Send each step to an agent such as Claude Code or Codex, then inspect the returned model in motion before export.
 
-**Try it first.** Extract the ZIP and open `3DCharaMakeStudio.html`. On Windows with Python installed, launch `start-bridge.cmd` to try the bundled Fighter model in a fresh default workspace. [See setup instructions](#getting-started).
+**Try it first.** Extract the ZIP and open `3DCharaMakeStudio.html`. To try Fighter in an empty default workspace, start the Python bridge with `start-bridge.cmd` on Windows or `start-bridge.command` on macOS. [See setup instructions](#getting-started).
 
 Use 🌐 or `?lang=en` for English. The agent guide and step rules remain in Japanese. Requests from the English interface ask the agent to reply in English.
 
@@ -43,7 +43,10 @@ Starting the app, the 10 steps and sending requests to an agent, hair fixes with
 
 ### Option 2: connect an agent with the local bridge (recommended)
 
-1. Open `start-bridge.cmd` (or run `python bridge/chara_bridge.py serve --open`). The browser opens `http://127.0.0.1:8766/`.
+1. Extract the ZIP to a writable folder and install Python 3.9 or later. The bridge opens `http://127.0.0.1:8766/`. Keep the terminal open while using the app. Press Ctrl+C to stop the bridge.
+   - **Windows** — Open `start-bridge.cmd` or run `python bridge/chara_bridge.py serve --open`.
+   - **macOS** — Check `python3 --version` in Terminal and open `start-bridge.command`. If double-clicking is unavailable, open Terminal in the extracted folder and run `sh ./start-bridge.command` or `python3 bridge/chara_bridge.py serve --open`.
+   - On macOS, replace `python` in the MCP and CLI examples below with `python3`. If a GUI client cannot find it, use the full path printed by `command -v python3`.
 2. Register the MCP server `3d-chara-make-studio` once.
 
    **Claude Code:**
@@ -132,7 +135,7 @@ The "🧊 3Dビュー（現在時点）" (3D view) tab lists `.glb` / `.vrm` fil
 - **Motions and poses**: walk, stand, gestures, dance, jumps, sword dance, martial arts, and five signature poses. Feet are pinned to the floor during contact, and the legs are re-solved so they do not slide on models with different proportions.
 - **Sword**: the sword-dance clips (guard, vertical cut, double diagonal cut, horizontal sweep, thrust) play with a sword in hand, with the left hand on the hilt during two-handed grips. The "⚔ 剣" button at the top right adds or removes the sword in other motions.
 - **Bundled sample**: the first time the bridge starts, it places the bundled Fighter reference model (`Fighter-Reference-r1.vrm`, VRM 1.0) in the workspace (`data/workspace/02_model_final/`) so you can try things right away. It does not do this when the workspace already has a model or when you set your own workspace (redistribution and sale of modified versions of the model are prohibited; see [MODEL-TERMS](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.en.md)).
-- **Reference models for the agent**: besides the Fighter VRM, the editable Elyse Blend (`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r3.blend`, Blender 5.3, 151 bones, 328 drivers) is bundled so the agent can study facial expressions and knee correctives. It does not appear in the 3D view ([README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.en.md)).
+- **Reference models for the agent**: besides the Fighter VRM, the editable Elyse Blend (`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r4.blend`, Blender 5.3, 151 bones, 360 drivers) is bundled so the agent can study expressions, view and knee correctives. It does not appear in the 3D view ([README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.en.md)).
 
 The 28 motions and the sword shape are bundled in [motions/](motions/README.md) (`motion_library_dir` in `data/settings.json` takes precedence if set). **The 14 motions whose IDs start with M are non-commercial only** because of the terms of the tools used to extract them (the 14 K/P/S motions and the sword may be used commercially). They are rebuilt with `bridge/convert_motions.py` (source data → JSON), `bridge/pose_motions.py` (signature poses), and `bridge/sword_motions.py` (sword motions and shape).
 
@@ -161,11 +164,11 @@ In **Inspect**, choose **Jaw rig** and load a `.jaw` file exported from Blender.
 
 ## Connection to 3DCharaMakeSkills-Lida
 
-The skill from `3DCharaMakeSkills-Lida` 1.16.0 with additional face and lens tools is bundled in `skills/lida-avatar-workflow/`, so nothing else needs to be downloaded (the bundled version is in `skills/SKILLS_VERSION`). At startup, the bridge looks for the skill (`SKILL.md`) in this order (read-only); to use a newer Skills release, put it in place 1 or 2:
+The skill from `3DCharaMakeSkills-Lida` 1.16.0 with additional face and lens tools is bundled in `skills/lida-avatar-workflow/`, so nothing else needs to be downloaded (the bundled version is in `skills/SKILLS_VERSION`). At startup, the bridge looks for the skill (`SKILL.md`) in this order (read-only); to use a newer Skills release, set the path in item 1.
 
 1. The folder given as `"skills_dir"` in `data/settings.json`
-2. The adjacent folder `../3DCharaMakeSkills-Lida/skills/lida-avatar-workflow`
-3. Bundled: `./skills/lida-avatar-workflow`
+2. Bundled: `./skills/lida-avatar-workflow`
+3. The adjacent folder `../3DCharaMakeSkills-Lida/skills/lida-avatar-workflow`
 
 Start the bridge from a project folder outside the app to use that folder, even when empty. Starting inside the app uses an adjacent project with `.chara_studio`, `01_design`, `02_model_final`, or `05_tripo`, then `workspace_dir`, then `data/workspace/`. Pass `--workspace DIR` to override the selection for one session. To set the Skills, Blender, or workspace locations, create `data/settings.json`:
 
@@ -177,6 +180,8 @@ Start the bridge from a project folder outside the app to use that folder, even 
   "retopo_bake_dir": "<optional: local lida-retopo-bake-Skills folder>"
 }
 ```
+
+On macOS the bridge looks for Blender in `/Applications` and `~/Applications`. To select a specific install, set `"blender": "/Applications/Blender.app"` or supply the executable path inside the bundle.
 
 ## Privacy and safety
 
@@ -196,7 +201,7 @@ The Tripo sign-up and API credit links in the app are **referral (affiliate) lin
 
 ## Versions and changelog
 
-The current version is in [VERSION](VERSION) and is shown next to the app title. Changes per version are in [CHANGELOG.md](CHANGELOG.md). If the version in the title shows ⚠ after you update the repository, the bridge from the previous version is still running: close its window and run `start-bridge.cmd` again.
+The current version is in [VERSION](VERSION) and is shown next to the app title. Changes per version are in [CHANGELOG.md](CHANGELOG.md). If the version in the title shows ⚠ after you update the repository, the bridge from the previous version is still running: close its window and restart it with `start-bridge.cmd` (Windows) or `start-bridge.command` (macOS).
 
 ## License
 
@@ -206,7 +211,7 @@ The terms of use for this app are in [LICENSE](LICENSE) (Lida3DCharaMakeStudio L
 |---|---|
 | Use the app to make models, images, and videos (commercial use allowed) | No credit needed on the outputs |
 | Modify it locally for your own production work | No consultation needed |
-| Redistribute it unmodified | Keep LICENSE and NOTICE |
+| Redistribute the unmodified app | Keep LICENSE and NOTICE. Do not redistribute the full ZIP containing reference models. See the separate terms below. |
 | Integrate it into other apps, web services, tools, plug-ins, skills, or products, or publish, distribute, or sell an app made by modifying or reusing it | **Consult the author and get permission first** (contact: [GitHub Issues](https://github.com/Lida-V/3DCharaMakeStudio/issues)). With permission, still credit the name, Lida, the URL, and your changes in a README or similar |
 
 These terms do not grant permission for character designs, 3D models, third-party assets, trademarks, and the like. The following bundled items follow their own terms:
@@ -215,13 +220,13 @@ These terms do not grant permission for character designs, 3D models, third-part
 |---|---|
 | `skills/lida-avatar-workflow/` (3DCharaMakeSkills-Lida 1.16.0) | The Skills [LICENSE](skills/lida-avatar-workflow/LICENSE.en.md) (Lida Attribution License 1.0); some helper scripts inside are GPL-3.0-or-later ([NOTICE](skills/lida-avatar-workflow/NOTICE.en.md)) |
 | Fighter reference model (`Fighter-Reference-r1.vrm`) | [Model-specific terms](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.en.md); redistribution of the model itself and sale of modified versions are prohibited |
-| Elyse reference model (`Elyse-Reference-r3.blend`) | [Model-specific terms](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.en.md); redistribution of the model itself and sale of modified versions are prohibited |
+| Elyse reference model (`Elyse-Reference-r4.blend`) | [Model-specific terms](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.en.md); redistribution of the model itself and sale of modified versions are prohibited |
 | `addons/kanzashi/` (Kanzashi 0.4.2) | **GPL-3.0** ([LICENSE](addons/kanzashi/scripts/LICENSE)); the app's LICENSE does not apply on top of it |
 | The 14 motions in `motions/` whose IDs start with M | **Non-commercial only** ([motions/README.md](motions/README.md)) |
 
 ## Credits
 
-The cover and tutorial thumbnail show the Elyse production model (Body61) with hair ornaments and earrings. Both portraits use the model's expression keys and the toon shader from the facial animation video. Studio includes the editable [Elyse r3 reference model](skills/lida-avatar-workflow/assets/model-reference/elyse/README.en.md).
+The cover and tutorial thumbnail show the Elyse production model (Body61) with hair ornaments and earrings. Both portraits use the model's expression keys and the toon shader from the facial animation video. Studio includes the editable [Elyse r4 reference model](skills/lida-avatar-workflow/assets/model-reference/elyse/README.en.md).
 
 The production procedures, step guide, diagnostics, and AI instruction design of this app reference and incorporate Lida's **3DCharaMakeSkills-Lida**.
 
