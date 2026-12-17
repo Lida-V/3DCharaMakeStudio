@@ -100,6 +100,45 @@ class Handler(BaseHTTPRequestHandler):
             proj = dict(_CB.load_project())
             proj["workspaceId"] = _workspace_id()
             return self._send(200, proj)
+        if u.path == "/api/mouth-video":
+            if not self._token_ok():
+                return self._send(403, {"error": "token"})
+            base = _CB.workspace_root().resolve() / "05_reports" / "StudioReview"
+            def read_checked(name, limit=128*1024*1024):
+                path = base / name
+                if path.resolve(strict=True) != path or not path.is_file() or path.stat().st_size > limit:
+                    raise ValueError
+                with path.open("rb") as src:
+                    data = src.read(limit + 1)
+                if len(data) > limit:
+                    raise ValueError
+                return data
+            try:
+                meta = json.loads(read_checked("mouth-video.json", 8192))
+                jaw = hashlib.sha256(read_checked("mouth.jaw")).hexdigest()
+                if not isinstance(meta, dict) or jaw != meta.get("jaw_sha256"):
+                    raise ValueError
+                video = read_checked("mouth.mp4")
+                if video[4:8] != b"ftyp" or hashlib.sha256(video).hexdigest() != meta.get("mp4_sha256"):
+                    raise ValueError
+            except (ValueError, OSError, RuntimeError):
+                return self._send(404, {"error": "No matching video"})
+            return self._send(200, video, "video/mp4", {"X-Jaw-SHA256": jaw})
+        if u.path == "/api/mouth-review":
+            if not self._token_ok():
+                return self._send(403, {"error": "token"})
+            ws = _CB.workspace_root().resolve()
+            path = ws / "05_reports" / "StudioReview" / "mouth.jaw"
+            try:
+                if path.resolve(strict=True) != path or not path.is_file() or path.stat().st_size > 128*1024*1024:
+                    raise ValueError
+                with path.open("rb") as src:
+                    data = src.read(128*1024*1024+1)
+                if not data.startswith(b"JAW1") or len(data)>128*1024*1024:
+                    raise ValueError
+            except (ValueError, OSError, RuntimeError):
+                return self._send(404, {"error": "No mouth review data"})
+            return self._send(200, data, "application/octet-stream")
         if u.path == "/api/models":
             if not self._token_ok(q):
                 return self._send(403, {"error": "token"})

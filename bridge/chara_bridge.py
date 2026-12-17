@@ -92,7 +92,7 @@ VID_EXT = {".mp4": "video/mp4", ".webm": "video/webm"}
 MODEL_EXT = {".glb": "model/gltf-binary", ".vrm": "model/gltf-binary"}
 SHOW_EXT = {**IMG_EXT, **VID_EXT, **MODEL_EXT}
 ASSET_EXT = (".blend", ".glb", ".gltf", ".fbx", ".obj", ".vrm", ".usd", ".usdz", ".stl")
-DATA_URL = re.compile(r"^data:image/(png|jpeg|webp);base64,")
+DATA_URL = re.compile(r"^data:(image/(?:png|jpeg|webp)|video/(?:mp4|webm));base64,")
 ID_RE = re.compile(r"^[0-9]{8}-[0-9]{6}-[0-9a-f]{4}$")
 STAMP = str(int(Path(__file__).stat().st_mtime))
 
@@ -390,6 +390,71 @@ def _clean_quality_profile(qp):
     }
 
 
+def _reference_policy():
+    raw = APP.read_text(encoding="utf-8").split("const REF_POLICY = ", 1)[1]
+    return json.JSONDecoder().raw_decode(raw)[0]
+
+
+def stage_references(refs, step, plan, legacy=False):
+    """Share the standalone page's literal JSON policy. No fallback to all files."""
+    plan = plan if isinstance(plan, dict) else {}
+    stage = str(step)
+    if step in (4, 8):
+        stage = plan.get(f"step{step}_sub") or plan.get(f"step{step}Sub")
+        if not isinstance(stage, str) or not stage.startswith(str(step) + "-"):
+            return [], ""
+    rules = _reference_policy()
+    allowed = rules["roles"] + ["concept"]
+    found, seen = [], set()
+    for r in refs if isinstance(refs, list) else []:
+        if not isinstance(r, dict) or r.get("role") not in allowed:
+            continue
+        if legacy and r.get("auto") and r["role"] == "目標・了承形":
+            continue
+        part = str(r.get("part", "全身"))
+        part = {"表情": "表情シート", "小物・飾り": "小物"}.get(part, part)
+        stages = r.get("stages", rules["parts"].get(part))
+        if not isinstance(stages, list) or stage not in stages:
+            continue
+        path = r.get("path")
+        if not isinstance(path, str) or not path or path in seen:
+            continue
+        seen.add(path)
+        found.append(dict(role=r["role"], part=part[:80], label=str(r.get("label", ""))[:400], path=path))
+    found.sort(key=lambda item: allowed.index(item["role"]))
+    return found[:60], stage
+
+
+def request_library(body, step, plan):
+    lib = body.get("library")
+    if isinstance(lib, dict) and lib.get("policy")==1:
+        refs, stage = stage_references(lib.get("references"), step, plan)
+        project = load_project().get("state") or {}
+        if project.get("refPolicy")==1:
+            allowed, _ = stage_references(project.get("refs"), step, plan)
+            requested = {row["path"] for row in refs}
+            refs = [row for row in allowed if row["path"] in requested]
+    else:
+        project = load_project().get("state") or {}
+        if project.get("refPolicy")==1:
+            refs, stage = stage_references(project.get("refs"), step, plan)
+        elif isinstance(lib, dict):
+            refs, stage = stage_references(lib.get("references"), step, plan, legacy=True)
+        else:
+            return None
+    return {"references":refs, "stage":stage, "policy":1,
+            "model_folders":(lib or {}).get("model_folders", []) if isinstance(lib, dict) else []}
+
+
+def reference_text(text, library):
+    if "【参照画像】" not in text or "【登録モデルフォルダ】" not in text.partition("【参照画像】")[2]:
+        return text
+    head, _, tail = text.partition("【参照画像】")
+    rest = tail.partition("【登録モデルフォルダ】")[2]
+    lines = ["- [{role} / {part}] {label} · {path}".format(**row) for row in library["references"]]
+    return head+"【参照画像】 Step "+library["stage"]+" · この工程の資料のみ使用。検査用・問題箇所を完成目標にしない。旧版や候補で補完しない。外部送信は別途承認範囲内。\n"+("\n".join(lines) or "- なし")+"\n\n【登録モデルフォルダ】"+rest
+
+
 def create_request(body):
     rid = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(2)
     d = req_dir(rid)
@@ -401,7 +466,7 @@ def create_request(body):
         "type": str(body.get("type", "step"))[:40],
         "title": str(body.get("title", ""))[:100],
         "character_name": str(body.get("character_name", ""))[:80],
-        "text": str(body.get("text", ""))[:8000],
+        "text": str(body.get("text", ""))[:65536],
         "prompt": str(body.get("prompt", ""))[:4000],
         "status": "pending",
         "created": time.time(),
@@ -432,14 +497,12 @@ def create_request(body):
         write_json(d / "plan.json", plan)
         req["files"]["plan"] = str(d / "plan.json")
 
-    lib = body.get("library")
-    if isinstance(lib, dict):
+    lib = request_library(body, req["step"], plan)
+    if lib is not None:
+        req["text"] = reference_text(req["text"],lib)
         req["library"] = {
-            "references": [
-                {k: str(r.get(k, ""))[:400] for k in ("role", "part", "label", "path")}
-                for r in (lib.get("references") or [])[:60]
-                if isinstance(r, dict)
-            ],
+            "policy": 1, "stage":lib["stage"],
+            "references":lib["references"],
             "model_folders": [
                 {
                     "label": str(s.get("label", ""))[:200],
@@ -464,25 +527,30 @@ def upload_ref(body):
     data = str(body.get("data", ""))
     m = DATA_URL.match(data)
     if not m:
-        raise ValueError("png / jpg / webp の画像だけ登録できます")
-    name = safe_name(body.get("name", ""), {"png": ".png", "jpeg": ".jpg", "webp": ".webp"}[m.group(1)])
+        raise ValueError("PNG / JPEG / WebP / MP4 / WebM")
+    ext = {mime:ext for ext,mime in {**IMG_EXT,**VID_EXT}.items()}[m.group(1)]
+    data_bytes = base64.b64decode(data.split(",",1)[1],validate=True)
+    sha1 = hashlib.sha1(data_bytes).hexdigest()
     rdir = refs_dir()
-    rdir.mkdir(parents=True, exist_ok=True)
-    (rdir / name).write_bytes(base64.b64decode(data.split(",", 1)[1]))
-    return {"name": name, "path": str(rdir / name)}
+    rdir.mkdir(parents=True,exist_ok=True)
+    name = "ref_"+sha1+ext
+    dest = rdir/name
+    if not dest.exists():
+        dest.write_bytes(data_bytes)
+    return {"name":name,"path":str(dest),"sha1":sha1}
 
 
 def keep_result(body):
     base = (req_dir(body.get("id")) / "results").resolve()
     src = (base / Path(str(body.get("name", ""))).name).resolve()
-    if src.parent != base or not src.is_file() or src.suffix.lower() not in IMG_EXT:
+    if src.parent != base or not src.is_file() or src.suffix.lower() not in (*IMG_EXT, *VID_EXT):
         raise ValueError("その結果はありません")
     name = "%s_%s" % (body.get("id"), src.name)
     rdir = refs_dir()
     rdir.mkdir(parents=True, exist_ok=True)
     if not (rdir / name).is_file():
         shutil.copyfile(src, rdir / name)
-    return {"name": name, "path": str(rdir / name)}
+    return {"name": name, "path": str(rdir / name), "sha1": _workspace._file_sha1(rdir / name)}
 
 
 def scan_path(body):
@@ -586,6 +654,8 @@ def save_project(body):
     state = body.get("state")
     if not isinstance(state, dict):
         raise ValueError("state はオブジェクトで指定してください")
+    if state.get("refPolicy") != 1 and (load_project().get("state") or {}).get("refPolicy")==1:
+        raise ValueError("参照素材の管理形式が更新されました。ページを再読み込みしてください。")
     clean = _strip_secret_keys(state)
     now = time.time()
     clean["updated_at"] = now
@@ -919,7 +989,7 @@ def project_updated_at():
         return None
 
 
-def _apply_project_progress(step=None, checked_indices=None, check_all=False, diag_updates=None, expected_len=None):
+def _apply_project_progress(step=None, checked_indices=None, check_all=False, diag_updates=None, expected_len=None, face_stage=None):
     loaded = load_project()
     st = dict(loaded["state"]) if loaded.get("exists") and isinstance(loaded.get("state"), dict) else {}
     if step is not None and (checked_indices is not None or check_all):
@@ -934,6 +1004,11 @@ def _apply_project_progress(step=None, checked_indices=None, check_all=False, di
             for i in (checked_indices or [])
             if isinstance(i, (int, float)) and not isinstance(i, bool) and 0 <= int(i) < 32
         ]
+        if face_stage in _FACE_PHASES:
+            for name in list(_FACE_PHASES)[list(_FACE_PHASES).index(face_stage)+1:]:
+                for idx in _FACE_PHASES[name]:
+                    if idx < len(cur):
+                        cur[idx]=False
         if check_all:
             fallback = (
                 int(expected_len)
@@ -1089,15 +1164,24 @@ def resolve_skill_reference_paths(plan_data, skills_info, step=None, lang="ja"):
 _PLAN_SUMMARY_KEYS = (
     "step4_sub",
     "step8_sub",
+    "faceWorkflow",
     "expression",
     "irisShape",
     "faceFormMode",
+    "convexEye",
+    "localSurfaceReview",
+    "keepJawShape",
+    "headLayers",
+    "preserveLipProfile",
     "mouthTopology",
     "expressionStyle",
     "reviewViews",
     "toonBuild",
+    "outlineReview",
+    "toonBaseline",
     "winkStyle",
     "mouthRigMode",
+    "mouthRigResolved",
     "retopoBake",
     "tripoPartSplit",
     "grayscaleClayThreeview",
@@ -1168,6 +1252,18 @@ def for_agent(req, with_plan=False):
                 plan_data = loaded_plan
         except Exception:  # noqa: BLE001
             plan_data = None
+    # Keep the original job on disk. Never reintroduce retired references on resume.
+    if req.get("status") in ("pending","running","working","waiting_user"):
+        current = load_project().get("state") or {}
+        if current.get("refPolicy")==1:
+            previous = req.get("library") or {}
+            rows, stage = stage_references(current.get("refs"),req["step"],plan_data)
+            if previous.get("policy")==1:
+                paths = {r["path"] for r in previous.get("references",[])}
+                rows = [r for r in rows if r["path"] in paths]
+            out["library"] = {**previous, "policy":1, "stage":stage, "references":rows}
+            out["text"] = reference_text(out.get("text") or "",out["library"])
+    out["reference_rule"] = "工程別の library.references のみ使用。採用形、動作、検査例を区別し、同角度・同時刻の計測値、差分と未確認点を報告。"
     ref_paths, unresolved_refs = resolve_skill_references(
         plan_data,
         out["skills"],
@@ -1177,6 +1273,9 @@ def for_agent(req, with_plan=False):
     out["skill_reference_paths"] = ref_paths
     out["unresolved_skill_refs"] = unresolved_refs
     out["plan_summary"] = _extract_plan_summary(plan_data)
+    video = _policies.expression_video_settings(int(req.get("step") or 1), plan_data)
+    if video:
+        out["plan_summary"]["expressionVideo"] = video
     out["skill_read_rule"] = (
         "工程着手前に必ず skill_reference_paths の実ファイル本文を読み直し、要約や過去メモだけで簡略化・逸脱しないこと。"
     )
@@ -1427,6 +1526,10 @@ def t_connection(a):
 
 
 def t_update_progress(a):
+    if str(a.get("step")) in ("4","8"):
+        protected={4,5} if str(a["step"])=="4" else {1,5,6,10}
+        if a.get("check_all") or protected.intersection(a.get("checked_indices") or []):
+            raise ValueError("目と顎の必須検査は complete_request で証跡を提出してください")
     touch_seen()
     return _apply_project_progress(
         step=a.get("step"),
@@ -1504,7 +1607,7 @@ def _extract_finding_codes(doc):
     return codes
 
 
-def _inspect_audit_report_json(tool, report_path):
+def _inspect_audit_report_json(tool, report_path, *, deferred_eye=False):
     try:
         doc = json.loads(Path(report_path).read_text(encoding="utf-8-sig"))
     except Exception as exc:  # noqa: BLE001
@@ -1523,6 +1626,17 @@ def _inspect_audit_report_json(tool, report_path):
     fc = doc.get("finding_count")
     mech = doc.get("mechanical")
     mech_fc = mech.get("finding_count") if isinstance(mech, dict) else None
+    if deferred_eye:
+        # Only defer the two geometric heuristics. _check_eye_detail resolves
+        # each raw finding against the same saved model and motion.
+        issues = doc.get("findings")
+        if not (doc.get("command") == "eye-audit" and doc.get("status") == "findings"
+                and isinstance(issues,list) and issues and mech_fc == len(issues)
+                and fc in (None, len(issues)) and not doc.get("warnings") and not mech.get("warnings")
+                and all(isinstance(f,dict) and f.get("code") in ("eyelash_inverted_normals","highlight_behind_shadow")
+                        for f in issues)):
+            raise ValueError("eye-detail: 未解消の監査項目があります")
+        return doc
     if _is_positive_num(fc) or _is_positive_num(mech_fc):
         cnt = fc if _is_positive_num(fc) else mech_fc
         codes = _extract_finding_codes(doc)
@@ -1549,7 +1663,7 @@ def _inspect_audit_report_json(tool, report_path):
     return doc
 
 
-def _validate_audit_evidence(raw):
+def _validate_audit_evidence(raw, *, eye_review=False):
     if not isinstance(raw, list):
         raise ValueError("audit_evidence は配列で指定してください")
     cleaned = []
@@ -1563,7 +1677,8 @@ def _validate_audit_evidence(raw):
         ec = item.get("exit_code")
         if isinstance(ec, bool) or not isinstance(ec, int):
             raise ValueError("audit_evidence[%d].exit_code は整数で指定してください" % idx)
-        if ec != 0:
+        deferred = eye_review and tool in ("eye-audit","eye_audit") and ec == 2
+        if ec != 0 and not deferred:
             raise ValueError("監査 %s が失敗しています (exit_code=%d)" % (tool, ec))
         rp = ""
         for k in ("report_path", "report", "path", "file"):
@@ -1575,7 +1690,7 @@ def _validate_audit_evidence(raw):
             raise ValueError("audit_evidence[%d] には report_path（実在する監査レポート JSON パス）の指定が必須です" % idx)
         if not Path(rp).is_file():
             raise ValueError("監査レポートが存在しません: %s" % rp)
-        doc = _inspect_audit_report_json(tool, rp)
+        doc = _inspect_audit_report_json(tool, rp, deferred_eye=deferred)
         entry = {"tool": tool, "exit_code": ec, "report_path": rp}
         cleaned.append(entry)
         docs.append(doc)
@@ -1605,6 +1720,10 @@ def _required_audit_tools_for_request(req, plan):
     if step == 6:
         return [("lida_hand_rig", ("lida_hand_rig", "hand_rig", "hand-rig"))]
     if step == 8:
+        if step8_sub == "8-1A":
+            return [("eye-audit", ("eye-audit","eye_audit"))]
+        if step8_sub == "8-1B":
+            return [("shape_key_sweep", ("shape_key_sweep","shape-key-sweep"))]
         if step8_sub == "8-2":
             tools = [("shape_key_sweep", ("shape_key_sweep", "shape-key-sweep"))]
             if "フェイシャルリグ" in str(plan.get("expression")):
@@ -1648,6 +1767,363 @@ def _verify_required_audit_tools(required_tools, cleaned_ev, ev_docs):
         raise ValueError("必須監査ツールの証跡が不足しています: %s" % ", ".join(missing))
 
 
+def _check_outline_pair(req, plan):
+    # Only newly generated 4-4 plans opt in. Compare the registered snapshots,
+    # never the original paths, which may have been overwritten after upload.
+    if (req.get("step") != 4 or not plan or plan.get("step4_sub") != "4-4"
+            or plan.get("outlineReview") != "paired-images-v1"):
+        return
+    folder = req_dir(req["id"]) / "results"
+    pairs = {}
+    for item in req.get("results", ()):
+        if item.get("kind") != "image":
+            continue
+        label = item.get("label", "").strip()
+        tag, _, view = label.partition("]")
+        if tag not in ("[outline-on", "[outline-off"):
+            continue
+        filename = item.get("name", "")
+        if not filename or Path(filename).name != filename:
+            continue
+        path = folder / filename
+        if not path.is_file() or path.is_symlink() or not path.stat().st_size:
+            continue
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for block in iter(lambda: stream.read(65536), b""):
+                digest.update(block)
+        pair = pairs.setdefault(view.strip(), {})
+        pair[tag] = digest.digest()
+    if not any(len(set(pair.values())) == 2 for pair in pairs.values()):
+        raise ValueError("4-4 requires distinct matched images / 同一画角の輪郭線あり・なしを別画像で登録してください "
+                         "([outline-on] Front, [outline-off] Front)")
+
+
+def _orbit_media(path):
+    """Read the registered local video, never follow playlists or remote resources."""
+    from fractions import Fraction
+    try:
+        run = subprocess.run([
+            "ffprobe", "-v", "error", "-protocol_whitelist", "file",
+            "-f", "mov" if path.suffix.lower()==".mp4" else "matroska",
+            "-select_streams", "v:0", "-count_frames", "-show_entries",
+            "stream=avg_frame_rate,nb_read_frames,width,height", "-of", "json", str(path)
+        ], capture_output=True, check=True, timeout=90)
+        st = json.loads(run.stdout)["streams"][0]
+        return int(st["nb_read_frames"]),float(Fraction(st["avg_frame_rate"])),st["width"],st["height"]
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, ZeroDivisionError, TypeError) as exc:
+        raise ValueError("eye-orbit: ffprobe で回転動画を確認できません。PATH と動画を確認してください") from exc
+
+
+def _check_eye_orbit(req, plan, doc, folder, checksum):
+    import math
+    def need(ok, msg):
+        if not ok:
+            raise ValueError("eye-orbit: "+msg)
+    def num(v):
+        return type(v) in (float,int) and math.isfinite(v)
+    orbit=doc.get("eye_orbit")
+    need(isinstance(orbit,dict),"連続回転動画と画角変形の記録が必要です")
+    need(orbit.get("model_sha256")==doc["model_sha256"],"保存版の不一致")
+    need(orbit.get("matched") is True and orbit.get("reviewed") is True and
+         isinstance(orbit.get("review"),str) and orbit["review"].strip(),"同期比較・再生所見が必要です")
+    rows=orbit.get("samples")
+    fps=orbit.get("fps")
+    need(num(fps) and fps>0 and isinstance(rows,list) and len(rows)>=9,"全コマの記録が必要です")
+    need(all(isinstance(r,list) and len(r)==5 and all(num(v) for v in r)
+             and abs(r[0])<=180 and abs(r[1])<=90 and 0<=r[2]<=1 and r[3]>=0 and 0<=r[4]<=0.001
+             for r in rows),"角度・閉眼率・変位・髪への漏れを確認してください")
+    need(all(any(abs(r[0]-a)<=3 for r in rows) for a in (-90,-45,0,45,90))
+         and min(r[1] for r in rows)<=-10 and max(r[1] for r in rows)>=10,
+         "左右の真横、斜め、正面通過、あおり、俯瞰が必要です")
+    need(all(abs(x[0]-y[0])<=6 and abs(x[1]-y[1])<=6 for x,y in zip(rows,rows[1:])),
+         "カメラの跳びがあります")
+    need(sum(abs(r[0])<5 for r in rows)<len(rows)/4 and
+         all(abs(r[0])>=5 or max(abs(r[0]-q[0]) for q in rows[i:i+max(2,round(fps*.4))])>.1
+             for i,r in enumerate(rows[:-max(1,round(fps*.4))])),
+         "正面は通過のみ。固定区間を除いてください")
+    rest=_policies.resolve_mouth_mode(plan) in ("neutral","preserve")
+    if not rest:
+        need(all(any(test(r[2]) and abs(r[0])>=25 for r in rows) for test in
+                 (lambda v:v<=.05,lambda v:.25<=v<=.75,lambda v:v>=.95)),
+             "回転中の開眼、半目、閉眼が必要です")
+        need(all(any(sign*r[0]>=40 and r[3]>.001 for r in rows) for sign in (-1,1)),
+             "左右の画角変形の実測が必要です。カメラ移動だけでは完了できません")
+        need(any(abs(r[0])<=3 and abs(r[1])<=3 and r[3]<=.001 for r in rows),
+             "正面で補正が解除されることを確認してください")
+    hashes=orbit.get("videos")
+    need(isinstance(hashes,dict),"動画のSHA256がありません")
+    seen={doc.get("eye_base",{}).get("video_sha256")}
+    for label in ("[eye-orbit]","[eye-orbit-hair]"):
+        entries=[it for it in req.get("results",[]) if it.get("kind")=="video" and it.get("label")==label]
+        need(entries,label+" 動画を登録してください")
+        name=entries[-1].get("name","")
+        need(isinstance(name,str) and name and Path(name).name==name,label+" 動画名が不正です")
+        path=folder/name
+        need(path.suffix.lower() in VID_EXT and not path.is_symlink() and path.is_file(),label+" 動画がありません")
+        h=checksum(path)
+        need(h==hashes.get(label) and h not in seen,label+" 動画の差替・重複")
+        seen.add(h)
+        frames,rate,width,height=_orbit_media(path)
+        need(frames==len(rows) and abs(rate-fps)<.01 and width>0 and height>0,label+" 記録と動画の尺・fpsが違います")
+
+
+def _check_eye_detail(req, plan, doc, docs, folder, checksum):
+    """Match the dynamic eyelid review to the source, orbit and unedited eye-audit."""
+    import math
+    def need(ok, reason):
+        if not ok:
+            raise ValueError("eye-detail: " + reason)
+    def count(n):
+        return type(n) is int and n >= 0
+    def text(v):
+        return isinstance(v, str) and bool(v.strip())
+    def array(v):
+        return isinstance(v, list) and all(isinstance(x, dict) for x in v)
+    x = doc.get("eye_detail")
+    orbit = doc["eye_orbit"]
+    rows = orbit["samples"]
+    need(isinstance(x, dict) and x.get("model_sha256") == doc["model_sha256"]
+         and x.get("stage") == plan["step8_sub"], "同じ工程と保存版で eye_detail を提出してください")
+    need(all(x.get(k) is True for k in ("synced", "hair_off", "lashes_off_id", "lid_wall_id",
+                                       "line_reviewed", "colors_checked")), "表示条件・原画照合・コマ送りの確認が必要です")
+    videos = [r for r in req.get("results", []) if r.get("kind") == "video" and r.get("label") == "[eye-lids]"]
+    name = videos[-1].get("name") if videos else None
+    need(text(name) and Path(name).name == name, "[eye-lids] 通常表示と上下瞼・内壁の色分け動画が必要です")
+    path = folder / name
+    need(path.suffix.lower() in VID_EXT and path.is_file() and not path.is_symlink(), "[eye-lids] 動画がありません")
+    digest = checksum(path)
+    need(digest == x.get("video_sha256") and digest not in orbit["videos"].values()
+         and digest != doc["eye_base"]["video_sha256"], "[eye-lids] 動画の重複または差替")
+    frames, fps, width, height = _orbit_media(path)
+    need(frames == len(rows) and abs(fps-orbit["fps"]) < .01 and min(width,height)>0,
+         "[eye-lids] 回転動画とコマ数・fpsが異なります")
+    audits = [d for d in docs if d.get("command") == "eye-audit"]
+    need(len(audits) == 1, "標準 eye-audit の原本が1件必要です")
+    audit = audits[0]
+    need(isinstance(audit.get("input"),dict) and audit["input"].get("sha256") == doc["model_sha256"]
+         and audit.get("schema") == "lida.model-tools.report.v1", "eye-audit の版が一致しません")
+    findings = audit.get("findings")
+    mech = audit.get("mechanical")
+    need(array(findings) and isinstance(mech,dict) and count(mech.get("finding_count"))
+         and mech["finding_count"] == len(findings) and audit.get("status")==("findings" if findings else "ok"),
+         "eye-audit の状態と件数が一致しません")
+    for key in ("eye_issues","eyelash_issues","material_and_layer_issues"):
+        need(array(audit.get(key)), "未検査 " + key)
+    need(audit["eye_issues"] + audit["eyelash_issues"] + audit["material_and_layer_issues"] == findings,
+         "eye-audit の内訳を確認してください")
+    lashes = audit.get("eyelashes")
+    eyes = audit.get("eyes")
+    white, glint = audit.get("eye_materials"), audit.get("highlight_materials")
+    need(isinstance(lashes,dict) and isinstance(eyes,dict) and array(white) and array(glint),
+         "最新の eye-audit で白目・睫毛・光点を測定してください")
+    sides = x.get("sides")
+    need(isinstance(sides,dict) and all(isinstance(sides.get(k),dict) for k in ("L","R")), "左右の記録が必要です")
+    neutral = _policies.resolve_mouth_mode(plan) in ("neutral","preserve")
+    allowed = set()
+    for side in ("L","R"):
+        a = sides[side]
+        for field in ("eye","sclera","lash","glint","line_review","depth_review","normal_review"):
+            need(text(a.get(field)), side+" 記録不足 "+field)
+        need(a["eye"] in eyes and any(m.get("object")==a["eye"] and m.get("material")==a["sclera"]
+             and m.get("has_image_texture") is True for m in white), side+" 白目画像の出力接続が必要です")
+        need(any(m.get("object")==a["glint"] and m.get("alpha_linked") is True for m in glint)
+             and a.get("mask_verified") is True, side+" 光点の透明度マスクを確認してください")
+        normal = lashes.get(a["lash"])
+        need(isinstance(normal,dict) and count(normal.get("face_count")) and normal["face_count"]>0
+             and all(count(normal.get(k)) and normal[k]==0 for k in ("inward_faces","backward_faces","degenerate_faces"))
+             and count(normal.get("downward_faces")) and normal["downward_faces"]<=normal["face_count"],
+             side+" 睫毛の下向き傾斜と内向き・裏返りを分離してください")
+        need(count(a.get("line_defects")) and a["line_defects"]==0, side+" 瞼の線のがたつき・はみ出しが残っています")
+        gap = a.get("min_shadow_gap_mm")
+        need(type(gap) in (int,float) and math.isfinite(gap) and gap>0 and count(a.get("paired_rays"))
+             and a["paired_rays"]>0, side+" 光点と影の同一視線上の前後関係を確認してください")
+        seq = a.get("frames")
+        need(isinstance(seq,list) and len(seq)==frames, side+" 全コマの交差検査が必要です")
+        for i, r in enumerate(seq):
+            need(isinstance(r,list) and len(r)==9 and count(r[0]) and r[0]==i
+                 and type(r[1]) in (float,int) and 0<=r[1]<=1 and all(count(v) for v in r[2:]),
+                 f"{side} F{i} 記録形式・順番")
+            need(not any(r[2:6]) and r[7]==0 and (r[1]<1 or r[8]==0),
+                 f"{side} F{i} 交差・色漏れ・法線異常・光点の遮蔽を修正してください")
+        need(any(r[6]>0 for r in seq) and any(r[1]<=.05 and r[8]>0 for r in seq),
+             side+" 開眼時に光点と色分けの検出を確認してください")
+        if normal["downward_faces"]>0:
+            allowed.add(("eyelash_inverted_normals",a["lash"]))
+        allowed.add(("highlight_behind_shadow",a["glint"]))
+    for field in ("eye","lash","glint"):
+        need(sides["L"][field]!=sides["R"][field], "左右を別々に測定してください "+field)
+    pairs = [(l[1],r[1]) for l,r in zip(sides["L"]["frames"],sides["R"]["frames"])]
+    need(all(abs(max(pair)-sample[2])<=.0001 for pair,sample in zip(pairs,rows)), "閉眼率が回転記録と不一致です")
+    if not neutral:
+        need(all(any(l==a and r==b for l,r in pairs) for a,b in ((1,1),(1,0),(0,1)))
+             and all(any(.25<=pair[j]<=.75 for pair in pairs) for j in (0,1)),
+             "両目の半目・完全閉眼と左右ウインクを確認してください")
+    for issue in findings:
+        key = (issue.get("code"), issue.get("object"))
+        need(all(text(v) for v in key) and key in allowed, "未解決の警告 "+str(key))
+        if key[0]=="eyelash_inverted_normals":
+            need(issue.get("inverted_faces")==lashes[key[1]]["downward_faces"], "下向き以外の睫毛の異常があります")
+        allowed.remove(key)
+
+
+def _check_facial_review(req, plan, docs):
+    import math
+    step = req.get("step")
+    plan = plan or {}
+    if req.get("type") == "cleanup":
+        return
+    if step != 8 and not (step == 4 and plan.get("step4_sub") == "4-2"):
+        return
+    def verify(ok, reason):
+        if not ok:
+            raise ValueError("face_review: " + reason)
+    def text_ok(s):
+        return isinstance(s, str) and bool(s.strip())
+    def numeric(v):
+        return type(v) in (int, float) and math.isfinite(v)
+    reports = [d for d in docs if d.get("tool") == "face_review"]
+    verify(len(reports) == 1, "同一保存版の目と顎の検収報告が必要です")
+    doc = reports[0]
+    verify(doc.get("status") == "ok" and doc.get("finding_count") == 0 and not doc.get("findings"), "未解決箇所があります")
+    digest = doc.get("model_sha256")
+    verify(isinstance(digest,str) and re.fullmatch("[a-f0-9]{64}",digest), "model_sha256")
+    def checksum(path):
+        h = hashlib.sha256()
+        with path.open("rb") as f:
+            for block in iter(lambda: f.read(1048576), b""):
+                h.update(block)
+        return h.hexdigest()
+    folder = req_dir(req["id"]) / "results"
+    photos = {}
+    model = False
+    for item in req.get("results", []):
+        if item.get("label") == "[face-source]" and item.get("kind") == "file":
+            src = Path(item.get("path",""))
+            if src.suffix.lower() == ".blend" and src.is_file() and not src.is_symlink() and checksum(src) == digest:
+                model = True
+        if item.get("kind") != "image":
+            continue
+        name = item.get("name","")
+        if not name or Path(name).name != name:
+            continue
+        path = folder / name
+        if path.is_file() and not path.is_symlink() and path.suffix.lower()==".png":
+            with path.open("rb") as f:
+                header = f.read(24)
+            if header[:8] == bytes.fromhex("89504e470d0a1a0a") and header[12:16]==b"IHDR":
+                photos[item["label"]] = (checksum(path),header[16:24])
+    verify(model, "登録した [face-source] .blend の版が異なります")
+    for d in docs:
+        source = d.get("input")
+        if isinstance(source,dict) and source.get("sha256"):
+            verify(source["sha256"].lower()==digest, "監査対象の版が異なります")
+    images = doc.get("images")
+    verify(isinstance(images,dict) and text_ok(doc.get("reference")), "原画と画像の照合が必要です")
+    used=set()
+    def photo(key):
+        actual = photos.get(key)
+        verify(actual and actual[0]==images.get(key) and actual[0] not in used, key+" 未登録・差替・重複")
+        used.add(actual[0])
+        return actual[1]
+    stage=plan.get("step8_sub")
+    views=doc.get("eyes")
+    if step==4 or stage!="8-1B":
+        for view in ("front","L45","R45","L90","R90"):
+            verify(isinstance(views,dict) and text_ok(views.get(view)), view+" 目の造形の所見がありません")
+            verify(photo("[hair-off] "+view)==photo("[hair-on] "+view), view+" 比較画像の寸法が違います")
+        verify(doc.get("eyes_checked") is True, "髪なしと髪ありの目視確認が必要です")
+    if step==4 or stage in ("8-1A","8-1C"):
+        base=doc.get("eye_base")
+        verify(isinstance(base,dict) and base.get("model_sha256")==digest, "[eye-base] 補正前の保存版を確認してください")
+        verify(all(base.get(k) is True for k in ("view_disabled","hair_off","clay","wall_id","step_free"))
+               and all(text_ok(base.get(k)) for k in ("L90","R90")),
+               "[eye-base] 画角補正前にクレイと内壁の色分けで左右の段差を解消してください")
+        angles=base.get("yaw")
+        verify(isinstance(angles,list) and angles and all(numeric(a) and abs(a)<=180 for a in angles)
+               and all(any(abs(a-target)<=3 for a in angles) for target in (-90,-45,0,45,90))
+               and all(abs(a-b)<=6 for a,b in zip(angles,angles[1:]))
+               and sum(abs(a)<5 for a in angles)<len(angles)/4,"[eye-base] 左右の横顔を結ぶ連続回転が必要です")
+        files=[it.get("name") for it in req.get("results",[]) if it.get("kind")=="video" and it.get("label")=="[eye-base]"]
+        verify(files and text_ok(files[-1]) and Path(files[-1]).name==files[-1],"[eye-base] 回転動画がありません")
+        clip=folder/files[-1]
+        verify(clip.suffix.lower() in VID_EXT and not clip.is_symlink() and clip.is_file()
+               and checksum(clip)==base.get("video_sha256"),"[eye-base] 動画の差替・欠落")
+        frames,rate,width,height=_orbit_media(clip)
+        verify(frames==len(angles) and min(rate,width,height)>0,"[eye-base] 動画と角度の記録が一致しません")
+    if step==8 and stage in ("8-1A","8-1C"):
+        _check_eye_orbit(req,plan,doc,folder,checksum)
+        _check_eye_detail(req,plan,doc,docs,folder,checksum)
+    if stage=="8-1A":
+        return
+    if step!=8 or _policies.resolve_mouth_mode(plan) in ("neutral","preserve"):
+        return
+    if stage=="8-1C":
+        photo("[combined] smile-blink")
+        combo=doc.get("combined")
+        verify(isinstance(combo,dict) and text_ok(combo.get("review")), "統合表情の記録が必要です")
+        for name in ("aa+blink","ih+blinkLeft","ou+blink","ee+blinkRight","oh+blink","happy+blink"):
+            sample=combo.get(name)
+            verify(isinstance(sample,dict) and type(sample.get("samples")) is int and sample["samples"]>=5
+                   and sample.get("folds")==0 and sample.get("collapsed")==0, name+" 中間変形の再検査が必要です")
+        for field in ("overlap_mm","residual_gap_mm"):
+            verify(numeric(combo.get(field)) and 0<=combo[field]<=0.05,"笑顔と閉眼の重ね合わせを確認してください")
+    photo("[jaw] profile")
+    verify(text_ok(doc.get("jaw_bone")) and text_ok(doc.get("jaw_review")), "顎ボーンと目視結果が必要です")
+    fields=("deg","upper_mm","lower_mm","chin_mm","gap_mm","follow_error_mm")
+    for mode in ("bone","corrective","combined"):
+        rows=(doc.get("jaw") or {}).get(mode)
+        verify(isinstance(rows,list) and len(rows)==9, mode+" 往復9点が必要です")
+        for t,r in zip((0,25,50,75,100,75,50,25,0),rows):
+            verify(isinstance(r,dict) and r.get("pct")==t and all(numeric(r.get(k)) and r[k]>=0 for k in fields), mode+" 測定不備")
+            verify(r["upper_mm"]<=0.05 and r["follow_error_mm"]<=0.1, mode+" 上歯固定・下歯追従を確認")
+            if not t:
+                verify(max(r[k] for k in fields)<=0.05, mode+" ゼロに戻りません")
+            elif mode=="corrective":
+                verify(max(r["deg"],r["lower_mm"],r["chin_mm"])<=0.1, "補正に顎の二重変形")
+            else:
+                verify(min(r["deg"],r["chin_mm"],r["lower_mm"],r["gap_mm"])>0.01, mode+" 顎骨で開口していません")
+        if mode!="corrective":
+            verify(all(rows[i]["deg"]<rows[i+1]["deg"] for i in range(4)), mode+" 回転角")
+            for i in range(4):
+                verify(all(abs(rows[i][k]-rows[8-i][k])<=0.05 for k in fields), mode+" 復路差")
+    for a,b in zip(doc["jaw"]["bone"],doc["jaw"]["combined"]):
+        verify(max(abs(a[k]-b[k]) for k in ("deg","chin_mm","lower_mm"))<=0.1, "合成で顎と下歯が二重に動いています")
+    checks = doc.get("poses")
+    for name in ("aa","ih","ou","ee","oh","happy"):
+        row=checks.get(name) if isinstance(checks,dict) else None
+        verify(isinstance(row,dict) and all(numeric(row.get(k)) and 0<=row[k]<=0.1 for k in ("upper_mm","follow_error_mm","reset_mm")) and row["upper_mm"]<=0.05 and numeric(row.get("deg")) and row["deg"]>0, name+" 顎・歯の測定が必要です")
+
+
+
+_FACE_PHASES = {"8-1A":[0,1], "8-1B":[3,4,6], "8-1C":[2,5], "8-2":[7,8,9,10]}
+
+
+def _face_sequence(req,plan,docs):
+    stage=(plan or {}).get("step8_sub")
+    if req.get("step")!=8 or stage not in _FACE_PHASES or req.get("type")=="cleanup":
+        return
+    prior=[r for r in all_reqs() if r.get("status")=="done" and r.get("face_stage") in _FACE_PHASES]
+    last=max(prior,key=lambda r:r.get("face_finished",0),default={})
+    order=list(_FACE_PHASES)
+    # A fresh review invalidates older downstream checks. Historical 8-2 projects
+    # retain their stand-alone extension path until a split review is started.
+    if stage!="8-1A" and (stage!="8-2" or prior or (plan or {}).get("faceWorkflow")=="split-v1"):
+        if not last or order.index(last["face_stage"])+1 < order.index(stage):
+            raise ValueError("先に "+order[order.index(stage)-1]+" の検収が必要です")
+    doc=next(d for d in docs if d.get("tool")=="face_review")
+    if stage in ("8-1A","8-1C"):
+        req["eye_base_verified"]=True
+        req["eye_orbit_verified"]=True
+        req["eye_detail_verified"]=True
+    latest_eye = max((r for r in prior if r.get("face_stage")=="8-1A"),
+                     key=lambda r:r.get("face_finished",0), default={})
+    if stage in ("8-1B","8-1C") and not all(latest_eye.get(k) is True for k in
+            ("eye_base_verified","eye_orbit_verified","eye_detail_verified")):
+        raise ValueError("先に 8-1A の連続回転動画で目頭・画角変形・閉眼の再検査を完了してください")
+    req.update(face_stage=stage,face_finished=time.time(),face_model=doc["model_sha256"])
+
+
 def t_complete(a):
     req = load_req(a.get("id"))
     if req.get("status") in ("cancelled", "done"):
@@ -1661,10 +2137,15 @@ def t_complete(a):
                 plan = loaded_plan
         except Exception:  # noqa: BLE001
             plan = None
+    _check_outline_pair(req, plan)
     cleaned_ev, ev_docs = [], []
     if a.get("audit_evidence") is not None:
-        cleaned_ev, ev_docs = _validate_audit_evidence(a.get("audit_evidence"))
+        detail = (req.get("step")==8 and req.get("type")!="cleanup"
+                  and (plan or {}).get("step8_sub") in ("8-1A","8-1C"))
+        cleaned_ev, ev_docs = _validate_audit_evidence(a.get("audit_evidence"), eye_review=detail)
     _verify_required_audit_tools(_required_audit_tools_for_request(req, plan), cleaned_ev, ev_docs)
+    _check_facial_review(req, plan, ev_docs)
+    _face_sequence(req,plan,ev_docs)
     if a.get("audit_evidence") is not None:
         req["audit_evidence"] = cleaned_ev
     if a.get("read_refs") is not None and isinstance(a.get("read_refs"), list):
@@ -1674,6 +2155,9 @@ def t_complete(a):
     save_req(req)
     out = {"ok": True}
     checked_idxs = a.get("checked_indices")
+    if req.get("face_stage") in _FACE_PHASES:
+        checked_idxs=_FACE_PHASES[req["face_stage"]]
+        a=dict(a,check_all=False)
     check_all = bool(a.get("check_all", False))
     if check_all and not (req.get("results") or []):
         check_all = False
@@ -1704,6 +2188,7 @@ def t_complete(a):
             check_all=check_all,
             diag_updates=a.get("diag_updates"),
             expected_len=expected_len,
+            face_stage=req.get("face_stage"),
         )
     return out
 

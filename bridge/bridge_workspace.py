@@ -241,7 +241,7 @@ def sync_workspace_refs(body=None):
 
     candidates.sort(key=lambda x: (x[0], x[1], x[2]))
     scanned = len(candidates)
-    selected = candidates[:12]
+    selected = candidates if body.get("scan_all") else candidates[:12]
 
     refs_root = _CB.refs_dir()
     refs_root.mkdir(parents=True, exist_ok=True)
@@ -271,6 +271,7 @@ def sync_workspace_refs(body=None):
 
     added = []
     for _prio, _neg_mt, rel_str, src, part, label in selected:
+        if len(added)>=12: break
         if str(src).replace("\\", "/").lower() in existing_paths_norm:
             continue
         try:
@@ -293,7 +294,7 @@ def sync_workspace_refs(body=None):
                 "label": label,
                 "name": dest_name,
                 "path": str(dest),
-                "role": "目標・了承形",
+                "role": "候補",
                 "part": part,
                 "auto": True,
                 "source_rel": rel_str,

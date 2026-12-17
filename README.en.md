@@ -1,15 +1,22 @@
-# Lida3DCharaMakeStudio
+# Lida3DCharaMakeStudio v2
 
-[日本語](README.md) · English
+[日本語](README.md) · English · [Download v2.0.0.0 (ZIP)](https://github.com/Lida-V/3DCharaMakeStudio/archive/refs/tags/v2.0.0.0.zip) · [Changelog](CHANGELOG.md)
 
-![Lida3DCharaMakeStudio](docs/ogp.png)
+![3DCharaMakeStudio v2 guides you through 10 steps of 3D character creation](docs/ogp.png)
 
-An app that guides 3D character production through **10 steps**, from settling the character design to the final inspection.
-Based on the production procedures of [3DCharaMakeSkills-Lida](https://github.com/Lida-V/3DCharaMakeSkills-Lida), it sends each step to an AI agent (Claude Code, Codex, and others) and drives work in **Tripo InfHeartOS (images), TripoMCP (3D), and Blender**.
+Turn a sketch or written brief into a rigged, expressive 3D character in **10 steps**. Studio runs in your browser. Send each step to an agent such as Claude Code or Codex, then inspect the returned model in motion before export.
 
-> The app's screens are in English and Japanese: switch with the 🌐 button at the top (or open the app with `?lang=en`). English is chosen automatically when the browser is not set to Japanese. The agent guide and the step rules sent to the agent stay in Japanese; requests from the English screens ask the agent to answer in English.
+**Try it first.** Extract the ZIP and open `3DCharaMakeStudio.html`. On Windows with Python installed, launch `start-bridge.cmd` to try the bundled Fighter model in a fresh default workspace. [See setup instructions](#getting-started).
 
-## How-to video (about 1 minute, Japanese narration)
+Use 🌐 or `?lang=en` for English. The agent guide and step rules remain in Japanese. Requests from the English interface ask the agent to reply in English.
+
+## What's new in v2
+
+- **Compare two angles of one pose.** Load a model in the 3D view, then choose **Inspect · C++ → Current 3D model → Dual**. Check eyelid gaps or clothing overlaps from the front and side.
+- **Review expressions in three stages.** Test eyes and blinking, then mouth and jaw motion, then combine them in speech and smiles. Perfect Sync also flags missing or inactive ARKit channels across all 52 shapes.
+- **Choose references for each request.** Review suggested images and videos, then select the ones you need by substep and purpose.
+
+## How-to video (about 1 minute, Japanese narration, earlier interface)
 
 <a href="docs/howto.mp4"><img src="docs/howto_thumb.jpg" alt="Watch the how-to video" width="560"></a>
 
@@ -24,7 +31,7 @@ Starting the app, the 10 steps and sending requests to an agent, hair fixes with
 - **Automatic settings from motion and quality**: choose a motion level and a quality target at the start, and the plan, diagnostics, and depth of rig and penetration fixes for each step are adjusted.
 - **3D view**: rotate the models you made (`.glb` / `.vrm`) and check toon shading, expressions, hand poses, and motions on the spot.
 - **An 8-item diagnostic board**: tracks mesh, chin, penetration, material, bones, hands, eyes, and expressions as unchecked / needed / not needed / on hold / done, updated automatically from the agent's reports.
-- **Generation and approval**: generation within the request proceeds without preapproval. The agent stops and reports insufficient balance or a specified limit. Deleting unused files still requires approval.
+- **Generation and approval.** The agent stops and reports insufficient balance or a specified limit. Generating external expression reference footage and deleting unused files require prior approval.
 
 ## Getting started
 
@@ -66,7 +73,9 @@ Agents without MCP can use the same features with `python bridge/chara_bridge.py
 |---|---|
 | Planning, checklists, copying request text | A recent web browser |
 | Agent connection (bridge / MCP) | Python 3.9 or later (standard library only) and an agent such as Claude Code or Codex |
-| Image and 3D generation, fixes in Blender | [Blender](https://www.blender.org/), TripoMCP (3D), the [Tripo InfHeartOS](https://infheart.tripo3d.ai/en/index.html) add-on (images), a Tripo account and credits |
+| 3D view and inspection | A browser with WebGL 2 and WebAssembly. The HTML file includes the inspection engine |
+| Image and 3D generation, fixes in Blender | [Blender](https://www.blender.org/) and access and credits for your chosen providers. Defaults are [Tripo InfHeartOS](https://infheart.tripo3d.ai/en/index.html) for Step 1, Gemini API for images from Step 3, and TripoMCP for 3D |
+| Eye orbit video checks in 8-1A and 8-1C | Add FFmpeg's `ffprobe` to the bridge's PATH |
 | Hair strand splitting (optional) | [Kanzashi](https://github.com/Lida-V/Kanzashi) 0.4.2, bundled in [addons/kanzashi/](addons/kanzashi/README.md) (just install it in Blender) |
 | 100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, optional / off by default) | [Lida Retopo & Bake](https://github.com/Lida-V/lida-retopo-bake-Skills) (converts rough triangles to 100% quads with eye/mouth/joint loops and clean Cycles-baked UVs; not bundled, loaded from the external repository only when enabled in Step 4-2) |
 
@@ -78,18 +87,38 @@ Agents without MCP can use the same features with `python bridge/chara_bridge.py
 | 2 | Plan and quality | Choose expression style independently of rig level and plan the optional mouth adjustment |
 | 3 | Turnarounds and splitting → rough 3D in one pass | Make the design sheet and turnarounds, then generate 3D for the full body, the head with hair, and accessories |
 | 4-1 | Assembly and rough 3D inspection | Assemble the parts and inspect the received 3D (including `neck-audit` for floating scraps, exposed cut loops, and jagged collar rims plus bare-neck vs. clothed 4-view close-up checks) |
-| 4-2 | Shape fixes, eyeballs / clothing, hair strands | Chin and outline fixes, **required 4-layer 3D eyeball modeling (iris shape selector, source-extracted iris texture, wide sclera and a continuous sclera-toned socket wall) + complete old-eye removal, lid-rim spline-fitted outward-normal 3D ribbon eyelashes, and `Principled BSDF` transparent emissive highlights (no GLB blackening) + `eye-audit`**, optional clothing fitted to the skin, **splitting and bending hair strands with Kanzashi**, and optional **100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, off by default)**  · [Optional mouth topology](skills/lida-avatar-workflow/references/en/mouth-topology.md) |
+| 4-2 | Shape fixes, eyeballs / clothing, hair strands | Chin and outline fixes, **required 4-layer 3D eyeball modeling (iris shape selector, source-extracted iris texture, wide sclera and a continuous sclera-toned socket wall) + complete old-eye removal, lid-rim spline-fitted outward-normal 3D ribbon eyelashes, and `Principled BSDF` transparent emissive highlights (no GLB blackening) + `eye-audit`**, optional clothing fitted to the skin, **splitting and bending hair strands with Kanzashi**, and optional **100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, off by default)**  · [Mouth topology adjustment, on by default for new projects](skills/lida-avatar-workflow/references/en/mouth-topology.md) |
 | 4-3 | Base retexture (before rigging) | Retexture the hair, face, upper body, lower body, and so on |
 | 4-4 | [Model-specific toon shader](skills/lida-avatar-workflow/references/en/model-toon.md) | Build the graph and tune normals before rigging. Save neutral reference views |
 | 5 | Auto-rig, skeleton, weights | Receive Tripo's auto-rig and adjust joints and weights |
 | 6 | Hand and finger rig, grip fixes | Make the hand close naturally from open to fist; optional **nail modeling and nail design** |
 | 7 | Accessories, costume, penetration fixes | Fix secondary motion, accessories, and costume penetration |
-| 8-1 | Expressions, mouth, eyelashes (basic) | Finish vowel, blink, and emotion expressions plus the mouth, teeth, and eyelashes |
+| 8-1A | Eyes and blinking | Check the inner corners, eyelid closure and lash movement from several angles |
+| 8-1B | Mouth and jaw | Check that the upper teeth stay fixed, the lower teeth follow the jaw and the lips retain their shape as the mouth opens and closes |
+| 8-1C | Combined expressions | Review vowels with blinks and closed-eye smiles in motion |
 | 8-2 | Expression expansion (optional) | Extend to **Perfect Sync (52 ARKit shapes)** or a **facial rig with full expressions** |
 | 9 | Shader and material polish | Refine the 4-4 shader using expression checks and retexture changed parts |
 | 10 | Merge, export, final inspection | Choose **VRM 1.0 / Unity / Unreal Engine / Blender**, export, run **protected part/polygon optimization (`poly-optimize` for VRChat and other platform budgets, with over-budget warnings)** when needed, and do the final check |
 
-Choose artwork inference, cel animation, 3D anime, doll, semi-realistic or keep geometry in Step 2 or the expression settings. Mouth topology edits are optional and limited to a pre-rig copy in 4-2. Step 8 compares clay, wireframe and custom toon in Blender.
+**Model preferences** are available from Step 1. Recommended agent: Astra6.3 High. Selecting a style does not submit a job. Cel, 3D anime, doll and semi-realistic styles recommend clay views, convex eye fitting, multi-angle expressions and normal/depth views. Iris defaults are flat, flat, recessed and bulging respectively. High quality also enables expression guides in automatic mode. Neutral-only skips expression aids. Lightweight skips maps. Keep geometry prevents convex reshaping.
+
+Manual choices stay fixed until you restore the style defaults. Older saves retain choices that differ from the old defaults. Step 8 can incur additional image costs on supported providers. Otherwise the request asks for local Blender inspection renders from existing geometry.
+
+**Optional expression reference video** is off by default even at high quality. In Step 8-1A, enable “Create an expression reference video” and enter the **Video MCP service name**. New settings start with Higgsfield, HappyWan, 30 s and 480p. Studio saves the service name and remembers duration and resolution for each model. Use the clip to compare intermediate lip and eyelid poses.
+
+For still images, click **Change** beside the image model, select **External MCP service (Higgsfield, etc.)** and enter the independent **Image MCP service name**.
+
+Editing settings sends no media. A blank or missing video service name excludes video generation, including on older saves. The table lists request presets. If the chosen service cannot support the settings or provide a quote, the agent must stop without switching services or settings. Video credits are separate from Tripo and can be substantial. Approve the destination, images and cost before generating one clip. Steps 8-1B, 8-1C and 8-2 reuse existing footage. Older opt-ins do not transfer.
+
+**Model review** in 8-1A and again in 8-1C requires local orbits for the base socket, view correction, hair and color-coded lid contact. Inspect closed-eye leaks and contour jitter. Include every frame in the intersection, lash and visibility checks and inspect the sclera and highlight materials.
+
+| Video model | Duration | Resolution |
+| --- | --- | --- |
+| HappyWan (default 30 s at 480p) | 2–45 s | 480p, 720p, 1080p |
+| Kling 4.5 Preview | 3–45 s | 480p draft, 1080p |
+| MAGI-2 | 4–30 s | 1080p only |
+
+Choose a style in Steps 1–2 based on lip shape and expression range. Use Change to edit it later. Blue marks choices and amber marks review items. Mouth topology adjustment is on by default. Turn it off in Step 2 or 4-2. Only change a pre-rig copy when lip or corner deformation needs correction. The Step 8 wink defaults to a happy arc. Saved choices and regular blinks stay unchanged.
 
 The expression level (standard / Perfect Sync / facial rig with full expressions / neutral face only) is chosen in Step 8, and the export targets (multiple allowed) in Step 10. Both can be changed by hand from the automatic settings.
 
@@ -97,22 +126,26 @@ The expression level (standard / Perfect Sync / facial rig with full expressions
 
 The "🧊 3Dビュー（現在時点）" (3D view) tab lists `.glb` / `.vrm` files from the workspace (`02_model_final`, `05_tripo`, and others) and recent request results; click one to open it.
 
-- **Display**: the default is **Elyse Toon (toon) shading on a crystal background**. You can switch to normal, gray, matte, normals, or wireframe, and adjust Elyse Toon's outline and two-step shading with sliders.
+- **Display**: the default is **Standard Toon shading on a crystal background**. You can switch to normal, gray, matte, normals, or wireframe, and adjust Standard Toon's outline, two-step shading and nose shadow with sliders.
 - **Expressions and hands**: try expressions (smile, anger, sadness, surprise, blink, a/i/u) and hand poses (open, fist, peace, point, pinch).
 - **Look at the camera**: "🧭 首をカメラへ" and "👁 視線をカメラへ" turn the neck, head, and eyes (on models with eye bones) toward the camera, also during motion playback.
 - **Motions and poses**: walk, stand, gestures, dance, jumps, sword dance, martial arts, and five signature poses. Feet are pinned to the floor during contact, and the legs are re-solved so they do not slide on models with different proportions.
 - **Sword**: the sword-dance clips (guard, vertical cut, double diagonal cut, horizontal sweep, thrust) play with a sword in hand, with the left hand on the hilt during two-handed grips. The "⚔ 剣" button at the top right adds or removes the sword in other motions.
 - **Bundled sample**: the first time the bridge starts, it places the bundled Fighter reference model (`Fighter-Reference-r1.vrm`, VRM 1.0) in the workspace (`data/workspace/02_model_final/`) so you can try things right away. It does not do this when the workspace already has a model or when you set your own workspace (redistribution and sale of modified versions of the model are prohibited; see [MODEL-TERMS](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.en.md)).
-- **Reference models for the agent**: besides the Fighter VRM, the editable Elyse Blend (`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r2.blend`, Blender 5.3, 145 bones, 1,138 drivers) is bundled so the agent can study how the facial rig and expressions are built. It does not appear in the 3D view ([README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.en.md)).
+- **Reference models for the agent**: besides the Fighter VRM, the editable Elyse Blend (`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r3.blend`, Blender 5.3, 151 bones, 328 drivers) is bundled so the agent can study facial expressions and knee correctives. It does not appear in the 3D view ([README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.en.md)).
 
 The 28 motions and the sword shape are bundled in [motions/](motions/README.md) (`motion_library_dir` in `data/settings.json` takes precedence if set). **The 14 motions whose IDs start with M are non-commercial only** because of the terms of the tools used to extract them (the 14 K/P/S motions and the sword may be used commercially). They are rebuilt with `bridge/convert_motions.py` (source data → JSON), `bridge/pose_motions.py` (signature poses), and `bridge/sword_motions.py` (sword motions and shape).
+
+### Inspecting the mouth and jaw
+
+In **Inspect**, choose **Jaw rig** and load a `.jaw` file exported from Blender. Switch between **Bone**, **Shape** and **Both** to compare lip opening and lower tooth motion with Blender measurements. Export a fresh inspection file after editing the model. Check the final materials and movement in a video rendered from the saved model. [How to export inspection data](tools/review/README.md)
 
 ## Roles of image and 3D generation
 
 <details>
-<summary>Images = Tripo InfHeartOS / 3D = TripoMCP, in detail</summary>
+<summary>Generation models by step, saved settings and credit limits</summary>
 
-- **Image model**: each image stage inherits the previous model, parameters, external MCP service and notes. Override them per stage or select “Use previous image settings” to resume inheritance. The initial default is Midjourney (Tripo InfHeartOS), or Codex when connected. The 3D backend is independent.
+- **Image model** defaults to Midjourney (Tripo InfHeartOS) for Step 1 and Nano Banana 3 (Gemini API) from Step 3. Manual choices including parameters, external MCP service and notes carry forward until overridden. Use Change to restore previous settings. Connecting an agent leaves the model unchanged. The 3D backend is independent.
 - **Step 3 flow**: from the chosen concept, make a formal character design sheet (plain background, front/back/side, costume structure, accessory breakdown, palette), then generate 3D in this order: (1) full body (T-pose front plus turnarounds), (2) the head with hair (down to a short neck) to replace the head, (3) accessories one at a time from single images. Images that pass inspection go to 3D one after another, and each result is returned to the app as it is ready. Images below the bar are regenerated up to twice per target before the app waits for your confirmation. Tripo part splitting is off by default (to avoid unneeded cut surfaces).
 - **3D (Steps 3–5 and 9)**: TripoMCP by default (switchable to Tripo InfHeartOS in the detailed settings). New 3D uses **Smartmesh P2.0 (T-pose) → smart UV → 2K texture**, followed by a base retexture before rigging, auto-rig, a stretch check in poses, the finger rig, and secondary motion; Step 9 retextures only the changed parts.
 - **Credit limits**: Tripo InfHeartOS and TripoMCP have independent limits. Leaving a field blank means unlimited for that service. Zero prevents spending. Estimates do not set limits.
@@ -123,7 +156,7 @@ The 28 motions and the sword shape are bundled in [motions/](motions/README.md) 
 
 - **📁 Folder setup**: creates the six standard folders `01_design` / `02_model_final` / `03_blender` / `04_renders` / `05_tripo` (retexture and rig round trips) / `99_work` without touching existing files.
 - **🧹 Cleanup**: protects files that are still referenced, then shows cleanup candidates and the space they would free. Nothing is deleted until you approve.
-- **Automatic reference registration**: design sheets, turnarounds, and head and accessory images in `01_design/` and similar folders are registered without duplicates; just drop in any extra images you want to add.
+- **Reference selection.** Studio suggests materials from `01_design/` and similar folders. Choose images and videos by substep and purpose before sending a request.
 - **Per-workspace progress & reset**: character progress, checklists, request history, and reference libraries (`project.json`, `requests/`, `library/`) are automatically saved inside each character's workspace at **`<workspace>/.chara_studio/`**, while shared app settings (`settings.json`, `secrets.json`, etc.) stay in the app's `data/` folder. Switching to a new character's workspace starts cleanly at Step 1 (0%), and existing default workspaces from older versions (`v1.0–v1.3`) are migrated non-destructively on first launch. Use the **"🔄 Reset progress"** button (`POST /api/project/reset`) to reset only that workspace's progress back to Step 1 without deleting 3D models, images, or shared settings.
 
 ## Connection to 3DCharaMakeSkills-Lida
@@ -182,11 +215,13 @@ These terms do not grant permission for character designs, 3D models, third-part
 |---|---|
 | `skills/lida-avatar-workflow/` (3DCharaMakeSkills-Lida 1.16.0) | The Skills [LICENSE](skills/lida-avatar-workflow/LICENSE.en.md) (Lida Attribution License 1.0); some helper scripts inside are GPL-3.0-or-later ([NOTICE](skills/lida-avatar-workflow/NOTICE.en.md)) |
 | Fighter reference model (`Fighter-Reference-r1.vrm`) | [Model-specific terms](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.en.md); redistribution of the model itself and sale of modified versions are prohibited |
-| Elyse reference model (`Elyse-Reference-r2.blend`) | [Model-specific terms](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.en.md); redistribution of the model itself and sale of modified versions are prohibited |
+| Elyse reference model (`Elyse-Reference-r3.blend`) | [Model-specific terms](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.en.md); redistribution of the model itself and sale of modified versions are prohibited |
 | `addons/kanzashi/` (Kanzashi 0.4.2) | **GPL-3.0** ([LICENSE](addons/kanzashi/scripts/LICENSE)); the app's LICENSE does not apply on top of it |
 | The 14 motions in `motions/` whose IDs start with M | **Non-commercial only** ([motions/README.md](motions/README.md)) |
 
 ## Credits
+
+The cover and tutorial thumbnail show the Elyse production model (Body61) with hair ornaments and earrings. Both portraits use the model's expression keys and the toon shader from the facial animation video. Studio includes the editable [Elyse r3 reference model](skills/lida-avatar-workflow/assets/model-reference/elyse/README.en.md).
 
 The production procedures, step guide, diagnostics, and AI instruction design of this app reference and incorporate Lida's **3DCharaMakeSkills-Lida**.
 
@@ -195,7 +230,7 @@ The production procedures, step guide, diagnostics, and AI instruction design of
 - **Source**: <https://github.com/Lida-V/3DCharaMakeSkills-Lida>
 - **What is used**: the workflow (`SKILL.md` / `references/process-index.md`), the production plan and required diagnostics (`references/production-plan.md`), the TripoMCP conditions for new 3D (Smartmesh P2.0 with a T-pose) and the auto-rig procedure, the separation of machine checks from visual and motion checks, and the guidance to the helper scripts — built into the UI, bridge, and agent guide (extended in this app to 10 steps and 8 diagnostics)
 
-**Elyse Toon** adapts Lida’s Elyse Step 5 Cycles shader for WebGL2. Auto mode uses mesh and material names to select 11 shading profiles, with cloth as the fallback. Outlines use the model’s metre scale. Cycles ray-traced contact shadows are omitted. Earlier versions used [LidaAngelToon by Lida](https://github.com/Lida-V/LidaAngelToon) (`LicenseRef-Lida-Attribution-1.1`).
+**Standard Toon** (formerly Elyse Toon) adapts Lida’s Elyse Step 5 Cycles shader for WebGL2. Auto mode uses mesh and material names to select 11 shading profiles, with cloth as the fallback. Outlines use the model’s metre scale. Subtle hair highlights and distance-stabilized outlines are standard. Nose strokes use model-specific `_FACE_INK` data. Step 4-4 compares custom materials against this baseline. Cycles ray-traced contact shadows are omitted. Earlier versions used [LidaAngelToon by Lida](https://github.com/Lida-V/LidaAngelToon) (`LicenseRef-Lida-Attribution-1.1`).
 
 For detailed credits and the terms of the helper scripts (GPL-3.0-or-later) and reference models (including the Fighter reference VRM `Fighter-Reference-r1.vrm`), see [NOTICE.md](NOTICE.md) (Japanese) and [model-reference/fighter/MODEL-TERMS.md](https://github.com/Lida-V/3DCharaMakeSkills-Lida/blob/main/model-reference/fighter/MODEL-TERMS.md).
 

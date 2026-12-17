@@ -49,7 +49,7 @@ UnityはZIP内の`unity/com.github.lida-v.lidaangeltoon`を`.meta`ごと配置�
 
 ## 同梱のイラスト調ハードセルトゥーン（`lida_cel_toon.py`・任意）
 
-パキッとした 2D イラスト調のセルルック（暖色・彩度シフトした 2 段ハードセル影、髪・小物のクッキリした帯状ハイライト、シャープなリムライト、AO クリース暗化、濃い色付きインク輪郭線）を Blender 上で非破壊に一括構築したい場合は、同梱の `lida_cel_toon.py`（[同梱ツール](model-tools.md)）を使えます。パーツ種別（`face` / `hair` / `cloth` / `prop` / `eye` / `eyelash`）を自動分類し、顔・目・睫毛・透過マテリアルへの Solidify 輪郭線を自動除外して新しい `.blend` へ出力します（既存の `LidaAngelToon`・標準 PBR との選択制）。
+パキッとした 2D イラスト調のセルルック（暖色・彩度シフトした 2 段ハードセル影、髪・小物のクッキリした帯状ハイライト、シャープなリムライト、AO クリース暗化、濃い色付きインク輪郭線）を Blender 上で非破壊に一括構築したい場合は、同梱の `lida_cel_toon.py`（[同梱ツール](model-tools.md)）を使えます。パーツ種別（`face` / `hair` / `cloth` / `prop` / `eye` / `eyelash`）を自動分類し、顔にも Solidify 輪郭線を付け、目・睫毛・口内・透過部を除外して新しい `.blend` へ出力します（既存の `LidaAngelToon`・標準 PBR との選択制）。
 
 ## 更新と出典
 

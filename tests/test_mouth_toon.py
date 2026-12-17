@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/lida-avatar-workflow/scripts"))
-from lida_model_toon import expression_view, palette, toon_candidate
+from lida_model_toon import ink_profile, expression_view, palette, toon_candidate
 from lida_mouth_topology import mouth_candidate, support_candidate
 
 
@@ -18,6 +18,25 @@ HAIR = dict(part="Hair", evidence="side art", albedo="#603322",
 
 
 class RecipeTests(unittest.TestCase):
+    def test_nose_defaults(self):
+        from lida_model_toon import _nose_config
+        self.assertEqual(_nose_config(SKIN), {})
+        self.assertIsNone(_nose_config(HAIR))
+        self.assertIsNone(_nose_config(dict(SKIN, nose=False)))
+        self.assertIsNone(_nose_config(dict(SKIN, part="Face.Eyelash")))
+        for invalid in ({"tip":[0,1]}, {"span":0}, {"strength":2}, {"axes":""}):
+            with self.assertRaises(ValueError):
+                palette(dict(SKIN, nose=invalid))
+
+    def test_ink(self):
+        self.assertGreater(ink_profile("Face")[0], 0)
+        self.assertGreater(ink_profile("Hair")[0], ink_profile("Face")[0])
+        for part in ("Iris", "Eye", "Eyelash", "Lip line", "Oral cavity", "Cornea"):
+            self.assertIsNone(ink_profile("Head", part))
+        for width in (0, -1, float("nan")):
+            with self.assertRaises(ValueError):
+                palette(dict(SKIN, outline=[width, "#123456"]))
+
     def test_palette(self):
         self.assertEqual(palette(SKIN)[1][1], (1, 1, 1))
         self.assertNotEqual(palette(SKIN)[0][1], palette(HAIR)[0][1])
@@ -109,19 +128,33 @@ class BlenderTests(unittest.TestCase):
         mat.node_tree.links.new(src.outputs[0], base.inputs["Base Color"])
         result = toon_candidate(obj, "Example", {0: SKIN, 1: HAIR})
         copy = bpy.data.objects[result["candidate"]]
-        a, b, c = copy.data.materials
+        a, b, c = list(copy.data.materials)[:3]
+        self.assertEqual(len(copy.material_slots), 6)
+        self.assertEqual(len(obj.material_slots), 3)
+        shell = copy.modifiers[result["outline"]["modifier"]]
+        self.assertTrue(shell.use_flip_normals)
+        self.assertEqual(shell.material_offset, 3)
+        self.assertTrue(copy.material_slots[3].material.use_backface_culling)
+        self.assertIsNotNone(copy.material_slots[5].material.node_tree.nodes.get("Transparent BSDF"))
+        self.assertEqual(len(obj.modifiers), 0)
+        self.assertEqual(len(obj.data.vertices), len(copy.data.vertices))
         self.assertNotEqual(a,b)
+        self.assertIn(0, result["nose_frames"])
+        self.assertTrue(any(n.label == "Nose | view" for n in a.node_tree.nodes))
+        self.assertFalse(any(n.label == "Nose | view" for n in b.node_tree.nodes))
         cache = {}
         copy.material_slots[1].link = "OBJECT"
         copy.material_slots[1].material = b
         for mode in ("clay", "wire", "toon"):
             with self.assertRaisesRegex(RuntimeError, "interrupt"):
                 with expression_view(copy, mode, cache=cache):
+                    self.assertEqual(shell.show_render, mode == "toon")
                     self.assertEqual(copy.material_slots[0].material, a if mode == "toon" else cache[mode])
                     self.assertEqual(copy.material_slots[2].material, mat)
                     self.assertEqual(copy.data.materials[0], a)
                     raise RuntimeError("interrupt")
-            self.assertEqual([(s.link, s.material) for s in copy.material_slots],
+            self.assertTrue(shell.show_render)
+            self.assertEqual([(s.link, s.material) for s in list(copy.material_slots)[:3]],
                              [("DATA", a), ("OBJECT", b), ("DATA", mat)])
         with self.assertRaises(ValueError):
             with expression_view(obj, "clay"):

@@ -2,34 +2,37 @@
   "schema_version": 1,
   "model": "Elyse",
   "author": "Lida",
-  "version": "r2",
+  "version": "r3",
   "format": "Blender 5.3 .blend (zstd-compressed)",
-  "distribution_blend_sha256": "d5938424e17e77c913ead84d40d9f19eed18899491a07f36ef6437c4117298ae",
-  "distribution_blend_bytes": 29294142,
+  "distribution_blend_sha256": "8927da8a87bfc8d12a3b0544c23d965d34b196c018acf8d32486621488ebeffc",
+  "distribution_blend_bytes": 32316258,
   "redistribution": false,
   "sale_of_modified_versions": false,
-  "purpose": "Editable production reference bundled with 3DCharaMakeStudio",
+  "purpose": "Editable production reference for Lida Avatar Workflow and Studio",
   "counts": {
-    "mesh_objects": 72,
+    "mesh_objects": 62,
     "armature_bones": [
-      145
+      151
     ],
-    "shape_key_blocks": 33,
-    "max_shape_keys": 87,
-    "drivers": 1138,
+    "shape_key_blocks": 30,
+    "max_shape_keys": 66,
+    "drivers": 328,
     "driver_types": {
-      "SCRIPTED": 242,
-      "AVERAGE": 868,
-      "MAX": 6,
-      "SUM": 20,
-      "MIN": 2
+      "SCRIPTED": 70,
+      "AVERAGE": 28,
+      "SUM": 230
     },
     "actions": 14,
-    "materials": 50,
-    "images": 30,
+    "materials": 49,
+    "images": 26,
     "texts": 0,
     "libraries": 0
   },
-  "source_model": "Elyse Step 10 v20 (editable Blend)",
-  "packed_images_verified_against_source": 30
+  "arkit_channels": 52,
+  "packed_images_verified_against_source": 26,
+  "limitations": [
+    "Facial input uses shape keys on Face.Head52.",
+    "No embedded scripts or external motion files.",
+    "Recheck corrective drivers when exporting to another format."
+  ]
 }

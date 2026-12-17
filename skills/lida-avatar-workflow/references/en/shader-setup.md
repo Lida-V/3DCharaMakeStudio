@@ -49,7 +49,7 @@ For differences, use [appearance adjustment by destination](cross-engine-look.md
 
 ## Bundled illustration hard-cel toon builder (`lida_cel_toon.py`, optional)
 
-When you want a crisp 2D illustration cel look in Blender—warm-shifted 2-band hard-cel shadows, stepped ribbon specular highlights on hair and props, sharp rim lighting, subtle AO crease darkening, and color-tinted inverted-hull ink outlines—use the bundled `lida_cel_toon.py` ([model tools](model-tools.md)). It automatically classifies material roles (`face`, `hair`, `cloth`, `prop`, `eye`, `eyelash`), excludes Solidify outlines from face/eye/eyelash/transparent layers, and writes a new `.blend` non-destructively (optional alongside `LidaAngelToon` and standard PBR).
+When you want a crisp 2D illustration cel look in Blender—warm-shifted 2-band hard-cel shadows, stepped ribbon specular highlights on hair and props, sharp rim lighting, subtle AO crease darkening, and color-tinted inverted-hull ink outlines—use the bundled `lida_cel_toon.py` ([model tools](model-tools.md)). It automatically classifies material roles (`face`, `hair`, `cloth`, `prop`, `eye`, `eyelash`), outlines the face while excluding eyes, lashes, oral details and transparent layers, and writes a new `.blend` non-destructively (optional alongside `LidaAngelToon` and standard PBR).
 
 ## Updates and attribution
 

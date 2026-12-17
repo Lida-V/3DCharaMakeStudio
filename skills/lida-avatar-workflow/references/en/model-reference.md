@@ -12,11 +12,17 @@ The finished **r35** example of the new China/Wafuku character is included as a 
 
 GitHub **Code → Download ZIP / Source code ZIP** is the maintenance source and does not contain the model itself. Use the finished distribution ZIP above for normal installation. The [standalone official r35 download](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-r35) remains available if only the model needs to be retrieved again.
 
-## Elyse facial rig
+## Elyse (Blend with facial rig)
 
-Study the editable Step 10 v20 model in Blender 5.3. Inspect the control bones, expression drivers, shape keys and toon materials. `assets/model-reference/elyse/Elyse-Reference-r2.blend`
+`assets/model-reference/elyse/Elyse-Reference-r3.blend` is an editable reference with the head and body combined. Saved in Blender 5.3.1, it contains 151 bones, 328 drivers and 26 packed images. Open it separately from your work and experiment on a copy.
 
-[Model guide and terms](../../assets/model-reference/elyse/README.en.md)
+1. Inspect the 52 ARKit shape keys on `Face.Head52`. Set `eyeBlinkLeft` to 1 to check the left lids and lashes, then `jawOpen` to 0.6 to compare the mouth and tongue. Reset both to zero.
+2. In Pose Mode, bend `LowerLeg.L` or `LowerLeg.R` around negative local X. Inspect `KneeBend.L`, `KneeBend.R`, the left and right `AFXF_Knee` correctives, and thigh and calf thickness. Check garment overlap in deep flexion.
+3. Match hair and hem bones to their weights. When exporting, restore the corrective drivers or bake them into the animation and check playback.
+
+Embedded text blocks and production paths were removed. The 70 scripted drivers were preserved. The model was reopened and checked with automatic script execution disabled.
+
+Follow the [model-specific terms](../../assets/model-reference/elyse/MODEL-TERMS.en.md). Redistribution of the model and sale of modified versions are prohibited.
 
 ## Fighter (VRM 1.0)
 

@@ -58,7 +58,7 @@ const hook = `
 `;
 async function main() {
   const html = fs.readFileSync(path.resolve(__dirname, '..', '3DCharaMakeStudio.html'), 'utf8')
-    .replace('  return { loadBuffer,',hook+'  return { loadBuffer,')
+    .replace(/  return \{ reviewMeshes, loadBuffer,/, hook+'$&')
     .replace('Math.floor(wrap.clientWidth * dpr)','64')
     .replace('Math.floor(wrap.clientHeight * dpr)','64')
     .replace('    requestAnimationFrame(render);','');

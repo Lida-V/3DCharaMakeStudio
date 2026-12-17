@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/lida-avatar
 from lida_face_form import lens_candidate, _world
 
 for side in ("L", "R"):
-    eye = bpy.data.objects["Sclera." + side]
+    eye = bpy.data.objects["L1 | Sclera." + side]
     before, _ = _world(eye)
     keys = eye.data.shape_keys
     report = lens_candidate(eye, .15, .03)

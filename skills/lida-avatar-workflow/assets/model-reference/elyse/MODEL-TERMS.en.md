@@ -2,7 +2,7 @@
 
 [日本語](MODEL-TERMS.md) · English
 
-© 2026 Lida. These terms cover `assets/model-reference/elyse/Elyse-Reference-r2.blend` in the official complete Skills ZIP and its constituent mesh, bone, weight, shape key, driver, material, image, and other asset data. The model is a production-reference component of the Skills, with terms separate from the documentation, diagrams, and helper code.
+© 2026 Lida. These terms cover `assets/model-reference/elyse/Elyse-Reference-r3.blend` in the official complete Skills ZIP and its constituent mesh, bone, weight, shape key, driver, material, image, and other asset data. The model is a production-reference component of the Skills, with terms separate from the documentation, diagrams, and helper code.
 
 ## Permission
 
@@ -20,6 +20,6 @@ These terms do not prohibit selling **a different, independently created model**
 
 ## What the Blend contains
 
-Revision r2 is based on the editable Elyse Step 10 v20 Blend. It includes the facial rig, expression drivers, toon materials and packed images.
+Revision r3 removes production notes and local paths from the combined model. It retains the 52 ARKit channels, knee correctives, 70 scripted drivers and 26 packed images.
 
 This English translation is explanatory. It does not add prohibitions or apply these terms to the entire Skills pack.

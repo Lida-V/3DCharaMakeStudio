@@ -13,6 +13,141 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.0.0.0] - 2026-12-17
+
+v1.9.0.0 からの主な変更 / Highlights since v1.9.0.0
+
+- 全工程から統合検査を開き、同じ姿勢を2方向から比較できます。専用の `.jaw` データでは顎骨と口形を個別に再生し、Blender の計測値と照合できます。
+- 表情を目と瞬き、口と顎、統合表情の順で検品します。パーフェクトシンクでは ARKit 52 項目と視線を確認できます。
+- 子工程と用途ごとに参照画像・動画を選択できます。標準トゥーンの鼻影、膝の曲げ・ひねりの確認、エリース参照モデル r3 を追加しました。
+
+Open **Inspect** from any step to compare two angles of a pose. With a `.jaw` file, isolate jaw and mouth controls and compare measurements with Blender. Step 8 separates eye, jaw and combined expression checks, with optional ARKit 52 and gaze checks. Other changes include reference selection by substep and purpose, view-dependent nose shading, knee tests and the Elyse r3 reference model.
+
+各変更の詳細は以下の 1.10.0.0〜1.19.0.0 に記載しています。 / See 1.10.0.0 through 1.19.0.0 below for details.
+
+## [1.19.0.0] - 2026-12-17
+
+- 参照素材を子工程と用途で選択。自動追加は候補とし、動画、折りたたみ、工程4・8の一体表示に対応。 Filter references by substage and role, keep imports pending, and group stages 4 and 8.
+
+## [1.18.3.2] - 2026-12-17
+
+- 統合検査の白一色の表示を修正。モデルの頂点色、テクスチャと鼻影を使い、切り替え時に画像を解放。 Fixed white inspection snapshots with per-vertex color, textures, nose shading and resource cleanup.
+
+## [1.18.3.1] - 2026-12-17
+
+- 発光材質に色を格納した GLB が通常・標準トゥーンで黒くなる問題を修正。 Fixed black GLB previews for emission-only materials in both shaded modes.
+
+## [1.18.3.0] - 2026-12-17
+
+- 標準トゥーンに画角連動の鼻影と独立スライダーを追加。骨格・衣装・最終検査で二次揺れ分離と全コマの交差確認を共有。 Added a view-dependent nose shadow and a separate slider. Rig, clothing and final checks now cover motion isolation and frame-by-frame contacts.
+
+## [1.18.2.0] - 2026-12-17
+
+- 表情の工程を順番に表示し、詳細検査は展開式に整理。歯列単独の確認と統合演技の時刻比較を依頼文に反映。 Ordered facial review, dental inspection and synchronized acting comparison.
+
+## [1.18.1.0] - 2026-12-17
+
+- 検査画面に顎の上下画角補正と俯瞰・あおり35°を追加。口と顎の検査手順を改訂。 Support pitch-dependent chin correction and ±35° views in mouth review.
+
+## [1.18.0.1] - 2026-12-17
+
+- 右欄の動画を状態確認ごとに再生成していた問題を修正。動画は再生時に読み込み、長いカードの常時アニメーションを停止。 Preserve media across status checks, defer video loading and stop looping effects on long result cards.
+
+## [1.18.0.0] - 2026-12-17
+
+- 確認動画には制作版の本来の材質を使用。下歯の見え方を開閉で確認。 Use production materials for review videos and inspect lower teeth in motion.
+
+- 統合検査に輪郭線付きトゥーンと検査版に対応する口の動画再生を追加。形状・動きのユーザー確認には動画を提出。 Added outlined toon preview and matching jaw review video playback.
+
+## [1.17.0.0] - 2026-12-17
+
+- 全工程にC++統合検査を追加。8-1Bでは口の検査データを読み込み、顎骨・口形・併用をBlenderと比較。 [Viewer documentation](tools/review/README.md)
+
+## [1.16.3.0] - 2026-12-17
+
+- 8-1Aで任意の参考動画を設定。8-1Aと8-1Cの完了時に閉眼・線・全コマの交差・睫毛法線・光点の遮蔽と材質を照合。旧依頼履歴を保持。 Optional footage moves to 8-1A. Both stages verify synchronized lid footage and per-frame measurements.
+
+## [1.16.2.0] - 2026-12-16
+
+- 4-2・8-1A・8-1Cで画角補正前に目頭の段差を回転動画と左右の所見で確認。 Require a neutral eye socket review before view correction.
+
+## [1.16.1.0] - 2026-12-16
+
+- 8-1A・8-1Cの検収に画角変形の連続回転動画と実測を追加。既存履歴を保持。動画の確認には ffprobe が必要。
+
+## [1.16.0.0] - 2026-12-16
+
+- 8-1A 目、8-1B 口と顎、8-1C 統合表情の3工程に分け、8-2と旧依頼履歴を維持。
+- Separate eye, jaw and integrated reviews with ordered evidence checks. Keep Step 8-2 and existing history.
+
+## [1.15.4.0] - 2026-12-16
+
+- 4-2と8で髪を外した目の5方向比較、8の動く口で顎骨からの開口と歯の実測を必須化。
+- Require paired eye views and measured jaw-bone motion before completion.
+
+## [1.15.3.0] - 2026-12-16
+
+- 8-1でカメラと表情の動きを分け、表情ごとの正面戻りを防ぐ指示と、原画に合う表情の作り方を追加。動画の料金と承認手順は従来どおり。
+- Step 8-1 separates camera movement from facial acting and tailors each expression to the approved character design. Billing and approval rules are unchanged.
+
+## [1.15.2.0] - 2026-12-16
+
+- 4-4で頬・顎・髪の輪郭線を保存モデルに作成。新規依頼では線あり・なしの比較画像を確認して完了。8・9の再検査と同梱ツールも更新。
+- Step 4-4 now builds silhouette lines on the saved model. New requests require matching outline-on/off review images. Updated the bundled tools and checks in Steps 8 and 9.
+
+## [1.15.1.0] - 2026-12-16
+
+- エージェント用のエリースを編集用Blend r3へ差し替え、顔・口内・膝補正の参照手順を更新しました。
+- Updated the editable Elyse reference to r3 and revised the face, mouth and knee checks.
+
+## [1.15.0.0] - 2026-12-16
+
+- 膝の検品に左右・曲げ・ひねり・もも上げ・対応モデルの補正シェイプ切替を追加。座り90°の角度、補助骨への重み転送と重複防止を修正。膝と顔の図を工程内に追加。
+- Added knee checks for side, bend, twist, thigh lift and supported corrective shapes. Corrected the seated angle, revised knee weight transfer, guarded against duplicate helpers and added knee and face diagrams.
+
+## [1.14.0.1] - 2026-12-16
+
+- 膝の補助骨と補正キーを指定したGLBで、座り姿勢やモーションの膝裏が潰れる問題を修正。脚ごとに補助骨を半角で動かし、曲げに応じて補正を補間します。
+- Preview now drives half-angle knee helpers and interpolates corrective shapes per leg for GLBs declaring kneeFlex metadata.
+
+## [1.14.0.0] - 2026-12-16
+
+- パーフェクトシンクを選ぶと8-2で52項目の照合と虹彩の中間検査を案内。プレビューで不足名、変位のないキー、目の部品ごとの視線キーの不足を表示し、両目を上下左右に5段階で確認できます。
+- Step 8-2 now includes ARKit channel checks and intermediate iris checks for Perfect Sync. Preview lists missing names, static morphs and eye parts missing gaze motion, with five strengths per direction.
+
+## [1.13.0.0] - 2026-12-15
+
+- Step 8 の顎の動きを方向性・表情レベル・工程から選択し、手動指定と自動の判定結果を別々に保持。頭部の検品に42度、口形の段階比較、関節と形状キーの表示を追加。髪あり頭部からの制作と口形の確認手順を日英で更新。
+- Step 8 resolves jaw motion by style, expression level and stage while retaining manual choices. Review exported joints and shapes, mouth poses in quarter steps, and the 42-degree view. Updated both workflow languages.
+
+## [1.12.0.0] - 2026-12-15
+
+- Step 8-1に任意の表情変化の参考動画を追加。初期設定はOFF。画像用とは別に動画用MCPサービス名を保存し、HappyWan、Kling 4.5 Preview、MAGI-2の長さと解像度を個別に記憶。未指定・非対応時の自動切替は禁止。8-2では再利用のみ。
+- Optional Step 8-1 expression reference clip, off by default. Save separate image and video MCP service names and per-model duration and resolution. No automatic fallback for missing or unsupported services. Step 8-2 reuses existing footage only.
+
+## [1.11.0.0] - 2026-12-15
+
+- 口周りの頂点補正は新規作成時にON。保存済みのOFFと形状維持を優先し、リグや表情キーがある場合は検品のみ。
+- Mouth topology adjustment defaults to on. Keep saved opt-outs and existing geometry in preservation mode. Review only for rigged meshes and shape keys.
+- Step 1〜2で方向性を選び、以降は「変更」から調整。費用・生成量・形状の確認を目立たせ、Step 8の片目閉じは笑い目を初期値に変更。
+- 画像は初期デザインにMidjourney、Step 3からNano Banana 3を使用。接続先の検出で選択を変えず、手動設定を引き継ぎます。
+- Choose a style in Steps 1–2 and review costs and geometry separately. New projects use a smiling wink. Image defaults switch from Midjourney to Nano Banana 3 in Step 3. Manual settings persist across steps and reconnects.
+
+## [1.10.2.0] - 2026-12-15
+
+- 素材別の標準トゥーンを3D表示とStep 4-4の比較基準に設定。髪の艶と線幅の安定化を顔の検査データから独立。衣装のみの表示を「衣装」に改称。
+- Use Standard Toon for material-aware preview and Step 4-4 comparisons. Hair glints and outline stabilization no longer depend on portrait metadata.
+
+## [1.10.1.0] - 2026-12-15
+
+- 画像生成モデルを Tripo InfHeartOS、エージェント・外部MCP、API連携に整理。既存の選択と工程ごとの引き継ぎを維持。
+- Group image models by provider while retaining saved selections and per-step overrides.
+
+## [1.10.0.0] - 2026-12-15
+
+- 方向性・品質・表情レベルに応じてクレイ三面図、目の凸構造と虹彩、多角度表情、法線・デプスの推奨を設定。手動指定を保持。推奨エージェントを Astra6.3 High に更新。
+- Set style defaults for clay views, convex eyes, iris shape, expression views and normal/depth guides. Keep individual overrides and use local review requests when guide generation is unavailable.
+
 ## [1.9.0.0] - 2026-12-14
 
 - 3Dプレビューで頂点アルファを反映し、透過と輪郭の切り抜きを修正。眼窩内壁の明暗差を検出する検査と、表情別の歯列作成・貫通検査用のBlenderスクリプトを追加しました。

@@ -12,11 +12,17 @@
 
 GitHubの **Code → Download ZIP / Source code ZIP** は保守用ソースであり、参照モデル本体は含みません。通常の導入は上記の完成配布ZIPを使ってください。既に導入したモデルだけを再取得する場合は[単独の公式r35配布](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-r35)も利用できます。
 
-## エリースの顔リグ
+## エリース（Blend・フェイシャルリグ付き）
 
-Step 10 v20 の編集用モデルを Blender 5.3 で開き、操作用の骨、表情ドライバー、シェイプキー、トゥーン材質を調べられます。`assets/model-reference/elyse/Elyse-Reference-r2.blend`
+`assets/model-reference/elyse/Elyse-Reference-r3.blend` は、顔と体を結合した編集用の参照モデルです。Blender 5.3.1 で保存し、骨151本、ドライバー328本、内蔵画像26枚を収録しています。作業中のファイルとは別に開き、変更を試すときはコピーを使います。
 
-[モデルの使い方と利用条件](../assets/model-reference/elyse/README.md)
+1. `Face.Head52` のシェイプキーで、ARKit 52項目を確認します。`eyeBlinkLeft` を1にして左まぶたとまつ毛を、`jawOpen` を0.6にして口と舌を見比べ、確認後は0に戻します。
+2. ポーズモードで `LowerLeg.L` または `LowerLeg.R` をローカルの負のX方向に曲げます。`KneeBend.L` と `KneeBend.R`、左右の `AFXF_Knee` 補正、太ももとふくらはぎの厚みを確認します。深く曲げたときは布の重なりも確認します。
+3. 髪と裾はボーン名とウェイトを照合します。別形式に書き出す場合は、補正の連動を再設定するか、動きに焼き込んで確認します。
+
+埋め込みテキストと制作環境のパスを取り除きました。式を使うドライバー70本は保持しています。スクリプトの自動実行を無効にした状態で開き直して検査しました。
+
+[モデル専用条件](../assets/model-reference/elyse/MODEL-TERMS.md)に従って使用してください。モデル本体の再配布・改変による販売は禁止です。
 
 ## ファイター（VRM 1.0）
 

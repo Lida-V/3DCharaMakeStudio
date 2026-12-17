@@ -33,6 +33,40 @@ PNG_1X1_DATA_URL = "data:image/png;base64," + PNG_1X1_B64
 
 
 class _IsolatedDataMixin:
+    def face_fixture(self, req):
+        import hashlib,struct,zlib
+        folder = chara_bridge.req_dir(req["id"])
+        src=folder/"fixture.blend"
+        src.write_bytes(b"test-snapshot")
+        chara_bridge.t_result({"id":req["id"],"path":str(src),"label":"[face-source]"})
+        d=dict(tool="face_review",status="ok",finding_count=0,model_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),images={},eyes_checked=True,reference="art",eyes={})
+        tmp=folder/"clay.mp4"
+        tmp.write_bytes(b"socket")
+        chara_bridge.t_result({"id":req["id"],"path":str(tmp),"label":"[eye-base]"})
+        d["eye_base"]=dict(model_sha256=d["model_sha256"],video_sha256=hashlib.sha256(tmp.read_bytes()).hexdigest(),
+            view_disabled=True,hair_off=True,clay=True,wall_id=True,step_free=True,L90="smooth left",R90="smooth right",yaw=list(range(-90,91,5)))
+        def chunk(k,b):
+            return struct.pack(">I",len(b))+k+b+struct.pack(">I",zlib.crc32(k+b))
+        for v in ("front","L45","R45","L90","R90","profile"):
+            d["eyes"][v]="checked contours"
+            for label in (["[jaw] profile","[combined] smile-blink"] if v=="profile" else ["[hair-on] "+v,"[hair-off] "+v]):
+                path=folder/"fixture.png"
+                data=bytes.fromhex("89504e470d0a1a0a")+chunk(b"IHDR",struct.pack(">IIBBBBB",1,1,8,0,0,0,0))+chunk(b"IDAT",zlib.compress(bytes([0,len(d["images"])])))+chunk(b"IEND",b"")
+                path.write_bytes(data)
+                d["images"][label]=hashlib.sha256(data).hexdigest()
+                chara_bridge.t_result({"id":req["id"],"path":str(path),"label":label})
+        d.update(jaw_bone="Jaw",jaw_review="checked",jaw={},poses={k:dict(upper_mm=0,follow_error_mm=0,reset_mm=0,deg=4) for k in ["aa","ih","ou","ee","oh","happy"]})
+        for key in ["bone","corrective","combined"]:
+            d["jaw"][key]=[]
+            for pct in (0,25,50,75,100,75,50,25,0):
+                val=pct/10 if key!="corrective" else 0
+                d["jaw"][key].append(dict(pct=pct,deg=val,upper_mm=0,lower_mm=val,chin_mm=val,gap_mm=val,follow_error_mm=0))
+        d["combined"]={name:dict(samples=5,folds=0,collapsed=0) for name in ("aa+blink","ih+blinkLeft","ou+blink","ee+blinkRight","oh+blink","happy+blink")}
+        d["combined"].update(review="checked",overlap_mm=0,residual_gap_mm=0)
+        report=folder/"review.json"
+        report.write_text(json.dumps(d),encoding="utf8")
+        return [{"tool":"face_review","exit_code":0,"report_path":str(report)}]
+
     """Redirect bridge data directories into a temporary directory."""
 
     def _isolate_data(self):
@@ -551,6 +585,30 @@ class TestHTTPBridge(_IsolatedDataMixin, unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIsNone(mb_clr["mcp_balance"])
 
+    def test_stage_library(self):
+        base = dict(role="目標・了承形", part="顔・頭", path="head.png")
+        refs = [base, dict(base, part="口・口内",path="teeth.png"),
+                dict(base,part="目・睫毛",path="eye.png"),dict(base,stages=[],path="none.png"),
+                dict(base,role="旧版・不採用",path="reject.png"),dict(base,role="候補",path="pending.png")]
+        plan = dict(step8_sub="8-1B")
+        chara_bridge.save_project(dict(state=dict(refPolicy=1, refs=refs)))
+        job = chara_bridge.create_request(dict(step=8,plan=plan,library=dict(policy=1,references=refs),
+            text="【参照画像】reject.png\\n【登録モデルフォルダ】test"))
+        self.assertEqual([r["path"] for r in job["library"]["references"]], ["head.png","teeth.png"])
+        self.assertNotIn("reject.png",job["text"])
+        self.assertEqual(chara_bridge.create_request(dict(step=6))["library"]["references"],[])
+        self.assertEqual(chara_bridge.create_request(dict(step=8))["library"]["references"],[])
+        base["role"]="旧版・不採用"
+        chara_bridge.save_project(dict(state=dict(refPolicy=1, refs=refs)))
+        view = chara_bridge.for_agent(job)
+        self.assertEqual([r["path"] for r in view["library"]["references"]], ["teeth.png"])
+        self.assertNotIn("head.png",view["text"])
+        self.assertIn("head.png",job["text"])
+        with self.assertRaises(ValueError):
+            chara_bridge.save_project(dict(state={"refs":[]}))
+
+
+
     def test_sync_refs_and_workspace_models(self):
         import hashlib
 
@@ -589,6 +647,7 @@ class TestHTTPBridge(_IsolatedDataMixin, unittest.TestCase):
         self.assertEqual(rels["01_design/character_design_sheet.png"]["part"], "全身")
         self.assertEqual(rels["01_design/head_hair/head_hair_3view.png"]["part"], "顔・頭")
         self.assertTrue(rels["01_design/character_design_sheet.png"]["auto"])
+        self.assertTrue(all(r["role"]=="候補" for r in rels.values()))
 
         # Calling again deduplicates via REFS sha1
         code, sync2 = self._req("POST", "/api/sync_refs", body={}, headers=auth)
@@ -739,6 +798,40 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         raw = subprocess.check_output(base + ["mcp"], cwd=folder, env=env, timeout=8,
                                       input="".join(json.dumps(m) + "\n" for m in messages).encode())
         self.assertIn("AGENT_BUSY", json.loads(raw.splitlines()[-1])["result"]["content"][0]["text"])
+
+    def test_mouth_mode_resolved_per_stage(self):
+        request = {"step": 8, "type": "blender_only"}
+        def check(expected, **changes):
+            plan = dict(expressionStyle="cel", step8_sub="8-1", mouthRigMode="auto",
+                        expression="フェイシャルリグ＋フル表情（映像・UE/Unity向け）")
+            plan.update(changes)
+            result = chara_bridge._policies.build_agent_policies(request, plan)
+            self.assertEqual(result["mouth_rig_resolved"], expected)
+            self.assertIn("全身接続", result["mouth_performance_policy"])
+            if expected in ("neutral", "preserve"):
+                self.assertNotIn("face_weight_policy", result)
+                self.assertNotIn("基本5母音", result["facial_staged_policy"])
+        for style in ("cel", "anime3d", "semi_real"):
+            check("bone_hybrid", expressionStyle=style)
+        check("bone_hybrid", expressionStyle="doll")
+        check("bone_hybrid", expressionStyle="auto")
+        check("bone_hybrid", step8_sub="8-2")
+        check("bone_hybrid", step8_sub="8-2", mouthRigMode="jaw_fixed")
+        check("bone_hybrid", expressionStyle="doll", mouthRigMode="jaw_morph")
+        check("bone_hybrid", step8_sub="8-2", expression="パーフェクトシンク対応（VRM / ARKit 52種）")
+        check("neutral", expression="通常顔のみ", mouthRigMode="bone_hybrid")
+        check("preserve", expressionStyle="preserve", mouthRigMode="jaw_morph")
+        check("preserve", expressionStyle="preserve", step8_sub="8-2")
+        self.assertNotIn("mouth_performance_policy", chara_bridge._policies.build_agent_policies({"step": 3}, {}))
+
+    def test_arkit_gaze_policy_scope(self):
+        plan = {"step8_sub": "8-2", "expression": "パーフェクトシンク対応（VRM / ARKit 52種）"}
+        req = chara_bridge.create_request({"step": 8, "plan": plan, "title": "視線"})
+        policies = chara_bridge._policies.build_agent_policies
+        self.assertIn("eyeLook", policies(req, plan)["arkit_policy"])
+        self.assertNotIn("face_weight_policy", policies(req, plan))
+        for change in (dict(step8_sub="8-1"), dict(expressionStyle="preserve"), dict(expression="通常顔のみ")):
+            self.assertNotIn("arkit_policy", policies(req, dict(plan, **change)))
 
     def test_face_weights_required_only_for_extended_face_rig(self):
         plan = {"step8_sub": "8-2", "expression": "フェイシャルリグ＋フル表情（映像・UE/Unity向け）"}
@@ -1035,6 +1128,29 @@ class TestMCPTools(_IsolatedDataMixin, unittest.TestCase):
         w2 = chara_bridge.t_wait({"timeout_seconds": 0})
         self.assertFalse(w2.get("tripo_check_needed"))
 
+    def test_outline_comparison(self):
+        img = Path(self._tmpdir.name) / "ink.png"
+        img.write_bytes(PNG_1X1_BYTES)
+        req = chara_bridge.create_request({"step": 4, "type": "blender_only",
+            "plan": {"step4_sub": "4-4", "outlineReview": "paired-images-v1"}})
+        rid = req["id"]
+        def put(label):
+            chara_bridge.t_result({"id": rid, "path": str(img), "label": label})
+        def finish():
+            return chara_bridge.t_complete({"id": rid, "summary": "checked"})
+        with self.assertRaisesRegex(ValueError, "outline-on"):
+            finish()
+        put("[outline-on] Front")
+        put("[outline-off] Front")
+        with self.assertRaisesRegex(ValueError, "outline-on"):
+            finish()
+        img.write_bytes(PNG_1X1_BYTES + b"another snapshot")
+        put("[outline-off] Side")
+        with self.assertRaisesRegex(ValueError, "outline-on"):
+            finish()
+        put("[outline-off] Front")
+        self.assertTrue(finish()["ok"])
+
     def test_step4_substep_and_full_check_counts(self):
         dummy_img = Path(self._tmpdir.name) / "step4_result.png"
         dummy_img.write_bytes(PNG_1X1_BYTES)
@@ -1223,6 +1339,185 @@ class TestInfHeartConnection(_IsolatedDataMixin, unittest.TestCase):
 
 
 class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
+    def detail_fixture(self,req,doc):
+        import hashlib
+        tmp=chara_bridge.req_dir(req["id"])/"lids.mp4"
+        tmp.write_bytes(b"lids")
+        chara_bridge.t_result({"id":req["id"],"path":str(tmp),"label":"[eye-lids]"})
+        audit=dict(schema="lida.model-tools.report.v1",command="eye-audit",status="ok",input={"sha256":doc["model_sha256"]},
+                   eyes={},eyelashes={},eye_materials=[],highlight_materials=[],mechanical=dict(finding_count=0),
+                   eye_issues=[],eyelash_issues=[],material_and_layer_issues=[],findings=[])
+        x=doc["eye_detail"]=dict(model_sha256=doc["model_sha256"],video_sha256=hashlib.sha256(tmp.read_bytes()).hexdigest(),
+             stage=req.get("title") if req.get("title") in ("8-1A","8-1C") else "8-1A",sides={},synced=True,hair_off=True,
+             lashes_off_id=True,lid_wall_id=True,line_reviewed=True,colors_checked=True)
+        for side in "LR":
+            eye,lash,point="eye"+side,"lash"+side,"point"+side
+            audit["eyes"][eye]={}
+            audit["eyelashes"][lash]=dict(face_count=20,inward_faces=0,backward_faces=0,downward_faces=8,degenerate_faces=0)
+            audit["eye_materials"].append(dict(object=eye,material="white",has_image_texture=True))
+            audit["highlight_materials"].append(dict(object=point,alpha_linked=True))
+            series=[]
+            for i,row in enumerate(doc["eye_orbit"]["samples"]):
+                blink=int(side=="L") if i==5 else int(side=="R") if i==7 else row[2]
+                series.append([i,blink,0,0,0,0,int(blink<1),0,int(blink<1)])
+            x["sides"][side]=dict(eye=eye,lash=lash,glint=point,sclera="white",mask_verified=True,line_defects=0,
+                   line_review="smooth",normal_review="tilt",depth_review="clear",paired_rays=12,min_shadow_gap_mm=.1,frames=series)
+        return audit
+
+    @patch.object(chara_bridge,"_orbit_media",return_value=(37,30,1920,1080))
+    def test_eye_detail(self,media):
+        from copy import deepcopy
+        for stage in ("8-1A","8-1C"):
+            plan={"step8_sub":stage}
+            req=chara_bridge.create_request({"step":8,"title":stage,"plan":plan})
+            doc=json.loads(Path(self.face_fixture(req)[0]["report_path"]).read_text())
+            audit=self.orbit_fixture(req,doc)
+            req=chara_bridge.load_req(req["id"])
+            def check(d,a):
+                chara_bridge._check_facial_review(req,plan,[d,a])
+            check(doc,audit)
+            for k in ("synced","lashes_off_id","video_sha256","stage","model_sha256","line_reviewed","sides"):
+                bad=deepcopy(doc)
+                del bad["eye_detail"][k]
+                with self.assertRaisesRegex(ValueError,"eye-detail"):check(bad,audit)
+            for col in (0,1,2,3,4,5,7,8):
+                bad=deepcopy(doc)
+                bad["eye_detail"]["sides"]["L"]["frames"][5][col]=.5 if col==1 else 3
+                with self.assertRaisesRegex(ValueError,"eye-detail"):check(bad,audit)
+            for k,v in (("frames",[]),("line_defects",1),("line_review",""),("mask_verified",False),("paired_rays",0),("min_shadow_gap_mm",-1)):
+                bad=deepcopy(doc)
+                bad["eye_detail"]["sides"]["R"][k]=v
+                with self.assertRaisesRegex(ValueError,"eye-detail"):check(bad,audit)
+            for k,v in (("eye_materials","has_image_texture"),("highlight_materials","alpha_linked")):
+                bad=deepcopy(audit)
+                bad[k][0][v]=False
+                with self.assertRaisesRegex(ValueError,"eye-detail"):check(doc,bad)
+            warn=deepcopy(audit)
+            warn["eyelash_issues"]=[dict(code="eyelash_inverted_normals",object="lashL",inverted_faces=8)]
+            warn["material_and_layer_issues"]=[dict(code="highlight_behind_shadow",object="pointL")]
+            warn.update(findings=warn["eyelash_issues"]+warn["material_and_layer_issues"],status="findings",mechanical=dict(finding_count=2))
+            check(doc,warn)
+            source=chara_bridge.req_dir(req["id"])/"warnings.json"
+            source.write_text(json.dumps(warn))
+            raw=[dict(tool="eye-audit",report_path=str(source),exit_code=2)]
+            with self.assertRaises(ValueError):chara_bridge._validate_audit_evidence(raw)
+            self.assertEqual(chara_bridge._validate_audit_evidence(raw,eye_review=True)[1],[warn])
+            warn["eyelashes"]["lashL"]["inward_faces"]=1
+            with self.assertRaisesRegex(ValueError,"eye-detail"):check(doc,warn)
+            warn["findings"][1]["code"]="highlight_alpha_unlinked"
+            source.write_text(json.dumps(warn))
+            with self.assertRaises(ValueError):chara_bridge._validate_audit_evidence(raw,eye_review=True)
+
+    def orbit_fixture(self,req,doc):
+        import hashlib
+        folder=chara_bridge.req_dir(req["id"])
+        samples=[[a, 15 if a>70 else -15 if a<-70 else 0, 1 if a==45 else .5 if a==40 else 0,abs(a)/90,0] for a in range(-90,91,5)]
+        for row in samples:row[1]=round(row[0]/6,3)
+        samples[5][2]=samples[7][2]=1
+        videos={}
+        for name in ("eye-orbit","eye-orbit-hair"):
+            tmp=folder/(name+".mp4")
+            tmp.write_bytes(name.encode())
+            label="["+name+"]"
+            chara_bridge.t_result({"id":req["id"],"path":str(tmp),"label":label})
+            videos[label]=hashlib.sha256(tmp.read_bytes()).hexdigest()
+        doc["eye_orbit"]=dict(model_sha256=doc["model_sha256"],samples=samples,matched=True,reviewed=True,
+            review="compared both sweeps",fps=30,videos=videos)
+        return self.detail_fixture(req,doc)
+
+    @patch.object(chara_bridge,"_orbit_media",return_value=(37,30,1920,1080))
+    def test_eye_orbit(self,media):
+        import copy
+        plan={"step8_sub":"8-1A"}
+        for sub in ["8-1A","8-1B","8-1C"]:
+            pol=chara_bridge._policies.build_agent_policies({"step":8},{"step8_sub":sub})
+            self.assertEqual("[eye-orbit]" in pol["face_review_policy"],sub!="8-1B")
+        r=chara_bridge.create_request({"step":8,"title":"orbit","plan":plan})
+        d=json.loads(Path(self.face_fixture(r)[0]["report_path"]).read_text())
+        audit={}
+        def check(doc):
+            chara_bridge._check_facial_review(chara_bridge.load_req(r["id"]),plan,[doc,audit])
+        for edit in (dict(step_free=False),dict(view_disabled=False),dict(L90=""),dict(R90=""),dict(wall_id=False),dict(clay=False),
+                     dict(model_sha256="stale"),dict(video_sha256="wrong"),dict(yaw=[0]*37)):
+            with self.assertRaisesRegex(ValueError,"eye-base"):check(dict(d,eye_base=dict(d["eye_base"],**edit)))
+        for flag in (False,True):
+            plan42=dict(step4_sub="4-2",convexEye=flag)
+            self.assertIn("[eye-base]",chara_bridge._policies.build_agent_policies({"step":4},plan42)["face_review_policy"])
+            with self.assertRaisesRegex(ValueError,"eye-base"):
+                chara_bridge._check_facial_review(dict(chara_bridge.load_req(r["id"]),step=4),plan42,[dict(d,eye_base=None)])
+        with self.assertRaisesRegex(ValueError,"eye-orbit"):check(d)
+        audit=self.orbit_fixture(r,d)
+        check(d)
+        for field,value in (("reviewed",False),("matched",False),("model_sha256","stale"),("videos",{}),("fps",24)):
+            bad=copy.deepcopy(d)
+            bad["eye_orbit"][field]=value
+            with self.assertRaisesRegex(ValueError,"eye-orbit"):check(bad)
+        for index in range(5):
+            bad=copy.deepcopy(d)
+            for row in bad["eye_orbit"]["samples"]:row[index]=0 if index!=4 else 1
+            with self.assertRaisesRegex(ValueError,"eye-orbit"):check(bad)
+        bad=copy.deepcopy(d)
+        bad["eye_orbit"]["samples"][9][0]=50
+        with self.assertRaisesRegex(ValueError,"eye-orbit"):check(bad)
+        bad=copy.deepcopy(d)
+        bad["eye_orbit"]["samples"][17:20]=[[0,0,0,0,0]]*20
+        with self.assertRaisesRegex(ValueError,"eye-orbit"):check(bad)
+        media.side_effect=[(37,30,1920,1080),(38,30,1920,1080)]
+        with self.assertRaisesRegex(ValueError,"eye-orbit"):check(d)
+        media.side_effect=ValueError("eye-orbit: bad stream")
+        with self.assertRaisesRegex(ValueError,"eye-orbit"):check(d)
+
+    @patch.object(chara_bridge,"_orbit_media",return_value=(37,30,1920,1080))
+    def test_phase_order(self,media):
+        with self.assertRaises(ValueError):
+            chara_bridge.t_update_progress({"step":8,"checked_indices":[1,5,6]})
+        def finish(phase):
+            req=chara_bridge.create_request({"step":8,"title":phase,"plan":{"step8_sub":phase}})
+            ev=self.face_fixture(req)
+            report=Path(ev[0]["report_path"])
+            doc=json.loads(report.read_text())
+            audit=self.orbit_fixture(req,doc) if phase in ("8-1A","8-1C") else None
+            if phase=="8-1A":del doc["jaw"]
+            if phase=="8-1B":del doc["eyes"]
+            report.write_text(json.dumps(doc))
+            other=report.parent/"audit.json"
+            other.write_text('{"status":"ok"}')
+            if audit:
+                eye=report.parent/"eye.json"
+                eye.write_text(json.dumps(audit))
+                ev.append(dict(tool="eye-audit",exit_code=0,report_path=str(eye)))
+            ev.append(dict(tool="shape_key_sweep",exit_code=0,report_path=str(other)))
+            return chara_bridge.t_complete({"id":req["id"],"check_all":True,"audit_evidence":ev})
+        with self.assertRaisesRegex(ValueError,"8-1A"):finish("8-1B")
+        finish("8-1A")
+        with self.assertRaisesRegex(ValueError,"8-1B"):finish("8-1C")
+        finish("8-1B")
+        finish("8-1C")
+        self.assertTrue(all(json.loads(chara_bridge.PROJECT.read_text())["checks"]["8"][:7]))
+        finish("8-1A")
+        self.assertFalse(json.loads(chara_bridge.PROJECT.read_text())["checks"]["8"][5])
+
+    def test_face_gate(self):
+        import copy
+        plan=dict(step8_sub="8-1",expressionStyle="cel")
+        req=chara_bridge.create_request({"step":8,"plan":plan})
+        ev=self.face_fixture(req)
+        req=chara_bridge.load_req(req["id"])
+        report=json.loads(Path(ev[0]["report_path"]).read_text())
+        check=chara_bridge._check_facial_review
+        check(req,plan,[report])
+        with self.assertRaises(ValueError):
+            check(req,dict(plan,step8_sub="8-1C"),[dict(report,combined=dict(report["combined"],overlap_mm=2.90))])
+        with self.assertRaises(ValueError):check(req,plan,[])
+        for key,val in (("upper_mm",2.61),("deg",0),("gap_mm",0),("chin_mm",float("nan")),("follow_error_mm",1)):
+            d=copy.deepcopy(report)
+            d["jaw"]["bone"][4][key]=val
+            with self.assertRaises(ValueError):check(req,plan,[d])
+        for edit in [dict(images={}),dict(eyes_checked=False),dict(model_sha256="a"*64),dict(poses={}),dict(eyes={})]:
+            with self.assertRaises(ValueError):check(req,plan,[dict(report,**edit)])
+        with self.assertRaises(ValueError):check(dict(req,results=req["results"][:-3]),plan,[report])
+
+
     def setUp(self):
         self._isolate_data()
 
@@ -1283,6 +1578,9 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         gates5 = fa5.get("quality_audit_gates", "")
         gate_ids5 = [g["id"] for g in fa5.get("active_audit_gates", [])]
         self.assertIn("step5_rig_hinge_audit", gate_ids5)
+        self.assertIn("layer_motion_review", gate_ids5)
+        for stage in (5, 7, 10):
+            self.assertIn("secondary-motion.md", chara_bridge.STEP_DEFAULT_REFS[stage])
         for kw in ("rig-audit", "knee_hinge_inverted", "toe_roll_sideways", '"bone"'):
             self.assertIn(kw, gates5)
         self.assertNotIn("step4_2_eye_audit", gate_ids5)
@@ -1535,7 +1833,7 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             "id": req81["id"],
             "summary": "8-1 done",
             "check_all": True,
-            "audit_evidence": [
+            "audit_evidence": self.face_fixture(req81) + [
                 {"tool": "lida_shape_key_sweep.py", "exit_code": 0, "report_path": str(s8_sweep)},
                 {"tool": "lida_model_tools.py eye-audit", "exit_code": 0, "report_path": str(s8_eye)},
             ],
@@ -1557,7 +1855,7 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             "id": req82["id"],
             "summary": "8-2 done",
             "check_all": True,
-            "audit_evidence": [
+            "audit_evidence": self.face_fixture(req82) + [
                 {"tool": "lida_shape_key_sweep.py", "exit_code": 0, "report_path": str(s8_sweep)},
             ],
         })
@@ -1640,7 +1938,8 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertEqual(en_path.name, "eye-modeling.md")
         self.assertEqual(en_path.parent.name, "en")
 
-    def test_completion_gate_status_guard_evidence_and_empty_results_warning(self):
+    @patch.object(chara_bridge,"_orbit_media",return_value=(37,30,1920,1080))
+    def test_completion_gate_status_guard_evidence_and_empty_results_warning(self,media):
         # check_all=True with 0 results must NOT auto-check and must return warning
         req_nores = chara_bridge.create_request({"step": 2, "title": "結果なしテスト"})
         comp_nores = chara_bridge.t_complete({"id": req_nores["id"], "summary": "no res", "check_all": True})
@@ -1799,7 +2098,7 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             ok_out = chara_bridge.t_complete({
                 "id": r_step["id"],
                 "summary": "valid audit",
-                "audit_evidence": [{"tool": good_tool, "exit_code": 0, "report_path": str(ok_rep)}],
+                "audit_evidence": (self.face_fixture(r_step) if plan_d.get("step4_sub")=="4-2" else []) + [{"tool": good_tool, "exit_code": 0, "report_path": str(ok_rep)}],
             })
             self.assertTrue(ok_out["ok"])
 
@@ -1816,7 +2115,7 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         ok_s81 = chara_bridge.t_complete({
             "id": r_s81["id"],
             "summary": "both present",
-            "audit_evidence": [
+            "audit_evidence": self.face_fixture(r_s81) + [
                 {"tool": "lida_shape_key_sweep.py", "exit_code": 0, "report_path": str(ok_rep)},
                 {"tool": "lida_model_tools.py eye-audit", "exit_code": 0, "report_path": str(ok_rep)},
             ],
@@ -1911,6 +2210,53 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         chara_bridge.t_credits({"id": legacy["id"], "backend": "mcp", "used": 15})
         self.assertEqual(chara_bridge.t_credits({"id": legacy["id"], "backend": "infheart", "used": 5})["budget"]["left"], 80)
 
+    def test_expression_reference_video(self):
+        def request(model, duration, resolution, sub="8-1", step=8, provider="higgsfield", lang="ja", **extra):
+            params = dict(model=model, duration=duration, resolution=resolution, count=1, aspect_ratio="16:9")
+            if model == "kling_4_5_preview":
+                params["draft"] = resolution == "480p"
+            else:
+                params["generate_audio"] = False
+            params.update(extra)
+            video = {"params": params}
+            if provider is not None:
+                video["provider"] = provider
+            plan = {"step8_sub": sub, "expressionVideo": video}
+            return chara_bridge.for_agent(chara_bridge.create_request({"step": step, "plan": plan, "lang": lang}))
+        for model, duration, size in [("happy_wan", 30, "480p"), ("happy_wan", 45, "720p"),
+                                      ("kling_4_5_preview", 3, "480p"), ("kling_4_5_preview", 45, "1080p"),
+                                      ("magi_2", 30, "1080p")]:
+            result = request(model, duration, size)
+            self.assertEqual(result["plan_summary"]["expressionVideo"]["params"]["duration"], duration)
+            self.assertIn("estimate_video_cost", result["expression_video_policy"])
+            for rule in ("正面に戻さない", "固有の特徴を2点以上", "振幅・順序・速さ"):
+                self.assertIn(rule, result["expression_video_policy"])
+        for lang in ("ja", "en"):
+            result = request("happy_wan", 30, "480p", provider="  動画 Studio-X  ", lang=lang)
+            self.assertEqual(result["plan_summary"]["expressionVideo"]["provider"], "動画 Studio-X")
+            policy = result["expression_video_policy"]
+            for required in ("動画 Studio-X", "非対応・見積もり不可なら中止", "自動変更", "承認を得るまで"):
+                self.assertIn(required, policy)
+            for forbidden in ("Higgsfield", "models_get", "estimate_video_cost"):
+                self.assertNotIn(forbidden, policy)
+        for provider in (None, "", "   ", 1, [], "!!!", "X" * 101, "MCP\nother", "MCP\u202eX"):
+            result = request("happy_wan", 30, "480p", provider=provider)
+            self.assertNotIn("expressionVideo", result["plan_summary"])
+            self.assertIn("課金はしない", result["expression_video_policy"])
+        config = {"model": "外部MCPサービス（Higgsfield等）", "mcp_service": " "}
+        result = chara_bridge.for_agent(chara_bridge.create_request({"step": 8, "design_config": config, "plan": {"step8_sub": "8-1"}}))
+        self.assertIn("画像の送信・生成・課金は禁止", result["image_generation_rule"])
+        self.assertIn("課金はしない", result["expression_video_policy"])
+        self.assertIn("expressionVideo",request("happy_wan",30,"480p","8-1A")["plan_summary"])
+        for args in [("happy_wan",30,"480p","8-1B"), ("happy_wan",30,"480p","8-1C"), ("happy_wan", 30, "480p", "8-2"), ("happy_wan", 30, "480p", "8-1", 3),
+                     ("magi_2", 31, "1080p"), ("magi_2", 30, "480p"), ("happy_wan", 1, "720p"),
+                     ("kling_4_5_preview", 30, "720p"), ("fake", 10, "480p")]:
+            self.assertNotIn("expressionVideo", request(*args)["plan_summary"])
+        for bad in [{"count": 2}, {"prompt": "extra"}, {"draft": False}]:
+            result = request("kling_4_5_preview", 30, "480p", **bad)
+            self.assertNotIn("expressionVideo", result["plan_summary"])
+            self.assertIn("課金はしない", result["expression_video_policy"])
+
     def test_expression_sheet_policy_and_new_image_models(self):
         # Step 3: expression_sheet_policy must NOT be emitted even if flags are set (Step 8 only)
         req_s3 = chara_bridge.create_request({
@@ -1948,6 +2294,13 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertNotIn("ノーマル／デプスガイド版", fa_multi["expression_sheet_policy"])
         self.assertTrue(fa_multi["plan_summary"]["exprSheet3dMulti"])
         self.assertFalse(fa_multi["plan_summary"]["exprSheetMaps"])
+        for style in ("doll", "semi_real", "anime3d"):
+            styled = chara_bridge.create_request({
+                "step": 8, "title": "Style", "plan": {"exprSheet3dMulti": True, "expressionStyle": style},
+            })
+            policy = chara_bridge.for_agent(styled, with_plan=False)["expression_sheet_policy"]
+            self.assertIn("画風と立体感を維持", policy)
+            self.assertNotIn("2D アニメ風", policy)
 
         # Step 8 + 3 allowed models + exprSheetMaps ON -> includes normal/depth guide warning
         for allowed_model in ("Gemini API（Nanobanana3）", "Antigravityで生成する", "外部MCPサービス（Higgsfield等）"):
@@ -1984,6 +2337,16 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertIn("GPT-Image 2.6（APIキー）", fa_maps_other["expression_sheet_policy"])
         self.assertNotIn("ノーマル／デプスガイド版", fa_maps_other["expression_sheet_policy"])
 
+        for step, plan, flag, section, hint in [
+            (4, {"step4_sub": "4-2", "convexEye": True}, "convexEye", "parts_policy", "目の凸構造"),
+            (8, {"step8_sub": "8-1", "localSurfaceReview": True}, "localSurfaceReview", "expression_sheet_policy", "カメラ空間法線"),
+        ]:
+            req = chara_bridge.create_request({"step": step, "title": "Style defaults", "plan": plan})
+            result = chara_bridge.for_agent(req, with_plan=False)
+            self.assertTrue(result["plan_summary"][flag])
+            self.assertIn(hint, result[section])
+            self.assertNotIn("ノーマル／デプスガイド版", result[section])
+
         # Step 4-3 retexture with plan.retextureImageModel
         req_retex_model = chara_bridge.create_request({
             "step": 4,
@@ -1995,7 +2358,8 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertEqual(fa_retex_model["plan_summary"]["retextureImageModel"], "Gemini API（Nanobanana3）")
         self.assertIn("Gemini API（Nanobanana3）", fa_retex_model["tripo_rule"])
 
-    def test_underwear_modeling_audit_gate_and_step4_2_cloth_fit_requirement(self):
+    @patch.object(chara_bridge,"_orbit_media",return_value=(37,30,1920,1080))
+    def test_underwear_modeling_audit_gate_and_step4_2_cloth_fit_requirement(self,media):
         ok_rep = Path(self._tmpdir.name) / "underwear_ok.json"
         ok_rep.write_text(json.dumps({"status": "ok", "with_problems": 0, "finding_count": 0, "warnings": []}), encoding="utf-8")
 
@@ -2012,7 +2376,7 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertTrue(chara_bridge.t_complete({
             "id": req_off["id"],
             "summary": "4-2 eye only ok",
-            "audit_evidence": [{"tool": "eye-audit", "exit_code": 0, "report_path": str(ok_rep)}],
+            "audit_evidence": self.face_fixture(req_off) + [{"tool": "eye-audit", "exit_code": 0, "report_path": str(ok_rep)}],
         })["ok"])
 
         # ON: Step 4-2 / 5 / 7 all fire underwear_fit_audit + underwear_audit_policy
@@ -2059,7 +2423,7 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertTrue(chara_bridge.t_complete({
             "id": req_42_on["id"],
             "summary": "eye + cloth_fit ok",
-            "audit_evidence": [
+            "audit_evidence": self.face_fixture(req_42_on) + [
                 {"tool": "eye-audit", "exit_code": 0, "report_path": str(ok_rep)},
                 {"tool": "lida_cloth_fit.py inspect", "exit_code": 0, "report_path": str(ok_rep)},
             ],
@@ -2179,7 +2543,7 @@ class TestStandaloneBundle(_IsolatedDataMixin, unittest.TestCase):
         for m in idx["motions"]:
             self.assertTrue((ROOT / "motions" / (m["id"] + ".json")).is_file(), m["id"])
         self.assertTrue((ROOT / "motions" / "PROP_sword.json").is_file())
-        self.assertTrue((sk / "assets" / "model-reference" / "elyse" / "Elyse-Reference-r2.blend").is_file())
+        self.assertTrue((sk / "assets" / "model-reference" / "elyse" / "Elyse-Reference-r3.blend").is_file())
         kz = ROOT / "addons" / "kanzashi"
         self.assertTrue(list(kz.glob("Kanzashi-addon-*.zip")))
         self.assertTrue((kz / "scripts" / "kanzashi_run.py").is_file())
@@ -2189,7 +2553,7 @@ class TestStandaloneBundle(_IsolatedDataMixin, unittest.TestCase):
     def test_bundled_references_and_kanzashi_are_detected(self):
         refs = chara_bridge.detect_skills()["reference_models"]
         self.assertIn("Fighter-Reference-r1.vrm", refs)
-        self.assertIn("Elyse-Reference-r2.blend", refs)
+        self.assertIn("Elyse-Reference-r3.blend", refs)
         kz = chara_bridge.detect_kanzashi()
         self.assertTrue(kz["found"] and kz["bundled"])
         self.assertEqual(kz["version"], "0.4.2")
@@ -2264,7 +2628,7 @@ class TestEnglishUI(unittest.TestCase):
         self.assertEqual(sorted(ja, key=int), [str(i) for i in range(1, 11)])
         self.assertEqual(ja, en)
         en_block = self._block("const STEP_EN = {", "const I18N_TXT")
-        for sub in ("4-1", "4-2", "4-3", "4-4", "8-1", "8-2"):
+        for sub in ("4-1", "4-2", "4-3", "4-4", "8-1A","8-1B","8-1C", "8-2"):
             self.assertIn('"%s": {' % sub, en_block)
 
     def test_language_switch_and_request_language(self):

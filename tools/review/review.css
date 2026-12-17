@@ -1,0 +1,44 @@
+#openReview{border:1px solid #b3d8dc;color:#135b63;background:#effafa;white-space:nowrap}
+#meshReview{--a:#126e70;width:min(1550px,96vw);height:min(960px,94vh);padding:0;margin:auto;border:0;border-radius:18px;color:#192c41;background:#f7f9fb;box-shadow:0 24px 90px #0c17384d;max-width:none;max-height:none;font:14px/1.45 "Segoe UI","Yu Gothic UI",sans-serif;overflow:hidden}
+#meshReview::backdrop{background:#071322a8}
+#meshReview *{box-sizing:border-box}
+#meshReview [hidden]{display:none!important}
+#meshReview .crShell{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#meshReview .crHead,#meshReview .crRow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#meshReview .crHead{background:white;border-bottom:1px solid #dce2e9;padding:13px 19px;gap:14px}
+#meshReview .crHead strong{font-size:17px}
+#meshReview #crName{flex:1;min-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#495b70;font-size:13px}
+#meshReview .crTag{color:#0c6664;font-weight:700;font-size:12px;background:#dff5ec;border-radius:6px;padding:4px 8px}
+#meshReview .crBody{display:grid;grid-template-columns:minmax(0,1fr) 302px;min-height:0}
+#meshReview .crPanel{overflow:auto;padding:15px 17px;background:#fff}
+#meshReview .crGroup{margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid #e2e9ee}
+#meshReview .crGroup:last-child{margin:0;border:0}
+#meshReview .crTitle{font-weight:700;margin-bottom:9px;letter-spacing:.02em}
+#meshReview button{font:600 13px/1.35 "Segoe UI","Yu Gothic UI",sans-serif;box-shadow:none;transition:none;background:#f4f7fa;border:1px solid #dbe3e9;color:#263951;min-height:33px;padding:6px 10px;border-radius:8px;cursor:pointer;transform:none}
+#meshReview button:hover{border-color:#65a9a7}
+#meshReview button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:white}
+#meshReview button:focus-visible{outline:3px solid #e6a433;outline-offset:1px}
+#meshReview .crRow button{flex:1 0 auto}
+#meshReview .crStage{position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#3a485e,#222d40 80%)}
+#meshReview canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#meshReview canvas:active{cursor:grabbing}
+#meshReview .crOverlay{position:absolute;top:14px;left:16px;border-radius:6px;background:#101c2ecc;padding:5px 9px;color:#eff7ff;font-weight:600;font-size:13px;pointer-events:none}
+#meshReview #crLabel2{left:calc(50% + 16px)}
+#meshReview #crDivider{position:absolute;top:0;bottom:0;left:50%;width:1px;background:#abbacf55;pointer-events:none}
+#meshReview #crHelp{position:absolute;left:14px;bottom:14px;max-width:calc(100% - 28px);color:#eef4fc;font-size:12px;padding:6px 10px;background:#142032d9;border-radius:6px;pointer-events:none}
+#meshReview .crFoot{padding:10px 18px;border-top:1px solid #dee5ec;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#f6f9fa}
+#meshReview #crStatus{margin-left:auto;color:#196061;font-size:12px;overflow-wrap:anywhere}
+#meshReview #crStatus.bad{color:#ab3522}
+#meshReview .crMeter{font-size:13px;display:grid;grid-template-columns:1fr auto;gap:6px 8px;font-variant-numeric:tabular-nums}
+#meshReview .crMeter b{font-weight:650;color:#0b686b;text-align:right}
+#meshReview input[type=range]{min-width:80px;width:100%;margin:9px 0;accent-color:var(--a)}
+#meshReview .crNote{font-size:12px;color:#5b6a79;margin:9px 0 0;line-height:1.55}
+#meshReview .crStrength{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+#meshReview output{color:#0b686b;font-weight:700;font-variant-numeric:tabular-nums}
+#meshReview .crBad{color:#ffc697}
+#meshReview .crBody:has(video:not([hidden])){grid-template-columns:1fr;grid-template-rows:1fr}
+#meshReview .crBody:has(video:not([hidden])) .crPanel{display:none}
+#meshReview #crRegion{display:block;width:100%;min-width:0;padding:7px;border-radius:7px;border:1px solid #bfced5;background:#f7fafb;color:#213549;font:inherit}
+#meshReview #crReadout{margin-top:10px}
+@media(max-width:900px){#meshReview .crBody{grid-template-columns:minmax(0,1fr) 246px}#meshReview .crPanel{padding:10px 12px}#meshReview .crHead{padding:8px 12px;gap:6px}#meshReview button{padding:5px 7px;font-size:12px}}
+@media(max-width:670px){#meshReview .crBody{grid-template-columns:1fr;grid-template-rows:51% 49%}#meshReview .crFoot{padding:6px 10px;gap:6px}#meshReview .crHead strong{font-size:14px}#meshReview #crHelp{font-size:10px;bottom:4px}#meshReview .crHead .crTag{display:none}}
