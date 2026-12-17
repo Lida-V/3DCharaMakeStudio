@@ -45,6 +45,7 @@
 1. 書き込みできるフォルダに ZIP を展開し、Python 3.9 以降を用意します。起動するとブラウザで `http://127.0.0.1:8766/` が開きます。使用中はターミナルを開いたままにし、終了時に Ctrl+C を押します。
    - **Windows** では `start-bridge.cmd` を開くか、`python bridge/chara_bridge.py serve --open` を実行します。
    - **macOS** ではターミナルで `python3 --version` を確認し、`start-bridge.command` を開きます。ダブルクリックで開けない場合は、展開先でターミナルを開いて `sh ./start-bridge.command` または `python3 bridge/chara_bridge.py serve --open` を実行します。
+   - [macOSローカル起動ランチャーの作成](MACOS-LOCAL-LAUNCH.md)
    - macOS では、以下の MCP 設定とコマンド例の `python` を `python3` に置き換えます。GUI アプリから見つからないときは `command -v python3` で表示されたフルパスを指定してください。
 2. MCP サーバー `3d-chara-make-studio` を 1 回だけ登録します。
 

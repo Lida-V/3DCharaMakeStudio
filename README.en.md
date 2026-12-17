@@ -46,6 +46,7 @@ Starting the app, the 10 steps and sending requests to an agent, hair fixes with
 1. Extract the ZIP to a writable folder and install Python 3.9 or later. The bridge opens `http://127.0.0.1:8766/`. Keep the terminal open while using the app. Press Ctrl+C to stop the bridge.
    - **Windows** — Open `start-bridge.cmd` or run `python bridge/chara_bridge.py serve --open`.
    - **macOS** — Check `python3 --version` in Terminal and open `start-bridge.command`. If double-clicking is unavailable, open Terminal in the extracted folder and run `sh ./start-bridge.command` or `python3 bridge/chara_bridge.py serve --open`.
+   - [Create a local macOS launcher](MACOS-LOCAL-LAUNCH.md)
    - On macOS, replace `python` in the MCP and CLI examples below with `python3`. If a GUI client cannot find it, use the full path printed by `command -v python3`.
 2. Register the MCP server `3d-chara-make-studio` once.
 
