@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.1.1.0] - 2026-12-17
+
+- macOS向けローカル作成ランチャーの手順を追加。
+- Documented a locally created macOS launcher.
+
 ## [2.1.0.0] - 2026-12-17
 
 - macOS 用の `start-bridge.command` とフォルダ選択を追加。Blender.app の検出、Python 3 の案内、Finder が作る付随ファイルの除外に対応。エリース r4 とファイターの専用条件が公式 Studio 配布にも適用されることを明記しました。
