@@ -1,5 +1,7 @@
 # Lida3DCharaMakeStudio v2（3Dキャラメイクスタジオ）
 
+[ブラウザ経由の依頼連携と作業先の確認（WebMCP）](docs/WEBMCP.md)
+
 日本語 · [English](README.en.md) · [main をダウンロード（ZIP）](https://github.com/Lida-V/3DCharaMakeStudio/archive/refs/heads/main.zip) · [バージョン](VERSION) · [変更履歴](CHANGELOG.md)
 
 ![3DCharaMakeStudio v2 ー 3Dキャラ制作を10工程でガイド](docs/ogp.png)

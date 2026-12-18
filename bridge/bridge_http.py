@@ -12,6 +12,8 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import bridge_webmcp
+
 _CB = None
 
 
@@ -68,7 +70,11 @@ class Handler(BaseHTTPRequestHandler):
             inject = "<script>window.BRIDGE=%s;</script>\n</head>" % json.dumps(
                 {"token": self.token, "port": self.port, "workspaceId": _workspace_id()}
             )
+            inject = inject.replace("</head>", '<script defer src="/studio-webmcp.js"></script>\n</head>')
             return self._send(200, html.replace("</head>", inject, 1), "text/html; charset=utf-8")
+        if u.path == "/studio-webmcp.js":
+            source = Path(__file__).with_name("studio_webmcp.js").read_bytes()
+            return self._send(200, source, "text/javascript; charset=utf-8")
         if u.path == "/api/ping":
             return self._send(
                 200,
@@ -201,6 +207,17 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n).decode("utf-8"))
         except Exception:  # noqa: BLE001
             return self._send(400, {"error": "json"})
+        if self.path == "/api/webmcp":
+            try:
+                result = bridge_webmcp.dispatch(_CB, _workspace_id(), body)
+            except bridge_webmcp.Refused as exc:
+                return self._send(409, {"error": str(exc)})
+            except (ValueError, KeyError, TypeError, OSError):
+                return self._send(400, {"error": "request_unavailable"})
+            return self._send(200, result)
+        if self.path in ("/api/cancel", "/api/retry", "/api/resume"):
+            with _CB._agent_lock():
+                return self._update_request(body)
         if self.path == "/api/request":
             req = _CB.create_request(body)
             _CB.log("request:", req["id"], "step=%s" % req["step"], req["type"])
@@ -210,6 +227,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, _CB.POST_API[self.path](body))
             except Exception as e:  # noqa: BLE001
                 return self._send(400, {"error": str(e)})
+        return self._send(404, {"error": "not found"})
+
+    def _update_request(self, body):
         if self.path == "/api/cancel":
             try:
                 req = _CB.load_req(body.get("id"))
