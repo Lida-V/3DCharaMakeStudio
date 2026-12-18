@@ -1,8 +1,18 @@
-# Getting and choosing LidaAngelToon
+# Choosing toon materials for export
 
 [Build a custom toon shader](model-toon.md) for a new model. The following package is optional for comparison or explicit requests.
 
 [Japanese original](../shader-setup.md)
+
+## Final output for UE 5.9
+
+[AnimeFX Toon](https://github.com/Lida-V/AnimeFX-Toon-UE) runs in UE. FBX does not carry UE materials. Without UE, provide assignment instructions and state which checks remain open. Preserve existing materials. For new work, check the installed edition and model inputs.
+
+- Standard uses UV0. If the integrated edition is installed, consult Docs/Advanced.md and start with a child of a generic Advanced preset. Use character settings only after checking their inputs.
+- Face coordinates use UV1.xy and UV2.x. Packed color uses UV3.xy and UV2.y. Leave UseFaceData and UsePackedColor off until verified. Custom Primitive Data uses 7 for lighting and 8–11 for the head rotation delta in XYZW order. Without a sender, disable UsePrimitiveStyle and TrackHead.
+- With face coordinates, adjust BrowFade to soften cheek light under the forehead while keeping the nose and temples clear. Compare both sides, profiles, high and low views, expressions and gaze at a fixed exposure. Check outlines, irises, nose lines and hair reflections.
+
+## LidaAngelToon
 
 [LidaAngelToon](https://github.com/Lida-V/LidaAngelToon) is a separate shader repository. You do not need it to use this model-making workflow. Choose it for the appearance and software you need.
 

@@ -2,7 +2,7 @@
 
 Usage: python tools/bump_version.py bugfix|revision|feature|major|1.5.6.1
 
-Updates VERSION, the APP_VERSION constant in 3DCharaMakeStudio.html, and adds an
+Updates VERSION, APP_VERSION and both README headings, and adds an
 empty section for the new version at the top of CHANGELOG.md (if it is not there yet).
 It does not commit or tag; do that yourself after filling in the changelog.
 """
@@ -41,7 +41,18 @@ def main(argv):
         print(__doc__)
         return 2
 
-    (ROOT / "VERSION").write_text(new + "\n", encoding="utf-8")
+    headings = {}
+    for name in ("README.md", "README.en.md"):
+        path = ROOT / name
+        text = path.read_text(encoding="utf-8")
+        updated, n = re.subn(
+            r"\A# Lida3DCharaMakeStudio v[0-9]+(?:\.[0-9]+){0,3}(?=（|\n|$)",
+            "# Lida3DCharaMakeStudio v" + new, text, count=1,
+        )
+        if n != 1:
+            print("Version heading not found in", name)
+            return 1
+        headings[path] = updated
 
     html_path = ROOT / "3DCharaMakeStudio.html"
     html = html_path.read_text(encoding="utf-8")
@@ -49,6 +60,9 @@ def main(argv):
     if n != 1:
         print("APP_VERSION not found in 3DCharaMakeStudio.html")
         return 1
+    (ROOT / "VERSION").write_text(new + "\n", encoding="utf-8")
+    for path, updated in headings.items():
+        path.write_bytes(updated.encode("utf-8"))
     html_path.write_bytes(html.encode("utf-8"))
 
     log_path = ROOT / "CHANGELOG.md"

@@ -15,6 +15,27 @@ Check for inner-corner steps first in 4-2, 8-1A and 8-1C with [eye-base]. In 8-1
 
 Keep old 8-1 records. Work through A, B and C in order. Recheck downstream work after a revision. Rest-only or preservation reviews inspect existing data without creating new movement.
 
+## Check the performance timeline against footage
+
+Use this for approved optional footage in 8-1A. Adapt to the approved neutral design and scope. Include the timed beats in the provider prompt and keep each peak visible during the orbit.
+
+| Seconds at 30 s | Readable action |
+| --- | --- |
+| 0–2, 2–8 | Neutral, then A I U E O with coordinated jaw and lips |
+| 8–13 | Smile, pause halfway, then round open laughter with curved lids and lifted cheeks |
+| 13–15 | Surprise. Both brows lead a vertical opening |
+| 15–18 | Confusion. Raise one brow, part lips and hesitate |
+| 18–21 | Anger. Lower inner brows, narrow eyes and press lips together |
+| 21–24 | Sadness. Raise inner brows, lower upper lids and corners slowly |
+| 24–26 | Concern. Bring brows together and draw lips sideways |
+| 26–30 | Blink and requested winks at a shallow angle, then relax in place |
+
+Scale times proportionally at 20 seconds and above. For 8 to under 20 seconds use opening, smile, blink and confusion. Under 8 seconds use closed mouth to smile only.
+
+1. Check each cue against the final outgoing prompt. Save the exact prompt, settings, model and clip path locally. Mark missing records as unknown.
+2. Play the complete clip. Log each emotion, requested interval, actual onset/peak/release, yaw, pitch, evidence and result (seen, omitted, missing or ambiguous). Pass mouth observations to B without edits in A.
+3. In 8-1C [acting], identify any missing beats performed locally within scope. Compare only angle- and time-matched footage in [acting-compare]. Flag unmatched beats. Never regenerate or charge automatically. Rest and preservation requests are inspection only.
+
 ## Plan the camera and facial performance separately
 
 - Apply this to generated reference prompts and real model playback. Keep fixed-view inspection sheets separate.

@@ -1198,6 +1198,7 @@ _PLAN_SUMMARY_KEYS = (
     "toonBuild",
     "outlineReview",
     "toonBaseline",
+    "ueToon",
     "winkStyle",
     "mouthRigMode",
     "mouthRigResolved",

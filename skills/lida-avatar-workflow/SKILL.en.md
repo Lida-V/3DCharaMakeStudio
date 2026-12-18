@@ -4,6 +4,8 @@
 
 Use the language requested by the user. For English, use this guide and only the needed [English references](references/en/README.md). For Japanese, use [SKILL.md](SKILL.md) and the relevant Japanese chapters. Do not load both language trees in full. Switching language does not change the production scope or permissions. English source baseline: 2026-10-21.
 
+In 8-1A check the [performance timeline](references/en/expression-adjustment.md) against actual footage for anger, sadness, confusion and concern separately. In 8-1B/C inspect the [visible dental arc and opening](references/en/mouth-shapes.md) through intermediate smiles. Separate the cheek-to-chin silhouette from the under-chin accent.
+
 ## References for the current stage
 
 Use only the entries in `library.references` for the exact `library.stage`, including the substage. Outside Studio, use the creator's current selections for this task. Never fill an empty selection by scanning older work. Keep candidates, superseded and rejected material out of production. Automatic imports are candidates. Use the approved design for identity, form guides only for shape, and color guides only for color. A motion clip supplies timing. Inspection and issue examples do not define the target. Registration grants no permission to upload.

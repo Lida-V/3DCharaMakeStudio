@@ -2210,6 +2210,22 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         chara_bridge.t_credits({"id": legacy["id"], "backend": "mcp", "used": 15})
         self.assertEqual(chara_bridge.t_credits({"id": legacy["id"], "backend": "infheart", "used": 5})["budget"]["left"], 80)
 
+    def test_expression_cues_match_offline_studio(self):
+        import bridge_policies as policies
+        page = (ROOT / "3DCharaMakeStudio.html").read_text(encoding="utf8")
+        rows, _ = json.JSONDecoder().raw_decode(page.split("const EXPRESSION_CUES = ", 1)[1])
+        self.assertEqual(tuple((t, ja) for t, ja, en in rows), policies.EXPRESSION_CUES)
+        for duration in range(20, 46):
+            lines = policies.expression_cue_text(duration).splitlines()
+            self.assertEqual(len(lines), 9)
+            self.assertTrue(lines[-1].split("秒")[0].endswith("–" + str(duration)))
+        for sub in ("8-1B", "8-1C"):
+            for mode in ("通常顔のみ", "基本表情"):
+                plan = dict(step8_sub=sub, expression=mode)
+                policy = policies.build_agent_policies({"step": 8, "plan": plan}, plan)["facial_staged_policy"]
+                self.assertEqual("顎下の補助線" in policy, mode == "基本表情")
+                self.assertEqual("判別不能" in policy, sub == "8-1C" and mode == "基本表情")
+
     def test_expression_reference_video(self):
         def request(model, duration, resolution, sub="8-1", step=8, provider="higgsfield", lang="ja", **extra):
             params = dict(model=model, duration=duration, resolution=resolution, count=1, aspect_ratio="16:9")
@@ -2231,6 +2247,10 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             self.assertIn("estimate_video_cost", result["expression_video_policy"])
             for rule in ("正面に戻さない", "固有の特徴を2点以上", "振幅・順序・速さ"):
                 self.assertIn(rule, result["expression_video_policy"])
+        policy = request("happy_wan", 30, "480p", sub="8-1A")["expression_video_policy"]
+        for cue in ("15–18秒 困惑", "18–21秒 怒り", "21–24秒 悲しみ", "24–26秒 困り顔", "送信した全文", "欠落・判別不能"):
+            self.assertIn(cue, policy)
+        self.assertNotIn("18–21秒", request("happy_wan", 7, "480p")["expression_video_policy"])
         for lang in ("ja", "en"):
             result = request("happy_wan", 30, "480p", provider="  動画 Studio-X  ", lang=lang)
             self.assertEqual(result["plan_summary"]["expressionVideo"]["provider"], "動画 Studio-X")
@@ -2675,6 +2695,9 @@ class TestVersion(unittest.TestCase):
         ver = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         self.assertRegex(ver, r"^\d+\.\d+\.\d+\.\d+$")
         self.assertEqual(chara_bridge.VERSION, ver)
+        for name, suffix in (("README.md", "（3Dキャラメイクスタジオ）"), ("README.en.md", "")):
+            heading = (ROOT / name).read_text(encoding="utf-8").splitlines()[0]
+            self.assertEqual(heading, "# Lida3DCharaMakeStudio v" + ver + suffix)
         html = (ROOT / "3DCharaMakeStudio.html").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r'const APP_VERSION = "([^"]*)";', html), [ver])
         log = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

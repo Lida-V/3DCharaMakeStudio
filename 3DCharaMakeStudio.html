@@ -1858,6 +1858,10 @@ footer a:hover{text-decoration:underline}
               </div>
               <div id="exprVideoWarning" class="cNote" role="alert" hidden>有効なMCPサービス名を入力してください。入力するまで動画は依頼に含まれません。</div>
               <div id="exprVideoHint" class="cNote" aria-live="polite"></div>
+              <details id="exprCuePreview" data-noi18n style="grid-column:1/-1">
+                <summary id="exprCueLabel" style="cursor:pointer"></summary>
+                <div id="exprCueText" class="cNote" style="white-space:pre-line;line-height:1.7"></div>
+              </details>
               <div class="cNote">動画はTripoと別料金です。指定先が設定に対応し、送信画像と見積もりが承認された場合のみ1本生成します。</div>
             </div>
           </div>
@@ -3882,18 +3886,18 @@ const FACE_SEQUENCE = {
   "ja": {
     "8-1A": [
       "髪・飾り・睫毛を外し、画角補正を切って目頭の段差を確認。",
-      "必要な参考動画はこの工程で一度だけ準備。まばたきと左右のウインクを調整。",
+      "参考動画は必要な場合だけ一度準備。時間割と実際の表情を照合し、瞬きと左右ウインクを調整。",
       "左右90°の回転で補正前後、髪の有無、閉眼の接触と色漏れを比較。"
     ],
     "8-1B": [
       "目を固定し、上歯を頭、下歯を顎に固定。前歯の距離と奥歯の厚み・噛み合わせ面を確認。",
       "顎骨だけ・口形だけ・合成を比較。歯列を単独で回し、唇・舌・頬との接触を検査。",
-      "母音・笑顔・驚きを混ぜ、左右真横、俯瞰、あおりで口角・歯の陰影・顎先を確認。"
+      "母音・笑顔・驚きの途中も同じ画角で開口量と上歯の弧を照合。左右真横・俯瞰・あおりで頬の輪郭と顎下の線を分けて確認。"
     ],
     "8-1C": [
-      "直近の目と口の保存版を照合。既存の参考動画があれば、表情の開始・頂点・戻りを時刻で記録。",
+      "最新の目と口を照合。参考動画の怒り・悲しみ・困惑・困り顔を別々に確認し、開始・頂点・戻りの時刻や欠落を記録。",
       "眉・まぶた・口角・顎の動きをずらして調整。母音と瞬き、閉眼笑顔、左右ウインクを合成。",
-      "ゼロ復帰と全コマの接触を再検査。演技の回転動画と、参考がある場合は同時刻の比較動画を提出。"
+      "ゼロ復帰と全コマの接触を再検査。半笑いを含む回転動画を通して再生。参考があれば時刻と顔の向きを合わせて比較。"
     ],
     "8-2": [
       "統合表情の検収と保存を確認。必要な場合のみ拡張。",
@@ -3904,18 +3908,18 @@ const FACE_SEQUENCE = {
   "en": {
     "8-1A": [
       "Remove hair, ornaments and lashes. Check the eye corners with view correction off.",
-      "Prepare optional footage once here. Refine blinks and both winks.",
+      "Prepare optional footage once. Check the requested beats against the clip. Refine blinks and both winks.",
       "Orbit between profiles. Compare correction and hair toggles, lid contact and color leaks."
     ],
     "8-1B": [
       "Keep the eyes fixed. Bind upper teeth to the head and lower teeth to the jaw. Check incisor depth and molar surfaces.",
       "Compare bone, shape and combined motion. Rotate the arches alone and inspect lip, cheek and tongue contact.",
-      "Blend vowels, smiles and surprise. Check the corners, dental shading and chin from both profiles, above and below."
+      "Match angles through vowels, smiles and surprise. Check the aperture and dental arc. Separate cheek and under-chin lines at both profiles, high and low angles."
     ],
     "8-1C": [
-      "Match the latest eye and mouth files. Mark the onset, peak and release of each beat in any existing reference.",
+      "Match the latest eye and mouth files. Log onset, peak, release or missing beats for anger, sadness, confusion and concern separately in any reference.",
       "Offset brow, lid, lip corner and jaw timing. Combine speech with blinks, closed-eye smiles and both winks.",
-      "Check neutral reset and contact in every frame. Deliver a rotating performance and, if footage exists, a synchronized comparison."
+      "Check reset and contact in every frame. Play the whole orbit including half smiles. Match time and head angle when comparing with footage."
     ],
     "8-2": [
       "Verify the reviewed snapshot. Expand only if required.",
@@ -3976,7 +3980,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "2.1.1.0";
+const APP_VERSION = "2.2.1.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4500,6 +4504,32 @@ function expressionVideoPlan() {
   else params.generate_audio = false;
   return {provider:name.toLowerCase() === "higgsfield" ? "higgsfield" : name, params};
 }
+// End times in a 30-second take. Keep the offline UI and direct bridge requests aligned.
+const EXPRESSION_CUES = [[2, "通常顔。目元と口幅を保つ", "Neutral. Preserve the eyes and mouth width"],
+  [8, "あいうえお。顎と唇を連動", "A, I, U, E, O. Coordinate jaw and lips"],
+  [13, "笑顔。微笑みから半開きで一拍、丸い開口笑顔へ。瞼は弧を描き、歯が見える場合は上歯が細い滑らかな弧を描く", "Smile. Pause at half smile, then laugh with a rounded opening, curved lids and a thin, smooth upper dental arc if visible"],
+  [15, "驚き。両眉を先に上げ、遅れて口を縦に開く", "Surprise. Both brows rise before the mouth opens vertically"],
+  [18, "困惑。片眉を上げ、唇を軽く開いてためらう", "Confusion. Raise one brow, part the lips and hesitate"],
+  [21, "怒り。眉頭を下げて寄せ、目を細めて唇を引き締める", "Anger. Pull the inner brows down and in, narrow the eyes and press the lips together"],
+  [24, "悲しみ。眉頭を上げ、上瞼と口角をゆっくり下げる", "Sadness. Raise the inner brows and slowly lower the upper lids and mouth corners"],
+  [26, "困り顔。眉を寄せ、口角を左右に引いて迷う", "Concern. Draw the brows together and stretch the lips sideways uncertainly"],
+  [30, "浅い斜めで瞬き、指定の片目閉じ、向きを保って通常顔へ", "Blink and perform the requested winks at a shallow angle, then relax in place"]];
+function expressionCueText(duration, en=false) {
+  const seconds = en ? " s " : "秒 ";
+  if (duration < 20) {
+    const take = duration < 8
+      ? (en ? "Closed mouth to smile" : "閉口から笑顔へ")
+      : (en ? "Open mouth to smile in three-quarter view, blink, then confusion" : "斜めで開口から笑顔、瞬き、困惑へ");
+    return "0–" + duration + seconds + take + (en ? ". Log omitted emotions for local review in 8-1C." : "。未収録の感情は8-1Cのローカル検査に記録");
+  }
+  let start = 0;
+  return EXPRESSION_CUES.map(([time, ja, english]) => {
+    const end = Math.round(time * duration / 3) / 10;
+    const line = start + "–" + end + seconds + (en ? english : ja);
+    start = end;
+    return line;
+  }).join("\n");
+}
 function expressionVideoInstructions() {
   const video = expressionVideoPlan();
   if (!video) {
@@ -4518,7 +4548,7 @@ function expressionVideoInstructions() {
       "斜めで開口から笑顔へつなぎ、動きの途中に瞬きを入れる。"
     : (startFront ? "開始画像の正面から左横顔へ。そこから右横顔まで180度を一度横切る。"
       : "左横顔から右横顔まで180度を一度だけ横切る。") +
-      "その後は右斜めまで緩く戻り、その角度で終わる。途中の俯瞰で頭頂、煽りで顎下を見せる。通常顔からあいうえお、笑顔、驚き、困り顔を滑らかにつなぎ、両目が見える浅い斜めで瞬きと指定の片目閉じを見せる。";
+      "その後は右斜めまで緩く戻り、その角度で終わる。途中の俯瞰で頭頂、煽りで顎下を見せる。感情の山では両目が見える角度を優先。";
   const style = ({
     cel:"セルアニメ調。目と口の線、短い溜めと止めで感情を読ませる。全員の目や口を一律に大きくしない。",
     anime3d:"アニメ3D調。斜めの唇の厚みと頬の丸みを保ち、上下の瞼を連動させる。",
@@ -4533,6 +4563,7 @@ function expressionVideoInstructions() {
     "同じ設定の既存動画・処理中ジョブを先に確認し、重複生成しない。現モデルから顔全体が入る静止画を用意。" + check + "で照合。接続不可・非対応・見積もり不可なら中止し報告。サービス・モデル・設定の自動変更は禁止。Tripoとは別に送信先・画像・費用の承認を得るまで素材送信・生成・課金は禁止。",
     source + "同一人物・同じ造形と髪型、固定照明、顔中心のワンカット。字幕やカット切替なし。" + continuity + path,
     acting,
+    "承認範囲内で、以下の各区間と動作を実際の生成プロンプトに含め、表情ごとに頂点を一拍保つ。送信前に指定漏れを確認。送信した全文と設定を保存し、完成映像の実測時刻（開始・頂点・戻り）、欠落・判別不能を感情別に記録。短尺で省いた表情も区別し、勝手に再生成しない。", expressionCueText(p.duration),
     "完成動画を制作フォルダに保存してパスと設定を記録。各切替の前後で正面へのリセット、カメラ目線への戻り、固有の目元・口幅の崩れを確認。変化の始点・途中・終点をモデルと比較し、8-1Aではまぶたの軌道だけを調整。唇・口角・歯の所見は8-1Bへ引き継ぐ。生成による顔の変形は転写しない。"
   ].join("\n");
 }
@@ -4553,6 +4584,7 @@ function defaultState() {
     mcpService: "",
     mcpNote: "",
     outputs: ["VRM 1.0"],
+    ueToon: "auto",
     soundEnabled: true,
     step4Sub: "4-1",
     step8Sub: "8-1A",
@@ -4720,6 +4752,7 @@ function mergeState(parsed) {
       url: parsed.lastModel.url ? String(parsed.lastModel.url) : ""
     };
   }
+  next.ueToon = animeFXChoice(parsed.ueToon);
   next.outputs = Array.isArray(parsed.outputs) && parsed.outputs.length ? parsed.outputs.slice() : base.outputs.slice();
   next.tripo = Object.assign(base.tripo, parsed.tripo || {});
   if (next.activeStep === 4 && next.step4Sub === "4-4") next.tripo.mode = "blender_only";
@@ -5164,6 +5197,47 @@ function renderStepsNav() {
   });
 }
 
+function animeFXChoice(value) {
+  return ["auto", "standard", "advanced", "keep"].includes(value) ? value : "auto";
+}
+
+function animeFXPlan(project, step) {
+  if (step !== 10 || !Array.isArray(project.outputs) || !project.outputs.includes("Unreal Engine (FBX)")) return null;
+  const selection = animeFXChoice(project.ueToon);
+  if (selection === "keep") return {selection};
+  return {selection, engine:"5.9", repository:"https://github.com/Lida-V/AnimeFX-Toon-UE",
+    verifyInputs:true, preserveExisting:true, autoDownload:false};
+}
+
+function animeFXRequest(plan) {
+  if (!plan) return [];
+  if (plan.selection === "keep") return ["UE出力では既存の材質を維持し、差し替えない。"];
+  const policy = {
+    auto:"既存の設定を優先。新規では導入済みのAdvancedとモデルの入力条件が合えばAdvancedを使い、それ以外はStandardを推奨。",
+    standard:"Standardを指定。Advancedへの切替は行わない。",
+    advanced:"Advancedを指定。専用入力が揃わない場合は汎用Advancedを使い、未導入時は必要なものを報告。"
+  };
+  return ["UE 5.9用 AnimeFX Toon（"+plan.repository+"） "+policy[plan.selection]+
+    " shader-setup.mdを参照。UEプロジェクトで子材質を作り、顔座標・色・頭部回転の確認前は専用補正を切る。額・鼻筋・虹彩を両側と表情変化で確認。既存材質の上書きや自動取得は禁止。FBX単独では設定手順を添え、UE未検証と明記。"];
+}
+
+function animeFXControls(plan) {
+  if (!plan) return "";
+  const en = LANG === "en";
+  const options = [["auto",en?"Auto":"自動"],["standard","Standard"],["advanced","Advanced"],["keep",en?"Keep current":"既存を維持"]];
+  const description = {
+    auto:en?"Keep existing materials. For new work, prefer compatible Advanced presets, otherwise Standard.":"既存の材質を優先。新規は導入状況とモデルに応じてAdvancedかStandardを提案します。",
+    standard:en?"Use the original UV0 presets.":"従来のUV0用プリセットを使用します。",
+    advanced:en?"Use generic Advanced unless the character inputs are verified.":"専用データが確認できるまでは汎用Advancedを使います。",
+    keep:en?"Leave UE materials unchanged.":"UEの材質を変更しません。"
+  };
+  return '<div style="margin-top:10px"><label>UE 5.9 · AnimeFX Toon <select id="ueToon">'+
+    options.map(([key,title])=>'<option value="'+key+'"'+(key===plan.selection?" selected":"")+'>'+title+'</option>').join("")+
+    '</select></label><div style="font-size:12px;color:var(--sub);margin-top:4px">'+description[plan.selection]+
+    (en?" This setting guides the export request. FBX does not include UE materials.":" 出力依頼に反映されます。FBXにUE材質は含まれません。")+'</div></div>';
+}
+
+
 function renderOutputBox() {
   const box = document.getElementById("outputBox");
   if (state.activeStep !== 10) {
@@ -5182,15 +5256,20 @@ function renderOutputBox() {
         const on = selected.has(t);
         return `<label class="outputPill ${on ? "on" : ""}"><input type="checkbox" value="${esc(t)}" ${on ? "checked" : ""}>${esc(t)}</label>`;
       }).join("")}
-    </div>`;
+    </div>${animeFXControls(animeFXPlan(state, state.activeStep))}`;
+  const toon = box.querySelector("#ueToon");
+  if (toon) toon.onchange = () => {
+    state.ueToon = animeFXChoice(toon.value);
+    saveLocal();
+    renderOutputBox();
+    updateTripoUI();
+  };
   box.querySelectorAll("input[type=checkbox]").forEach(inp => {
     inp.onchange = () => {
       const checked = Array.from(box.querySelectorAll("input[type=checkbox]:checked")).map(x => x.value);
       state.outputs = checked.length ? checked : ["VRM 1.0"];
       saveLocal();
-      renderOutputBox();
-      renderQualityBox(state.activeStep, null);
-      updateTripoUI();
+      renderActiveStep();
     };
   });
 }
@@ -5620,6 +5699,9 @@ function renderExpressionVideo() {
     v.model === "kling_4_5_preview" ? (en ? "480p draft or 1080p final" : "480pは下書き、1080pは本生成") :
     (en ? "30 s is recommended for a full sweep" : "表情を変えながら左右に往復するなら30秒がおすすめです");
   el("exprVideoHint").textContent = p.min + "–" + seconds(p.max) + "  ·  " + note;
+  el("exprCueLabel").textContent = (en ? "Expression timeline · " : "表情の時間割 · ") + seconds(current.duration)
+    + (current.duration < 20 ? (en ? " (partial)" : "（一部のみ）") : "");
+  el("exprCueText").textContent = expressionCueText(current.duration, en);
 }
 function bindExpressionVideo() {
   const update = () => { renderExpressionVideo(); saveLocal(); };
@@ -5913,6 +5995,7 @@ function renderQualityBox(stepId, subId) {
 
 function stageResources(s, sub) {
   const refs = [...(sub?.refs || s.refs)];
+  if (animeFXPlan(state, s.id) && !refs.includes("shader-setup.md")) refs.push("shader-setup.md");
   const tools = [...(sub?.tools || s.tools)];
   if (s.id === 8) tools.push("lida_dental_arch.py");
   if (s.id===8 && sub?.id==="8-2" && arkitPlan(state)) tools.push("lida_arkit.py");
@@ -6201,6 +6284,7 @@ function buildRequestText() {
     `キャラ名: ${state.charaName || "（未入力）"}`,
     `動きプリセット: ${state.motion} / 表情レベル: ${state.expression} / 品質目標: ${state.quality}`,
     `出力先（Step 10 最終出力）: ${(state.outputs || ["VRM 1.0"]).join(", ")}`,
+    ...animeFXRequest(animeFXPlan(state, s.id)),
     ...qualityRequestLines(s.id, sub ? sub.id : null),
     `表情スタイル: ${style[0]}`,
     s.id === 2 ? `方向性に基づく設定　クレイ三面図 ${state.grayscaleClayThreeview?"ON":"OFF"}、目の凸構造 ${state.convexEye?"ON":"OFF"}、虹彩 ${state.irisShape}、多角度表情 ${state.exprSheet3dMulti?"ON":"OFF"}、法線・デプス ${guideSource(imageSettings(8).model)}。この段階は計画のみ。` : "",
@@ -6244,6 +6328,8 @@ function buildRequestText() {
     activeImgModel ? "画像が必要な場合は選択モデルと指定MCPを使用。3Dバックエンドは別設定。静止画生成前の追加承認は不要。" : "",
     (state.tripo.mode === "retexture" && state.backend3d !== "Tripo InfHeartOS") ? `再テクスチャ実行方針: パーツ分離や 4-1/4-2 形状修正で元の三面図と輪郭・構成が変わった組は lida_retexture_kit.py export のガイドをもとに 選択した画像生成モデルで組ごとの前後 2D 参照画像を作り直し → lida_retexture_kit.py fit-refs で外枠合わせ → TripoMCP（tripo_import_model / tripo_texture_model）で 3D 貼り直しを実施（形が変わっていない組のみ元原画のまま可）。4-2 で原画から正面抽出した 4 層立体眼球（L1〜L4）は再テクスチャ対象から除外して保持` : "",
     isS8 && sub.id==="8-1B" ? (mouthReview ? "既存の口を検品。" : "顎骨単独・補正単独・合成の往復を実測。正面の顎先は承認時の幅・高さを維持し、俯瞰とあおりの補正は独立させる。下唇の突出、唇の厚み、顎先の移動量と開口の同期を実測する。") + " [face-source] と [jaw] profile、face_review JSONを登録。" : (isS8 || (isS4 && sub.id==="4-2")) ? "必須｜同一保存版の髪と飾りを外した目を原画と照合し、髪ありと同じ正面・左右45°・左右90°で比較。両目の形・眉・瞼・睫毛・虹彩を確認。 [face-source] の.blend、[hair-off] と [hair-on] の各 front/L45/R45/L90/R90、PNGで登録。eye-modeling.md の face_review JSONを audit_evidence に添付。" + (isS8 && sub.id!=="8-1A" && !mouthReview ? "[jaw] profile を登録。口を動かす制作では8-1Bから顎ボーン必須。顎骨単独・補正単独・合成の往復で上歯固定、下歯追従、下唇・顎先の開口、二重変形なしを実測。" : "") : "",
+    isS8 && !mouthReview && ["8-1B","8-1C"].includes(sub.id) ? "同じ向き・俯仰・傾き・顔サイズで補正前後を比較。半笑いを含む開閉往復0/25/50/75/100%で歯・舌も含む唇内縁の開口幅と高さを顔幅で正規化。歯がある場合は上歯の見える下縁の弧、両端の途切れ・白い塊、下歯と舌の区別を確認。影だけで隠さず歯列の断面・奥行き・唇の被りを検査。頬から顎先の主輪郭を保ち、顎下の補助線だけを切り替えて二重線と欠けを確認。" : "",
+    isS8 && !mouthReview && sub.id === "8-1C" ? "笑顔・驚き・困惑・怒り・悲しみ・困り顔を別々に照合。参考の欠落・判別不能は合格にせず、指定範囲で実モデルの演技で補い出典を区別。保存版で左右真横・俯瞰・煽りを含む連続回転動画を作り、途中の貫通と正面戻りを全編再生して確認。" : "",
     isS8 ? expressionVideoInstructions() : "",
     (isS8 && state.exprSheet3dMulti) ? `表情シート強化（任意ON）: 選択した造形と画風を維持した3Dベース＋多角度（正面・斜め45°・真横90°）で生成する` : "",
     (isS8 && EXPR_MAPS_ALLOWED_MODELS.includes(activeImgModel) && state.exprSheetMaps) ? `表情シート立体ガイド（任意ON・Gemini API（Nanobanana3）/ Antigravity / 外部MCPサービス専用・高コスト）: 立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用のみ・Blender の Normal Map / Displace への数値マップ直接適用禁止）` : "",
@@ -7406,6 +7492,7 @@ function bindRequestEvents() {
           backend3d: shaderStage ? null : state.backend3d || "TripoMCP（既定）",
           design_config: dcfg,
           outputs: state.outputs,
+          ...(animeFXPlan(state, s.id) ? {ueToon: animeFXPlan(state, s.id)} : {}),
           quality: state.quality,
           activeStep: s.id,
           step4Sub: isS4 ? sub.id : null,

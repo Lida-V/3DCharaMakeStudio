@@ -373,6 +373,33 @@ def _select_active_audit_gates(step, plan=None):
     return active
 
 
+# Also embedded in the standalone HTML. The bridge test checks both copies.
+EXPRESSION_CUES = (
+    (2, '通常顔。目元と口幅を保つ'),
+    (8, 'あいうえお。顎と唇を連動'),
+    (13, '笑顔。微笑みから半開きで一拍、丸い開口笑顔へ。瞼は弧を描き、歯が見える場合は上歯が細い滑らかな弧を描く'),
+    (15, '驚き。両眉を先に上げ、遅れて口を縦に開く'),
+    (18, '困惑。片眉を上げ、唇を軽く開いてためらう'),
+    (21, '怒り。眉頭を下げて寄せ、目を細めて唇を引き締める'),
+    (24, '悲しみ。眉頭を上げ、上瞼と口角をゆっくり下げる'),
+    (26, '困り顔。眉を寄せ、口角を左右に引いて迷う'),
+    (30, '浅い斜めで瞬き、指定の片目閉じ、向きを保って通常顔へ'),
+)
+
+
+def expression_cue_text(duration):
+    if duration < 20:
+        take = "閉口から笑顔へ。未収録の感情は8-1Cのローカル検査に記録" if duration < 8 else "斜めで開口から笑顔、瞬き、困惑へ。未収録の感情は8-1Cのローカル検査に記録"
+        return f"0–{duration}秒 {take}"
+    lines = []
+    start = 0
+    for time, action in EXPRESSION_CUES:
+        end = round(time * duration / 30, 1)
+        lines.append(f"{start:g}–{end:g}秒 {action}")
+        start = end
+    return "\n".join(lines)
+
+
 def expression_video_settings(step, plan):
     """Accept only a single explicit Step 8-1 reference. Never forward arbitrary media or prompts."""
     if step != 8 or not isinstance(plan, dict) or plan.get("step8_sub") not in ("8-1","8-1A"):
@@ -542,6 +569,10 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
                 "承認済み原画と通常顔から目・眉・口の固有の特徴を2点以上拾い、画風に合う振幅・順序・速さを各感情の生成プロンプトに具体化する。切替前後の角度と顔の同一性も確認。"
                 "完了した動画のパスと設定を記録。8-1Aでは目を調整し、開口の所見は8-1Bへ引き継ぐ。元の顔と唇の厚みを維持する。"
             ) % (provider, params["model"], params["duration"], params["resolution"], checks)
+            out["expression_video_policy"] += (
+                "承認範囲内で、以下の各区間と動作を実際の生成プロンプトに含め、表情ごとに頂点を一拍保つ。送信前に指定漏れを確認。送信した全文と設定を保存し、完成映像の実測時刻（開始・頂点・戻り）、欠落・判別不能を感情別に記録。短尺で省いた表情も区別し、勝手に再生成しない。\n"
+                + expression_cue_text(params["duration"])
+            )
         else:
             out["expression_video_policy"] = "対象外工程、未指定または無効な設定。動画用の素材送信、生成、課金はしない。"
         expr_img_model = str(plan.get("exprSheetImageModel") or "").strip()[:120]
@@ -665,6 +696,10 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
             out["face_review_policy"]+=" [eye-lids] で通常表示と髪・睫毛なしの上下瞼・眼窩内壁の色分け回転を同期。全コマで交差と閉眼時の色漏れ、瞼の線のがたつき・はみ出しを左右別に検査。睫毛の傾斜と裏返りを区別し、光点の視線方向の遮蔽、白目画像、透明度マスクを確認。face_review.eye_detail と元の eye-audit を提出。 詳細は eye-modeling.md を参照。"
             out["facial_staged_policy"]+=("任意の表情参考動画は8-1Aで目の原形確認後に設定。既存動画・処理中の依頼を先に確認し、送信先・画像・費用の承認後のみ1本生成。" if stage=="8-1A" else "8-1Aの参考動画を再利用し、外部への再発注はしない。統合した保存版でローカル検査を再実施。")
         if not review_only:
+            if stage in ("8-1B", "8-1C"):
+                out["facial_staged_policy"] += " 同じ向き・俯仰・傾き・顔サイズで補正前後を比較。半笑いを含む開閉往復0/25/50/75/100%で歯・舌も含む唇内縁の開口幅と高さを顔幅で正規化。歯がある場合は上歯の見える下縁の弧、両端の途切れ・白い塊、下歯と舌の区別を確認。影だけで隠さず歯列の断面・奥行き・唇の被りを検査。頬から顎先の主輪郭を保ち、顎下の補助線だけを切り替えて二重線と欠けを確認。"
+            if stage == "8-1C":
+                out["facial_staged_policy"] += " 笑顔・驚き・困惑・怒り・悲しみ・困り顔を別々に照合。参考の欠落・判別不能は合格にせず、指定範囲で実モデルの演技で補い出典を区別。保存版で左右真横・俯瞰・煽りを含む連続回転動画を作り、途中の貫通と正面戻りを全編再生して確認。"
             if stage=="8-1B":
                 out["facial_staged_policy"]+=" 歯列単体の回転で前歯の距離と奥歯の厚み・噛み合わせ面を測り、トゥーンで陰影と接触を確認。"
             if stage=="8-1C":

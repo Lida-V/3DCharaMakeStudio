@@ -4,6 +4,13 @@
 
 [日本語 / Japanese](../mouth-shapes.md)
 
+## Measure the aperture and visible dental curve separately in 8-1B and 8-1C
+
+- Save neutral. Match yaw, pitch, roll, scale and expression phase before comparing. Do not transfer distortions from generated footage.
+- Sweep both ways through 0/25/50/75/100% of a smile. Use the full inner lip boundary including teeth and tongue. Normalize its width and height by face width in that view. Measure tooth exposure and visible arc separately. Track lower lip to chin distance and the timing of jaw arrest.
+- Trace the visible lower edge of upper teeth end to end. Check sections, depth and lip overlap for white blocks, gaps or kinks before shading. Keep upper teeth head-bound and lower teeth jaw-bound. Use part masks to distinguish brief lower incisor exposure from tongue or lip highlights.
+- Match approved cheek-to-chin line weight. Toggle only the under-chin accent and check for gaps, doubled lines and neck leakage. Synchronize corrections off/on at both profiles, obliques, high and low angles. Reopen the saved model, check every frame for contacts and inversions, and play the full orbit before delivery.
+
 ## Verify the lip gradient
 
 Keep both corners, mouth width and opening geometry unchanged during pigment edits. Reopen the file and compare neutral, smiling, open and rounded mouths from front and oblique views at matching scale. Include intermediate and full poses. The central tint must blend into the skin, spare the corners, cavity, teeth and tongue, and keep the closed seam readable.

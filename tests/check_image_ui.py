@@ -281,6 +281,12 @@ test=r"""
  const actingCheck=()=>check(["正面に戻さない","固有の特徴を2点以上","セルアニメ調。目と口の線"].every(x=>videoBody.text.includes(x))&&!videoBody.text.includes("正面で開口"),"continuous character acting");
  actingCheck();
  check(videoBody.text.includes("右斜めまで緩く戻り"),"oblique ending");
+ check(["15–18秒 困惑","18–21秒 怒り","21–24秒 悲しみ","24–26秒 困り顔","送信した全文","欠落・判別不能"].every(s=>videoBody.text.includes(s)),"provider acting cues");
+ check(!el("exprCuePreview").open && el("exprCueText").textContent.includes(LANG==="en"?"18–21 s Anger":"18–21秒 怒り"),"collapsed localized cue preview");
+ for(let d=20;d<=45;d++){
+   const rows=expressionCueText(d).split("\n");
+   check(rows.length===9 && rows.at(-1).includes("–"+d+"秒"),"timeline scaled to "+d);
+ }
  const legacy=JSON.parse(JSON.stringify(state));delete legacy.exprVideo.service;
  state=mergeState(legacy);goStep(8,"8-1A");
  check(service.value==="" && !await sendVideoTest(),"no implicit provider on restore");
@@ -301,6 +307,7 @@ test=r"""
  chooseVideo("kling_4_5_preview");
  check(el("exprVideoSeconds").options.length===43 && (await sendVideoTest()).params.draft,"Kling preview");
  set("exprVideoSeconds","12","change");await sendVideoTest();actingCheck();
+ check(videoBody.text.includes("0–12秒") && el("exprCueText").textContent.includes(LANG==="en"?"confusion":"困惑") && !videoBody.text.includes("18–21秒"),"partial timeline");
  check(videoBody.text.includes("正面から片側の横顔") && videoBody.text.includes("斜めで開口"),"start frame mid-length arc");
  set("exprVideoResolution","1080p","change");
  check((await sendVideoTest()).params.draft===false,"Kling full");
@@ -318,6 +325,9 @@ test=r"""
  check(!mergeState(migrated).exprVideo.enabled,"legacy opt-in must not transfer");
  for(const sub of ["8-1B","8-1C"]){
    goStep(8,sub);check(el("exprVideoBox").hidden && !await sendVideoTest() && !videoBody.text.includes("estimate_video_cost"),sub+" reuses references");
+   const evidence = sub==="8-1B" ? (LANG==="en"?"dental arc":"上歯の弧") : (LANG==="en"?"anger, sadness, confusion":"怒り・悲しみ・困惑");
+   check(el("faceSequence").textContent.includes(evidence),"visible review steps "+sub);
+   check(videoBody.text.includes("顎下の補助線") && videoBody.text.includes("唇内縁") && (sub!=="8-1C"||videoBody.text.includes("欠落・判別不能")),"oral contour and coverage review "+sub);
  }
  goStep(8,"8-2");check(el("exprVideoBox").hidden && !await sendVideoTest() && !videoBody.text.includes("estimate_video_cost"),"reuse only");
  goStep(9);check(!await sendVideoTest(),"no video outside expression stage");

@@ -13,6 +13,18 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.2.1.0] - 2026-12-18
+
+- 日英の README 見出しに4桁の版番号を表示し、バージョン更新時に同期します。
+- Both README headings now show the full version and update with the version tool.
+- 8-1A で参考動画の時間割を確認できます。20秒以上では困惑・怒り・悲しみ・困り顔を別々に指定し、実際に映った表情を照合します。8-1B/C に開口と歯の弧、顎下の線、笑顔の途中の検査を追加しました。
+- Preview reference timing in 8-1A. Shots of 20 seconds or more separate confusion, anger, sadness and concern. Check actual coverage, mouth opening, dental arcs, chin lines and intermediate smiles in the staged review.
+
+## [2.2.0.0] - 2026-12-18
+
+- Step 10 で UE 出力を選ぶと AnimeFX Toon の方針を指定できます。自動・Standard・Advanced・既存を維持に対応。
+- Added Auto, Standard, Advanced and Keep current options to UE export requests in Step 10.
+
 ## [2.1.1.0] - 2026-12-17
 
 - macOS向けローカル作成ランチャーの手順を追加。
