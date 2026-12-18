@@ -2210,6 +2210,16 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         chara_bridge.t_credits({"id": legacy["id"], "backend": "mcp", "used": 15})
         self.assertEqual(chara_bridge.t_credits({"id": legacy["id"], "backend": "infheart", "used": 5})["budget"]["left"], 80)
 
+    def test_build_guide_routing(self):
+        for lang in ("ja", "en"):
+            for step, sub, count in [(4, "4-4", 1), (8, "8-1A", 0), (8, "8-1B", 2), (8, "8-1C", 2), (9, "", 2)]:
+                plan = {"step%d_sub" % step: sub, "refs": ["model-toon.md"]}
+                paths, missing = chara_bridge.resolve_skill_references(plan, {"path": str(ROOT / "skills/lida-avatar-workflow")}, step, lang)
+                guides = [Path(f) for f in paths if Path(f).name in ("dental-build.md", "chin-ink.md")]
+                self.assertEqual(missing, [])
+                self.assertEqual(len(guides), count)
+                self.assertTrue(all((f.parent.name == "en") == (lang == "en") for f in guides))
+
     def test_expression_cues_match_offline_studio(self):
         import bridge_policies as policies
         page = (ROOT / "3DCharaMakeStudio.html").read_text(encoding="utf8")
@@ -2248,6 +2258,8 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             for rule in ("正面に戻さない", "固有の特徴を2点以上", "振幅・順序・速さ"):
                 self.assertIn(rule, result["expression_video_policy"])
         policy = request("happy_wan", 30, "480p", sub="8-1A")["expression_video_policy"]
+        self.assertIn("左横顔 0秒 → 右横顔 7秒 → 左横顔 14秒 → 右横顔 20秒 → 左横顔 30秒", policy)
+        self.assertIn("正面通過4回", policy)
         for cue in ("15–18秒 困惑", "18–21秒 怒り", "21–24秒 悲しみ", "24–26秒 困り顔", "送信した全文", "欠落・判別不能"):
             self.assertIn(cue, policy)
         self.assertNotIn("18–21秒", request("happy_wan", 7, "480p")["expression_video_policy"])

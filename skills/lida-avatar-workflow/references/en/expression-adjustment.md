@@ -38,6 +38,8 @@ Scale times proportionally at 20 seconds and above. For 8 to under 20 seconds us
 
 ## Plan the camera and facial performance separately
 
+**Repeated 180° turntable.** For a 30 s reference use four continuous traversals. Left profile at 0 s → right at 7 s → left at 14 s → right at 20 s → left at 30 s. Scale proportionally for 20 s or longer. If a frontal start is mandatory, reach the left profile first, then run both round trips. Keep the head and gaze fixed in world space. Pass through front on each leg without stopping, reframing or restarting an expression. Reverse only at profiles. Alternate gentle high and low angles. Keep acting on its own clock. Verify five alternating profile arrivals and four front crossings, recording actual times and any head tracking. Grade emotion and camera coverage separately. Exclude failed camera passes from view correction and use the saved local model for missing angles. Never charge for an automatic retry.
+
 - Apply this to generated reference prompts and real model playback. Keep fixed-view inspection sheets separate.
 - Identify at least two visible traits in approved art, expression sheets and the neutral model, such as lid aperture, brow spacing or mouth width. Respect explicit direction and character notes. Describe what leads each emotion, how far it moves, its hold and release. Avoid assigning personality by appearance.
 - For example, a cel design with narrow eyes and a small mouth might smile by lifting the lower lids slightly before the corners rise. For surprise, lift the brows before a small vertical opening. For concern, draw the inner brows together and relax the corners. Recalibrate for other designs using their own expression references.

@@ -5,6 +5,8 @@ description: 画像から作る3Dキャラクターの素材設計、メッシ�
 
 # Lida Avatar Workflow
 
+4-4 / 9　[頬の主輪郭と顎下の補助線を作る](references/chin-ink.md)　·　8-1B / 8-1C　[歯列の断面と笑顔で見える弧を作る](references/dental-build.md)
+
 [日本語](SKILL.md) · [English](SKILL.en.md)
 
 Use the language requested by the user. For English, read [SKILL.en.md](SKILL.en.md) and the needed [English references](references/en/README.md); do not load both language trees in full. 日本語では以下と必要な日本語資料を使い、言語切替だけで制作範囲や許可を変えない。

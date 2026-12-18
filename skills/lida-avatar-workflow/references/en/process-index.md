@@ -1,5 +1,7 @@
 # Process index for an avatar made from images
 
+4-4 / 9　[Cheek outline and under-chin accent](chin-ink.md)　·　8-1B / 8-1C　[Dental sections and the visible arc](dental-build.md)
+
 [Japanese source](../process-index.md) · Source baseline: 2026-10-21.
 
 See [knee loops and paired sections](knee-edge-placement.md) for a rear groove or leg dents, and [face angles](face-form.md) for a stepped inner corner or iris dropout.

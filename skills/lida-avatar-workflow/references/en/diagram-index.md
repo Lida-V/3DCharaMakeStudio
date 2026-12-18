@@ -1,5 +1,7 @@
 # Diagram index
 
+4-4 / 9　[Cheek outline and under-chin accent](chin-ink.md)　·　8-1B / 8-1C　[Dental sections and the visible arc](dental-build.md)
+
 [Japanese original](../diagram-index.md) · [Process index](process-index.md)
 
 Use diagrams to check editable and fixed regions, directions, and connections that are easy to confuse in prose. Follow each link to its explanatory chapter. PNGs are for viewing and attaching to an AI request; SVGs allow enlargement.

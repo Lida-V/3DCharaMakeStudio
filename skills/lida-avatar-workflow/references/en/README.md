@@ -1,5 +1,7 @@
 # Reference documents
 
+4-4 / 9　[Cheek outline and under-chin accent](chin-ink.md)　·　8-1B / 8-1C　[Dental sections and the visible arc](dental-build.md)
+
 [Japanese source](../README.md) · English edition based on the source as of 2026-10-21.
 
 The shared original diagrams retain Japanese labels. Read them together with the English captions and legends in these chapters, which explain the numbered regions, colors, fixed areas, and directions. The diagrams are instructional schematics unless explicitly identified as actual model evidence.

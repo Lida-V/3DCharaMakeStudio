@@ -1970,6 +1970,7 @@ footer a:hover{text-decoration:underline}
         <div style="font-size:12px;color:var(--sub);margin-bottom:8px;line-height:1.5">🤖 完了項目はエージェントが自動チェックします。指示の参考にしたり、「<b>＋メモへ</b>」で要望欄に追記できます。</div>
         <ul id="stChecklist" class="checklist"></ul>
         <div id="stRule" class="ruleBox"></div>
+        <div id="buildFigures" data-noi18n hidden></div>
         <details id="stepStudyFigure" hidden>
           <summary style="cursor:pointer;color:#186768;font-weight:700"></summary>
           <div style="overflow:auto;margin-top:8px"><img style="width:100%;display:block;cursor:zoom-in"></div>
@@ -3980,7 +3981,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "2.2.1.0";
+const APP_VERSION = "2.2.2.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4513,7 +4514,7 @@ const EXPRESSION_CUES = [[2, "通常顔。目元と口幅を保つ", "Neutral. P
   [21, "怒り。眉頭を下げて寄せ、目を細めて唇を引き締める", "Anger. Pull the inner brows down and in, narrow the eyes and press the lips together"],
   [24, "悲しみ。眉頭を上げ、上瞼と口角をゆっくり下げる", "Sadness. Raise the inner brows and slowly lower the upper lids and mouth corners"],
   [26, "困り顔。眉を寄せ、口角を左右に引いて迷う", "Concern. Draw the brows together and stretch the lips sideways uncertainly"],
-  [30, "浅い斜めで瞬き、指定の片目閉じ、向きを保って通常顔へ", "Blink and perform the requested winks at a shallow angle, then relax in place"]];
+  [30, "両目が見える間に瞬きと指定の片目閉じ。回転を続けて通常顔へ", "Blink and wink while both eyes are visible. Relax as the camera keeps moving"]];
 function expressionCueText(duration, en=false) {
   const seconds = en ? " s " : "秒 ";
   if (duration < 20) {
@@ -4530,6 +4531,18 @@ function expressionCueText(duration, en=false) {
     return line;
   }).join("\n");
 }
+function expressionOrbit(duration, startFront, en=false) {
+  if (duration < 8) return en ? "Front to oblique, smile while moving." : "正面から斜めへ一方向。斜めのまま閉口から笑顔へ。";
+  if (duration < 20) return (startFront
+    ? (en ? "Start at front and sweep to profile and back to oblique." : "正面から片側の横顔へ進み、斜めまで緩く戻る。")
+    : (en ? "Left to right profile, then back to left." : "左横顔から右横顔まで180度、左横顔へ戻る。")) +
+    (en ? " Keep moving during the smile and blink." : "斜めで開口から笑顔へつなぎ、動きの途中に瞬きを入れる。");
+  const times = startFront ? [3,9,16,23,30] : [0,7,14,20,30];
+  const labels = en ? ["Left","Right"] : ["左横顔","右横顔"];
+  const route = times.map((t,i)=>labels[i%2]+" "+(Math.round(t*duration/3)/10)+(en?"s":"秒")).join(" → ");
+  return (startFront ? (en?"Front 0s → ":"正面 0秒 → "):"")+route+"\n"+
+    (en?"Two full round trips across a 180-degree arc, four continuous passes. Reverse only at full profiles. Pass through front four times without pausing or resetting at expression changes. Alternate high and low angles.":"180度のターンテーブルを2往復、片道4回。左右の真横でだけ折り返す。正面は毎回止まらず通過し、表情の切替で向きや構図をリセットしない。俯瞰と煽りを交互に入れる。生成後に左右交互の横顔5点と正面通過4回の実測時刻を記録。演技と軌道を別判定し、不足角度は実モデルで確認。");
+}
 function expressionVideoInstructions() {
   const video = expressionVideoPlan();
   if (!video) {
@@ -4543,12 +4556,7 @@ function expressionVideoInstructions() {
     ? "正面の1枚を開始画像に使う。480pは下書き扱い。追加の高解像度化はしない。"
     : "正面・斜め・真横の単独画像を参照に使う。開始画像との併用はしない。";
   const startFront = p.model === "kling_4_5_preview";
-  const path = p.duration < 8 ? "正面から斜めへ一方向。斜めのまま閉口から笑顔へ。"
-    : p.duration < 20 ? (startFront ? "正面から片側の横顔へ進み、斜めまで緩く戻る。" : "左横顔から右横顔まで180度を一度だけ横切る。") +
-      "斜めで開口から笑顔へつなぎ、動きの途中に瞬きを入れる。"
-    : (startFront ? "開始画像の正面から左横顔へ。そこから右横顔まで180度を一度横切る。"
-      : "左横顔から右横顔まで180度を一度だけ横切る。") +
-      "その後は右斜めまで緩く戻り、その角度で終わる。途中の俯瞰で頭頂、煽りで顎下を見せる。感情の山では両目が見える角度を優先。";
+  const path = expressionOrbit(p.duration, startFront);
   const style = ({
     cel:"セルアニメ調。目と口の線、短い溜めと止めで感情を読ませる。全員の目や口を一律に大きくしない。",
     anime3d:"アニメ3D調。斜めの唇の厚みと頬の丸みを保ち、上下の瞼を連動させる。",
@@ -4561,7 +4569,7 @@ function expressionVideoInstructions() {
   return [
     "表情変化の参考動画（動画用MCPサービス「" + state.exprVideo.service.trim() + "」限定、1本） " + VIDEO_PROFILES[p.model].label + " " + JSON.stringify(p),
     "同じ設定の既存動画・処理中ジョブを先に確認し、重複生成しない。現モデルから顔全体が入る静止画を用意。" + check + "で照合。接続不可・非対応・見積もり不可なら中止し報告。サービス・モデル・設定の自動変更は禁止。Tripoとは別に送信先・画像・費用の承認を得るまで素材送信・生成・課金は禁止。",
-    source + "同一人物・同じ造形と髪型、固定照明、顔中心のワンカット。字幕やカット切替なし。" + continuity + path,
+    source + "同一人物・同じ造形と髪型、固定照明、顔中心のワンカット。字幕やカット切替なし。" + continuity + "次のカメラ軌道を時刻ごと生成本文の冒頭に明記。演技は別の時間軸で重ねる。\n" + path,
     acting,
     "承認範囲内で、以下の各区間と動作を実際の生成プロンプトに含め、表情ごとに頂点を一拍保つ。送信前に指定漏れを確認。送信した全文と設定を保存し、完成映像の実測時刻（開始・頂点・戻り）、欠落・判別不能を感情別に記録。短尺で省いた表情も区別し、勝手に再生成しない。", expressionCueText(p.duration),
     "完成動画を制作フォルダに保存してパスと設定を記録。各切替の前後で正面へのリセット、カメラ目線への戻り、固有の目元・口幅の崩れを確認。変化の始点・途中・終点をモデルと比較し、8-1Aではまぶたの軌道だけを調整。唇・口角・歯の所見は8-1Bへ引き継ぐ。生成による顔の変形は転写しない。"
@@ -5701,7 +5709,7 @@ function renderExpressionVideo() {
   el("exprVideoHint").textContent = p.min + "–" + seconds(p.max) + "  ·  " + note;
   el("exprCueLabel").textContent = (en ? "Expression timeline · " : "表情の時間割 · ") + seconds(current.duration)
     + (current.duration < 20 ? (en ? " (partial)" : "（一部のみ）") : "");
-  el("exprCueText").textContent = expressionCueText(current.duration, en);
+  el("exprCueText").textContent = expressionOrbit(current.duration, v.model==="kling_4_5_preview", en) + "\n\n" + expressionCueText(current.duration, en);
 }
 function bindExpressionVideo() {
   const update = () => { renderExpressionVideo(); saveLocal(); };
@@ -5733,7 +5741,48 @@ function arkitPlan(s) {
 }
 // Only use explicit, paired corrective targets. No inference from generic leg names.
 // Inline the two small SVG guides for offline and bridge previews.
+// Inline SVG copies allow the same guides to work offline and on the local bridge.
+const BUILD_FIGURES = {
+  "dental-build.md": {ja:["上下の歯列と半開きの笑顔","中央・犬歯・奥歯の厚みを測り、上歯を頭、下歯を顎に固定。唇内縁の開口高 H と上歯の露出 T を分けて確認。"],en:["Dental arches and half smiles","Measure center, canine and molar sections. Bind upper teeth to the head and lower teeth to the jaw. Compare aperture H with upper exposure T."],svg:"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9Ijc5MCIgdmlld0JveD0iMCAwIDEyMDAgNzkwIiBmb250LWZhbWlseT0iWXUgR290aGljIFVJLE1laXJ5byxzYW5zLXNlcmlmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgo8cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI3OTAiIGZpbGw9IiNlZWYzZjkiLz4KPHRleHQgeD0iMzAiIHk9IjUzIiBmaWxsPSIjMTkyYzQ4IiBmb250LXNpemU9IjMwIiBmb250LXdlaWdodD0iNzAwIj7mra/liJfjga7kvZzjgormlrkgICAvICAgRGVudGFsIGFyY2hlczwvdGV4dD4KPHRleHQgeD0iOTc3IiB5PSI1MSIgZmlsbD0iIzAwNzc2ZiIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9IjcwMCI+5qih5byP5ZuzICAgU0NIRU1BVElDPC90ZXh0Pgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNiA4NikiPgo8cmVjdCB3aWR0aD0iNTY0IiBoZWlnaHQ9IjI5MCIgcng9IjE1IiBmaWxsPSJ3aGl0ZSIvPgo8dGV4dCB4PSIyMiIgeT0iMzUiIGZpbGw9IiMzMDU1YTMiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI3MDAiPjAx44CA5LiK44GL44KJ6KaL44Gf5q2v5YiXICAgLyAgIFRvcCB2aWV3PC90ZXh0Pgo8cGF0aCBkPSJNOTIgNzIgQzkyIDI4OSA0NzIgMjg5IDQ3MiA3MiBMNDI2IDcyIEM0MjYgMjQzIDEzOCAyNDMgMTM4IDcyWiIgZmlsbD0iI2U0ZWRmZiIgc3Ryb2tlPSIjMzA1NWEzIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1kYXNoYXJyYXk9IiIvPgo8cGF0aCBkPSJNMjgyIDE2NVYyMzkgTTEyNyAxOTRMMTgzIDE2MyBNNDM2IDE5NEwzODEgMTYzIE02OSA5OUgxNTYgTTQwOCA5OUg0OTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwNzc2ZiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtZGFzaGFycmF5PSI1IDUiLz4KPHRleHQgeD0iMTc1IiB5PSI5NCIgZmlsbD0iIzIzMzU1MyIgZm9udC1zaXplPSIxOCIgZm9udC13ZWlnaHQ9IjUwMCI+5aWl5q2vICAgbW9sYXJzPC90ZXh0Pgo8dGV4dCB4PSIyMzAiIHk9IjE1MSIgZmlsbD0iIzIzMzU1MyIgZm9udC1zaXplPSIxOCIgZm9udC13ZWlnaHQ9IjUwMCI+5YmN5q2vICAgZnJvbnQ8L3RleHQ+Cjx0ZXh0IHg9IjIyIiB5PSIyNjYiIGZpbGw9IiMyMzM1NTMiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI1MDAiPue3keOBruaWremdouOBp+W5heOBqOWlpeihjOOBjeOCkua4rOOCi+OAguS4reWkruODu+eKrOatr+ODu+Wlpeatr+OBp+avlOi8g+OAgjwvdGV4dD48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYxMCA4NikiPgo8cmVjdCB3aWR0aD0iNTY0IiBoZWlnaHQ9IjI5MCIgcng9IjE1IiBmaWxsPSJ3aGl0ZSIvPgo8dGV4dCB4PSIyMiIgeT0iMzUiIGZpbGw9IiMzMDU1YTMiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI3MDAiPjAy44CA5YG06Z2i44Gu5pat6Z2iICAgLyAgIFNpZGUgc2VjdGlvbjwvdGV4dD4KPHBhdGggZD0iTTEyNSA1MyBROTEgODYgMTA3IDEyMiBRMTI1IDE0NSAxNzcgMTIyIEwyMDAgMTEwIFExNjIgMTA0IDE3NCA1MiBNMTc0IDIzMiBRMTY5IDE5MyAyMDIgMTg2IFExMjIgMTQ5IDEwNSAxNzcgUTkzIDIwMiAxMjAgMjMyIiBmaWxsPSIjZmZlMWQ2IiBzdHJva2U9IiM1ODJlNDUiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWRhc2hhcnJheT0iIi8+CjxwYXRoIGQ9Ik0yMTAgNjUgUTI0NSA0OCAyNjYgNjYgTDI1OSAxNDQgUTIzOCAxNTcgMjE0IDE0NFoiIGZpbGw9IiNlNGVkZmYiIHN0cm9rZT0iIzMwNTVhMyIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtZGFzaGFycmF5PSIiLz4KPHBhdGggZD0iTTI0NCAyMjEgTDI0MCAxNzUgUTI2MSAxNjEgMjgzIDE3NSBMMjk2IDIyMVoiIGZpbGw9IiNiNmViZTQiIHN0cm9rZT0iIzAwNzc2ZiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtZGFzaGFycmF5PSIiLz4KPHBhdGggZD0iTTI4MCA5NUgzMjQgTTMwNCAxOTVIMzI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM1ODJlNDUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iIi8+Cjx0ZXh0IHg9IjMzNyIgeT0iMTAxIiBmaWxsPSIjMzA1NWEzIiBmb250LXNpemU9IjE4IiBmb250LXdlaWdodD0iNTAwIj7kuIrmra8g4oaSIOmgrSAgIGhlYWQ8L3RleHQ+Cjx0ZXh0IHg9IjMzNyIgeT0iMjAxIiBmaWxsPSIjMDA3NzZmIiBmb250LXNpemU9IjE4IiBmb250LXdlaWdodD0iNTAwIj7kuIvmra8g4oaSIOmhjiAgIGphdzwvdGV4dD4KPHRleHQgeD0iMjAiIHk9IjE1MyIgZmlsbD0iIzIzMzU1MyIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9IjUwMCI+5YmNICDihpA8L3RleHQ+Cjx0ZXh0IHg9IjIyIiB5PSIyNjYiIGZpbGw9IiMyMzM1NTMiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI1MDAiPuWUh+OBruijj+OBq+WPjuOCgeOAgeiIjOOCkuWQq+OCgeOBn+mWi+mWieOBrumAlOS4reOBp+OCgumamemWk+OCkueiuuiqjeOAgjwvdGV4dD48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI2IDM5NSkiPgo8cmVjdCB3aWR0aD0iNTY0IiBoZWlnaHQ9IjI5MCIgcng9IjE1IiBmaWxsPSJ3aGl0ZSIvPgo8dGV4dCB4PSIyMiIgeT0iMzUiIGZpbGw9IiMzMDU1YTMiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI3MDAiPjAz44CA5q2j6Z2i44Gu6ZaL5Y+jICAgLyAgIEZyb250IHZpZXc8L3RleHQ+CjxwYXRoIGQ9Ik0xMTEgMTA4IEMxNDkgMzQgNDAxIDM0IDQzOSAxMDggQzQxNiAyNjEgMTM4IDI2MSAxMTEgMTA4WiIgZmlsbD0iIzY5MmE0MiIgc3Ryb2tlPSIjNTgyZTQ1IiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1kYXNoYXJyYXk9IiIvPgo8cGF0aCBkPSJNMTEyIDEwOCBDMTQ5IDM0IDQwMSAzNCA0MzggMTA4IEw0MzAgMTIyIFEyODEgNDIgMTE5IDEyMloiIGZpbGw9IiNmZmZkZjQiIHN0cm9rZT0iIzU4MmU0NSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSIiLz4KPHBhdGggZD0iTTEyMCAxMjIgUTI4MSA0MiA0MzAgMTIyIiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDc3NmYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWRhc2hhcnJheT0iIi8+CjxwYXRoIGQ9Ik0xNzkgMTkxIFEyNjYgMTQ2IDM3MiAxOTEgUTI4MCAyNTAgMTc5IDE5MSIgZmlsbD0iI2YwOWY5YiIgc3Ryb2tlPSIjNTgyZTQ1IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1kYXNoYXJyYXk9IiIvPgo8cGF0aCBkPSJNNDc1IDU0VjIyMSBNNDYyIDU0SDQ4OCBNNDYyIDIyMUg0ODggTTI3NSA1NFY4MiBNMjY3IDU0SDI4MyBNMjY3IDgySDI4MyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzA1NWEzIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1kYXNoYXJyYXk9IiIvPgo8dGV4dCB4PSI0OTQiIHk9IjE0NiIgZmlsbD0iIzMwNTVhMyIgZm9udC1zaXplPSIyMCIgZm9udC13ZWlnaHQ9IjcwMCI+SDwvdGV4dD4KPHRleHQgeD0iMjkxIiB5PSI3NyIgZmlsbD0iIzMwNTVhMyIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9IjcwMCI+VDwvdGV4dD4KPHRleHQgeD0iMjIiIHk9IjI2NiIgZmlsbD0iIzIzMzU1MyIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9IjUwMCI+SCDjga/llIflhoXnuIHjga7pq5jjgZXjgILkuIrmra/jga7pnLLlh7ogVCDjgajnt5Hjga7kuIvnuIHjgpLliKXjgIXjgavmuKzjgovjgII8L3RleHQ+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MTAgMzk1KSI+CjxyZWN0IHdpZHRoPSI1NjQiIGhlaWdodD0iMjkwIiByeD0iMTUiIGZpbGw9IndoaXRlIi8+Cjx0ZXh0IHg9IjIyIiB5PSIzNSIgZmlsbD0iIzMwNTVhMyIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCI+MDTjgIDljYrplovjgY3jga7nrJHpoZQgICAvICAgSGFsZiBzbWlsZTwvdGV4dD4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzAgMCkiPgo8cGF0aCBkPSJNMTggMTE5IFExMTYgNjIgMjIwIDExOSBRMTI0IDIyOSAxOCAxMTlaIiBmaWxsPSIjNjkyYTQyIiBzdHJva2U9IiM1ODJlNDUiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWRhc2hhcnJheT0iIi8+CjxwYXRoIGQ9Ik00NyAxMTJMNjIgMTA3TDYyIDEyOUw0MSAxMjhaIE05MCA5OVExMjUgOTAgMTcxIDEwOEwxNjUgMTIzTDkwIDEyMFoiIGZpbGw9IiNmZmYiIHN0cm9rZT0iI2MzM2U1OCIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtZGFzaGFycmF5PSIiLz4KPHRleHQgeD0iMjYiIHk9IjIxMSIgZmlsbD0iI2MzM2U1OCIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9IjcwMCI+55m944GE5aGKICAvICBnYXA8L3RleHQ+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyOTEgMCkiPgo8cGF0aCBkPSJNMTggMTE5IFExMTYgNjIgMjIwIDExOSBRMTI0IDIyOSAxOCAxMTlaIiBmaWxsPSIjNjkyYTQyIiBzdHJva2U9IiM1ODJlNDUiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWRhc2hhcnJheT0iIi8+CjxwYXRoIGQ9Ik0yMyAxMTkgUTExNyA2NyAyMTQgMTE5IFExMTYgOTEgMjMgMTE5WiIgZmlsbD0id2hpdGUiIHN0cm9rZT0iIzAwNzc2ZiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSIiLz4KPHRleHQgeD0iMjYiIHk9IjIxMSIgZmlsbD0iIzAwNzc2ZiIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9IjcwMCI+6YCj57aa44GX44Gf5bynICAvICBzbW9vdGg8L3RleHQ+PC9nPgo8dGV4dCB4PSIyMiIgeT0iMjY2IiBmaWxsPSIjMjMzNTUzIiBmb250LXNpemU9IjE3IiBmb250LXdlaWdodD0iNTAwIj7nmb3jgYTloYrjga/lgbTmlrnmlq3pnaLjgajllIfjga7ooqvjgorjgpLkv67mraPjgILlvbHjgafpmqDjgZXjgarjgYTjgII8L3RleHQ+PC9nPgo8ZyBpZD0ibGlkYS1wcm92ZW5hbmNlIj4KPHJlY3QgeD0iMCIgeT0iNzE0IiB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI3NiIgZmlsbD0iIzE5MmM0OCIvPgo8dGV4dCB4PSIzMiIgeT0iNzYxIiBmaWxsPSIjZmZmZmZmIiBmb250LXNpemU9IjE5IiBmb250LXdlaWdodD0iNTAwIj7CqSAyMDI2IExpZGEgICAvICAgM0RDaGFyYU1ha2VTa2lsbHMtTGlkYTwvdGV4dD4KPHRleHQgeD0iNjMwIiB5PSI3NjEiIGZpbGw9IiNkY2VjZmYiIGZvbnQtc2l6ZT0iMTkiIGZvbnQtd2VpZ2h0PSI1MDAiPmh0dHBzOi8vZ2l0aHViLmNvbS9MaWRhLVYvM0RDaGFyYU1ha2VTa2lsbHMtTGlkYTwvdGV4dD48L2c+PC9zdmc+Cg=="},
+  "chin-ink.md": {ja:["頬の主輪郭と顎下の補助線","反転殻の線幅を固定。肌の顎下マスクにだけ角度と強度を掛け、補助線を切っても頬の太さが変わらないか確認。"],en:["Cheek outline and chin accent","Fix the hull width. Modulate only the under-chin band with angle and gain. Check that the cheek width stays fixed with the accent off."],svg:"PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9Ijc5MCIgdmlld0JveD0iMCAwIDEyMDAgNzkwIiBmb250LWZhbWlseT0iWXUgR290aGljIFVJLE1laXJ5byxzYW5zLXNlcmlmIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPgo8cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI3OTAiIGZpbGw9IiNlZWYzZjkiLz4KPHRleHQgeD0iMzAiIHk9IjUzIiBmaWxsPSIjMTkyYzQ4IiBmb250LXNpemU9IjMwIiBmb250LXdlaWdodD0iNzAwIj7poKzjga7kuLvovKrpg63jgajpoY7kuIvjga7oo5zliqnnt5ogICAvICAgRmFjaWFsIGNvbnRvdXJzPC90ZXh0Pgo8dGV4dCB4PSI5NzciIHk9IjUxIiBmaWxsPSIjMDA3NzZmIiBmb250LXNpemU9IjE3IiBmb250LXdlaWdodD0iNzAwIj7mqKHlvI/lm7MgICBTQ0hFTUFUSUM8L3RleHQ+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI2IDg2KSI+CjxyZWN0IHdpZHRoPSI1NjQiIGhlaWdodD0iMjkwIiByeD0iMTUiIGZpbGw9IndoaXRlIi8+Cjx0ZXh0IHg9IjIyIiB5PSIzNSIgZmlsbD0iIzMwNTVhMyIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCI+MDHjgIDmraPpnaIgICAvICAgRml4ZWQgc2lsaG91ZXR0ZTwvdGV4dD4KPHBhdGggZD0iTTk2IDY2IEMxMDYgMTYwIDIwMiAxODEgMjgyIDIyNCBDMzYyIDE4MSA0NTggMTYwIDQ2OCA2NiIgZmlsbD0iI2ZmZTFkNiIgc3Ryb2tlPSIjNTgyZTQ1IiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1kYXNoYXJyYXk9IiIvPgo8cGF0aCBkPSJNMjAxIDEyOFEyODAgMTY2IDM1OSAxMjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzU4MmU0NSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtZGFzaGFycmF5PSIiLz4KPHBhdGggZD0iTTE3MiA2NCBRMTkwIDkyIDIxNyA3MSBNMzQzIDcxUTM3MyA5MiAzOTMgNjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzU4MmU0NSIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtZGFzaGFycmF5PSIiLz4KPHRleHQgeD0iMjQ3IiB5PSIxMDYiIGZpbGw9IiM1ODJlNDUiIGZvbnQtc2l6ZT0iMTgiIGZvbnQtd2VpZ2h0PSI3MDAiPuWbuuWumjwvdGV4dD4KPHRleHQgeD0iMjIiIHk9IjI2NiIgZmlsbD0iIzIzMzU1MyIgZm9udC1zaXplPSIxNyIgZm9udC13ZWlnaHQ9IjUwMCI+6aCs44GL44KJ6aGO5YWI44G+44Gn44Gu57ea5bmF44KS5Zu65a6a44CC5Y+j5YaF44KE556z44Gr44Gv57ea44KS5Zue44GV44Gq44GE44CCPC90ZXh0PjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjEwIDg2KSI+CjxyZWN0IHdpZHRoPSI1NjQiIGhlaWdodD0iMjkwIiByeD0iMTUiIGZpbGw9IndoaXRlIi8+Cjx0ZXh0IHg9IjIyIiB5PSIzNSIgZmlsbD0iIzMwNTVhMyIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCI+MDLjgIDmi6HlpKfmlq3pnaIgICAvICAgSW52ZXJ0ZWQgaHVsbDwvdGV4dD4KPHBhdGggZD0iTTEwMyA2NFE5NSAxODYgMjc5IDIxMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzA1NWEzIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtZGFzaGFycmF5PSIiLz4KPHBhdGggZD0iTTExOSA2NFExMTEgMTcwIDI3OSAxOTUgTDI5OCA2NFoiIGZpbGw9IiNmZmUxZDYiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIiBzdHJva2UtZGFzaGFycmF5PSIiLz4KPHBhdGggZD0iTTExOSA2NFExMTEgMTcwIDI3OSAxOTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzU4MmU0NSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtZGFzaGFycmF5PSIiLz4KPHBhdGggZD0iTTEwMSAxMTJMNDkgMTIyIE0xNzggMTI2TDMyMyA5MSBNMjE0IDE5NkwzMzEgMTkxIiBmaWxsPSJub25lIiBzdHJva2U9IiM1ODJlNDUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWRhc2hhcnJheT0iIi8+Cjx0ZXh0IHg9IjIzIiB5PSIxNDkiIGZpbGw9IiMyMzM1NTMiIGZvbnQtc2l6ZT0iMTYiIGZvbnQtd2VpZ2h0PSI1MDAiPuWkluWBtDwvdGV4dD4KPHRleHQgeD0iMzM3IiB5PSI5OCIgZmlsbD0iIzU4MmU0NSIgZm9udC1zaXplPSIxOCIgZm9udC13ZWlnaHQ9IjUwMCI+6IKMICAgc2tpbjwvdGV4dD4KPHRleHQgeD0iMzQwIiB5PSIxOTciIGZpbGw9IiMzMDU1YTMiIGZvbnQtc2l6ZT0iMTgiIGZvbnQtd2VpZ2h0PSI1MDAiPuWPjei7ouauuyAgIGh1bGw8L3RleHQ+CjxwYXRoIGQ9Ik04NyAxNzBMNjUgMTg5IE02NSAxODlMNzkgMTg2IE02NSAxODlMNjcgMTc2IiBmaWxsPSJub25lIiBzdHJva2U9IiMzMDU1YTMiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWRhc2hhcnJheT0iIi8+Cjx0ZXh0IHg9IjIyIiB5PSIyNjYiIGZpbGw9IiMyMzM1NTMiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI1MDAiPuWPjei7ouOBl+OBn+auu+OCkuWkluOBuOaKvOOBl+WHuuOBmeOAguijj+mdouOCkumdnuihqOekuuOBq+OBl+OAgee4geOBr+mWieOBmOOBquOBhOOAgjwvdGV4dD48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI2IDM5NSkiPgo8cmVjdCB3aWR0aD0iNTY0IiBoZWlnaHQ9IjI5MCIgcng9IjE1IiBmaWxsPSJ3aGl0ZSIvPgo8dGV4dCB4PSIyMiIgeT0iMzUiIGZpbGw9IiMzMDU1YTMiIGZvbnQtc2l6ZT0iMjEiIGZvbnQtd2VpZ2h0PSI3MDAiPjAz44CA54W944KKICAgLyAgIExvdyBhbmdsZTwvdGV4dD4KPHBhdGggZD0iTTE0MiA5MUwxNjAgMjI5SDQwNkw0MjIgOTEiIGZpbGw9IiNlZGI0YWUiIHN0cm9rZT0iIzU4MmU0NSIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSIiLz4KPHBhdGggZD0iTTk2IDY2IEMxMDYgMTYwIDIwMiAxODEgMjgyIDIyNCBDMzYyIDE4MSA0NTggMTYwIDQ2OCA2NiIgZmlsbD0iI2ZmZTFkNiIgc3Ryb2tlPSIjNTgyZTQ1IiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1kYXNoYXJyYXk9IiIvPgo8cGF0aCBkPSJNMjAzIDE0NSBRMjgyIDIxNCAzNjEgMTQ1IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDc3NmYiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWRhc2hhcnJheT0iIi8+CjxwYXRoIGQ9Ik0yMzggOTggUTI4MiAxMTAgMzI2IDk4IiBmaWxsPSJub25lIiBzdHJva2U9IiM1ODJlNDUiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWRhc2hhcnJheT0iIi8+CjxwYXRoIGQ9Ik0yODIgMTc0VjEyNyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDA3NzZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1kYXNoYXJyYXk9IiIvPgo8dGV4dCB4PSIyNTEiIHk9IjEyMiIgZmlsbD0iIzAwNzc2ZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCI+6KOc5Yqp57eaPC90ZXh0Pgo8dGV4dCB4PSIyMiIgeT0iMjY2IiBmaWxsPSIjMjMzNTUzIiBmb250LXNpemU9IjE3IiBmb250LXdlaWdodD0iNTAwIj7nt5Hjga/ogozjga7lhoXlgbTjga7oo5zliqnnt5rjgILkuLvovKrpg63jgajpm6LjgZvjgovop5LluqbjgaDjgZHooajnpLrjgZnjgovjgII8L3RleHQ+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MTAgMzk1KSI+CjxyZWN0IHdpZHRoPSI1NjQiIGhlaWdodD0iMjkwIiByeD0iMTUiIGZpbGw9IndoaXRlIi8+Cjx0ZXh0IHg9IjIyIiB5PSIzNSIgZmlsbD0iIzMwNTVhMyIgZm9udC1zaXplPSIyMSIgZm9udC13ZWlnaHQ9IjcwMCI+MDTjgIDoo5zliqnnt5rjga7kv4LmlbAgICAvICAgQWNjZW50IG1hc2s8L3RleHQ+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE0IDcyKSI+CjxyZWN0IHdpZHRoPSI4OCIgaGVpZ2h0PSI3MSIgcng9IjkiIGZpbGw9IiNkN2YzZWQiLz4KPHRleHQgeD0iMTAiIHk9IjI2IiBmaWxsPSIjMDA3NzZmIiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iNzAwIj7poY7kuIvjga7luK88L3RleHQ+Cjx0ZXh0IHg9IjEwIiB5PSI1MyIgZmlsbD0iIzAwNzc2ZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjUwMCI+QmFuZDwvdGV4dD4KPHRleHQgeD0iOTEiIHk9IjQzIiBmaWxsPSIjMjMzNTUzIiBmb250LXNpemU9IjIwIiBmb250LXdlaWdodD0iNTAwIj7DlzwvdGV4dD48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyNiA3MikiPgo8cmVjdCB3aWR0aD0iODgiIGhlaWdodD0iNzEiIHJ4PSI5IiBmaWxsPSIjZDdmM2VkIi8+Cjx0ZXh0IHg9IjEwIiB5PSIyNiIgZmlsbD0iIzAwNzc2ZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCI+54W944KKPC90ZXh0Pgo8dGV4dCB4PSIxMCIgeT0iNTMiIGZpbGw9IiMwMDc3NmYiIGZvbnQtc2l6ZT0iMTYiIGZvbnQtd2VpZ2h0PSI1MDAiPlBpdGNoPC90ZXh0Pgo8dGV4dCB4PSI5MSIgeT0iNDMiIGZpbGw9IiMyMzM1NTMiIGZvbnQtc2l6ZT0iMjAiIGZvbnQtd2VpZ2h0PSI1MDAiPsOXPC90ZXh0PjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjM4IDcyKSI+CjxyZWN0IHdpZHRoPSI4OCIgaGVpZ2h0PSI3MSIgcng9IjkiIGZpbGw9IiNkN2YzZWQiLz4KPHRleHQgeD0iMTAiIHk9IjI2IiBmaWxsPSIjMDA3NzZmIiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iNzAwIj7ooajlkJHjgY08L3RleHQ+Cjx0ZXh0IHg9IjEwIiB5PSI1MyIgZmlsbD0iIzAwNzc2ZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjUwMCI+RmFjaW5nPC90ZXh0Pgo8dGV4dCB4PSI5MSIgeT0iNDMiIGZpbGw9IiMyMzM1NTMiIGZvbnQtc2l6ZT0iMjAiIGZvbnQtd2VpZ2h0PSI1MDAiPsOXPC90ZXh0PjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzUwIDcyKSI+CjxyZWN0IHdpZHRoPSI4OCIgaGVpZ2h0PSI3MSIgcng9IjkiIGZpbGw9IiNkN2YzZWQiLz4KPHRleHQgeD0iMTAiIHk9IjI2IiBmaWxsPSIjMDA3NzZmIiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iNzAwIj7lt6blj7M8L3RleHQ+Cjx0ZXh0IHg9IjEwIiB5PSI1MyIgZmlsbD0iIzAwNzc2ZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjUwMCI+U2lkZTwvdGV4dD4KPHRleHQgeD0iOTEiIHk9IjQzIiBmaWxsPSIjMjMzNTUzIiBmb250LXNpemU9IjIwIiBmb250LXdlaWdodD0iNTAwIj7DlzwvdGV4dD48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQ2MiA3MikiPgo8cmVjdCB3aWR0aD0iODgiIGhlaWdodD0iNzEiIHJ4PSI5IiBmaWxsPSIjZDdmM2VkIi8+Cjx0ZXh0IHg9IjEwIiB5PSIyNiIgZmlsbD0iIzAwNzc2ZiIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9IjcwMCI+5by35bqmPC90ZXh0Pgo8dGV4dCB4PSIxMCIgeT0iNTMiIGZpbGw9IiMwMDc3NmYiIGZvbnQtc2l6ZT0iMTYiIGZvbnQtd2VpZ2h0PSI1MDAiPkdhaW48L3RleHQ+PC9nPgo8cGF0aCBkPSJNMjgyIDE1MFYxNzUgTTI3NCAxNjdMMjgyIDE3NUwyOTAgMTY3IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDc3NmYiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWRhc2hhcnJheT0iIi8+Cjx0ZXh0IHg9IjkxIiB5PSIyMDkiIGZpbGw9IiMwMDc3NmYiIGZvbnQtc2l6ZT0iMTkiIGZvbnQtd2VpZ2h0PSI3MDAiPuiCjOiJsuOBqOijnOWKqee3muOBruiJsuOCkua3t+WQiCAgIC8gICBNaXggQ29sb3I8L3RleHQ+Cjx0ZXh0IHg9IjIyIiB5PSIyNjYiIGZpbGw9IiMyMzM1NTMiIGZvbnQtc2l6ZT0iMTciIGZvbnQtd2VpZ2h0PSI1MDAiPuW8t+W6puOBjCAwIOOBp+OCgumgrOOBruS4u+i8qumDreOBjOWkieOCj+OCieOBquOBhOOBk+OBqOOCkueiuuiqjeOAgjwvdGV4dD48L2c+CjxnIGlkPSJsaWRhLXByb3ZlbmFuY2UiPgo8cmVjdCB4PSIwIiB5PSI3MTQiIHdpZHRoPSIxMjAwIiBoZWlnaHQ9Ijc2IiBmaWxsPSIjMTkyYzQ4Ii8+Cjx0ZXh0IHg9IjMyIiB5PSI3NjEiIGZpbGw9IiNmZmZmZmYiIGZvbnQtc2l6ZT0iMTkiIGZvbnQtd2VpZ2h0PSI1MDAiPsKpIDIwMjYgTGlkYSAgIC8gICAzRENoYXJhTWFrZVNraWxscy1MaWRhPC90ZXh0Pgo8dGV4dCB4PSI2MzAiIHk9Ijc2MSIgZmlsbD0iI2RjZWNmZiIgZm9udC1zaXplPSIxOSIgZm9udC13ZWlnaHQ9IjUwMCI+aHR0cHM6Ly9naXRodWIuY29tL0xpZGEtVi8zRENoYXJhTWFrZVNraWxscy1MaWRhPC90ZXh0PjwvZz48L3N2Zz4K"},
+};
+function buildGuideNames(id, subId) {
+  if (id===4 && subId==="4-4") return ["chin-ink.md"];
+  if (id===9 || (id===8 && ["8-1B","8-1C"].includes(subId))) return ["dental-build.md","chin-ink.md"];
+  return [];
+}
+function showBuildGuides(id, subId) {
+  const host=document.getElementById("buildFigures"), lang=LANG==="en"?"en":"ja";
+  const names=buildGuideNames(id,subId), key=[id,subId,lang].join("/");
+  if (host.dataset.key===key) return;
+  host.dataset.key=key;
+  host.replaceChildren();
+  host.hidden=!names.length;
+  for (const name of names) {
+    const figure=BUILD_FIGURES[name], [title,note]=figure[lang];
+    const box=document.createElement("details"), summary=document.createElement("summary");
+    const scroll=document.createElement("div"), image=document.createElement("img");
+    const tip=document.createElement("small");
+    summary.style.cssText="cursor:pointer;color:#186768;font-weight:700;padding:5px 0";
+    summary.textContent=(lang==="en"?"Build guide  /  ":"作り方　")+title;
+    scroll.style.overflow="auto";
+    image.alt=title;
+    image.style.cssText="width:100%;display:block;cursor:zoom-in";
+    image.onclick=()=>{
+      const zoom=image.style.width==="100%";
+      image.style.width=zoom?"1200px":"100%";
+      image.style.maxWidth=zoom?"none":"100%";
+      image.style.cursor=zoom?"zoom-out":"zoom-in";
+    };
+    box.ontoggle=()=>{if(box.open && !image.hasAttribute("src")) image.src="data:image/svg+xml;base64,"+figure.svg;};
+    tip.textContent=note;
+    scroll.append(image);
+    box.append(summary,scroll,tip);
+    host.append(box);
+  }
+}
 function showStudyFigure(id,subId) {
+  showBuildGuides(id,subId);
   const box=document.getElementById("stepStudyFigure");
   const guide=id===5 ? "knee" : ["4-2","4-4"].includes(subId) || id===8 || id===9 ? "face" : "";
   box.hidden=!guide;
@@ -5994,7 +6043,7 @@ function renderQualityBox(stepId, subId) {
 }
 
 function stageResources(s, sub) {
-  const refs = [...(sub?.refs || s.refs)];
+  const refs = [...(sub?.refs || s.refs), ...buildGuideNames(s.id,sub?.id)];
   if (animeFXPlan(state, s.id) && !refs.includes("shader-setup.md")) refs.push("shader-setup.md");
   const tools = [...(sub?.tools || s.tools)];
   if (s.id === 8) tools.push("lida_dental_arch.py");

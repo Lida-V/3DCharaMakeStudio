@@ -1,5 +1,7 @@
 # 画像から作るアバターの工程索引
 
+4-4 / 9　[頬の主輪郭と顎下の補助線を作る](chin-ink.md)　·　8-1B / 8-1C　[歯列の断面と笑顔で見える弧を作る](dental-build.md)
+
 [日本語](process-index.md) · [English](en/process-index.md)
 
 膝裏の溝や脚の凹みは[膝頭の配線と上下の断面](knee-edge-placement.md)、目頭の段差や虹彩の欠けは[顔の角度別の図](face-form.md)で確認。

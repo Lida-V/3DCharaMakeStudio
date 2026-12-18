@@ -1,5 +1,7 @@
 # 図解索引
 
+4-4 / 9　[頬の主輪郭と顎下の補助線を作る](chin-ink.md)　·　8-1B / 8-1C　[歯列の断面と笑顔で見える弧を作る](dental-build.md)
+
 [日本語](diagram-index.md) · [English](en/diagram-index.md)
 
 [工程索引](process-index.md)

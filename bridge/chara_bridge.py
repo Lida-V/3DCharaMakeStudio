@@ -1129,6 +1129,11 @@ def resolve_skill_references(plan_data, skills_info, step=None, lang="ja"):
         refs.append("mouth-topology.md")
     if (step in (8, 9) or (step == 4 and isinstance(plan_data, dict) and plan_data.get("step4_sub") == "4-4")) and "model-toon.md" not in refs:
         refs.append("model-toon.md")
+    plan = plan_data if isinstance(plan_data, dict) else {}
+    if step == 9 or (step == 8 and plan.get("step8_sub") in ("8-1B", "8-1C")):
+        refs.extend(("dental-build.md", "chin-ink.md"))
+    elif step == 4 and plan.get("step4_sub") == "4-4":
+        refs.append("chin-ink.md")
     if not refs:
         return [], []
     if not isinstance(skills_info, dict):

@@ -383,8 +383,19 @@ EXPRESSION_CUES = (
     (21, '怒り。眉頭を下げて寄せ、目を細めて唇を引き締める'),
     (24, '悲しみ。眉頭を上げ、上瞼と口角をゆっくり下げる'),
     (26, '困り顔。眉を寄せ、口角を左右に引いて迷う'),
-    (30, '浅い斜めで瞬き、指定の片目閉じ、向きを保って通常顔へ'),
+    (30, '両目が見える間に瞬きと指定の片目閉じ。回転を続けて通常顔へ'),
 )
+
+
+def expression_orbit(duration, start_front):
+    if duration < 8:
+        return "正面から斜めへ一方向。"
+    if duration < 20:
+        return "正面から片側の横顔へ進み、斜めまで緩く戻る。" if start_front else "左横顔から右横顔まで180度、左横顔へ戻る。"
+    times = (3, 9, 16, 23, 30) if start_front else (0, 7, 14, 20, 30)
+    labels = ("左横顔", "右横顔")
+    route = " → ".join(f"{labels[i % 2]} {round(t * duration / 30, 1):g}秒" for i, t in enumerate(times))
+    return ("正面 0秒 → " if start_front else "") + route + "\n180度のターンテーブルを2往復、片道4回。左右の真横でだけ折り返す。正面は毎回止まらず通過し、表情の切替で向きや構図をリセットしない。俯瞰と煽りを交互に入れる。生成後に左右交互の横顔5点と正面通過4回の実測時刻を記録。演技と軌道を別判定し、不足角度は実モデルで確認。"
 
 
 def expression_cue_text(duration):
@@ -571,7 +582,9 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
             ) % (provider, params["model"], params["duration"], params["resolution"], checks)
             out["expression_video_policy"] += (
                 "承認範囲内で、以下の各区間と動作を実際の生成プロンプトに含め、表情ごとに頂点を一拍保つ。送信前に指定漏れを確認。送信した全文と設定を保存し、完成映像の実測時刻（開始・頂点・戻り）、欠落・判別不能を感情別に記録。短尺で省いた表情も区別し、勝手に再生成しない。\n"
-                + expression_cue_text(params["duration"])
+                + "カメラ軌道を時刻ごと生成本文の冒頭に明記。頭と視線を固定しカメラだけを動かす。\n"
+                + expression_orbit(params["duration"], params["model"] == "kling_4_5_preview")
+                + "\n" + expression_cue_text(params["duration"])
             )
         else:
             out["expression_video_policy"] = "対象外工程、未指定または無効な設定。動画用の素材送信、生成、課金はしない。"

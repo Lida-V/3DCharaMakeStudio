@@ -1,5 +1,7 @@
 # Lida Avatar Workflow
 
+4-4 / 9　[Cheek outline and under-chin accent](references/en/chin-ink.md)　·　8-1B / 8-1C　[Dental sections and the visible arc](references/en/dental-build.md)
+
 [Japanese / 日本語](SKILL.md) · [English](SKILL.en.md)
 
 Use the language requested by the user. For English, use this guide and only the needed [English references](references/en/README.md). For Japanese, use [SKILL.md](SKILL.md) and the relevant Japanese chapters. Do not load both language trees in full. Switching language does not change the production scope or permissions. English source baseline: 2026-10-21.

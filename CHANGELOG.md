@@ -13,6 +13,12 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.2.2.0] - 2026-12-18
+
+- 4-4 に頬の主輪郭と顎下の補助線、8-1B・8-1C・9 に歯列と輪郭の図解を追加。日英の同梱Skillsから作り方を参照できます。
+- 8-1A の20秒以上の参考動画では180度を2往復する時刻を指定し、表情の切替と正面通過を分けて検査します。
+- Added illustrated guides for dental arches and independent under-chin shading. References of 20 seconds or more now request two 180-degree round trips and assess the orbit separately from acting.
+
 ## [2.2.1.0] - 2026-12-18
 
 - 日英の README 見出しに4桁の版番号を表示し、バージョン更新時に同期します。

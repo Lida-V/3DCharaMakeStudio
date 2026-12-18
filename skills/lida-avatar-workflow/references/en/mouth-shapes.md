@@ -1,5 +1,7 @@
 # Mouth poses and jaw motion
 
+[Dental sections and the visible arc](dental-build.md)
+
 [Optional mouth mesh simplification](mouth-topology.md)
 
 [日本語 / Japanese](../mouth-shapes.md)

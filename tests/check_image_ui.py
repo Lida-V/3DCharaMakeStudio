@@ -280,7 +280,8 @@ test=r"""
  check(videoBody.text.includes("estimate_video_cost") && videoBody.text.includes("180度") && videoBody.design_config.model===PRODUCTION_DEFAULT,"independent video");
  const actingCheck=()=>check(["正面に戻さない","固有の特徴を2点以上","セルアニメ調。目と口の線"].every(x=>videoBody.text.includes(x))&&!videoBody.text.includes("正面で開口"),"continuous character acting");
  actingCheck();
- check(videoBody.text.includes("右斜めまで緩く戻り"),"oblique ending");
+ check(videoBody.text.includes("左横顔 0秒 → 右横顔 7秒 → 左横顔 14秒 → 右横顔 20秒 → 左横顔 30秒") && videoBody.text.includes("正面通過4回"),"two full orbits");
+ check(el("exprCueText").textContent.includes(LANG==="en"?"four continuous passes":"片道4回"),"orbit preview");
  check(["15–18秒 困惑","18–21秒 怒り","21–24秒 悲しみ","24–26秒 困り顔","送信した全文","欠落・判別不能"].every(s=>videoBody.text.includes(s)),"provider acting cues");
  check(!el("exprCuePreview").open && el("exprCueText").textContent.includes(LANG==="en"?"18–21 s Anger":"18–21秒 怒り"),"collapsed localized cue preview");
  for(let d=20;d<=45;d++){
@@ -346,6 +347,18 @@ test=r"""
      check(Math.abs(angle-Math.max(0,bend))<1e-5,"knee swing twist");
      const mix=kneeFlexMix(knees,angle);
      check(mix.length<=2 && mix.every(([i,v])=>v>0 && v<=1),"knee weights");
+   }
+ }
+ for(const [id,sub,n] of [[4,"4-4",1],[8,"8-1A",0],[8,"8-1B",2],[8,"8-1C",2],[9,null,2],[5,null,0]]){
+   goStep(id,sub);
+   const guides=el("buildFigures");
+   check(guides.hidden===(n===0) && guides.children.length===n,"build guide routing "+sub);
+   for(const d of guides.children){
+     check(!d.open,"guide starts closed");
+     const img=d.querySelector("img");
+     d.open=true;d.ontoggle();await img.decode();
+     check(img.naturalWidth===1200 && img.naturalHeight===790,"build diagram");
+     img.click();check(img.style.width==="1200px","zoom build diagram");d.open=false;
    }
  }
  const checkFigure=async()=>{
