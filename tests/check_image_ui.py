@@ -35,6 +35,9 @@ test=r"""
 (async()=>{
  const el=id=>document.getElementById(id);
  function check(cond,msg){if(!cond)throw Error(msg)}
+ const rigStep=STEPS.find(s=>s.id===5);
+ check(rigStep.tools.includes("lida_rig_motion.py") && rigStep.refs.includes("rig-motion.md")
+       && L(rigStep,"checks").length===9 && L(rigStep,"rule").includes("rig-motion-review"),"Step 5 motion audit");
  if(window.testMacLauncher){
    check(BRIDGE_LAUNCHER==='start-bridge.command','Mac launcher');
    el("pickFolderBtn").click();

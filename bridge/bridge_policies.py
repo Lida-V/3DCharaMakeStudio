@@ -5,7 +5,7 @@ for 3D Chara Make Studio bridge.
 import sys
 
 DIAG_KEYS = ("mesh", "chin", "penetration", "material", "bone", "hand", "eye", "expression")
-STEP_CHECK_COUNTS = {1: 3, 2: 4, 3: 4, 4: 11, 5: 7, 6: 4, 7: 3, 8: 11, 9: 6, 10: 6}
+STEP_CHECK_COUNTS = {1: 3, 2: 4, 3: 4, 4: 11, 5: 9, 6: 4, 7: 3, 8: 11, 9: 6, 10: 6}
 
 STEP_DEFAULT_REFS = {
     1: ("input-materials.md", "lida-design.md"),
@@ -20,7 +20,7 @@ STEP_DEFAULT_REFS = {
     "4-2": ("adjustment-methods.md", "eye-modeling.md", "face-form.md", "model-tools.md", "part-generation.md", "hair-workflow.md", "texture-touchup.md", "ai-instructions.md"),
     "4-3": ("tripo-retexture.md", "texture-touchup.md", "hair-workflow.md"),
     "4-4": ("model-toon.md", "face-form.md", "cross-engine-look.md"),
-    5: ("tripo-autorig.md", "mesh-weight.md", "knee-edge-placement.md", "secondary-motion.md", "ik-fk-switch.md", "model-tools.md"),
+    5: ("tripo-autorig.md", "rig-motion.md", "mesh-weight.md", "knee-edge-placement.md", "secondary-motion.md", "ik-fk-switch.md", "model-tools.md"),
     6: ("hand-rig.md", "hand-shape.md", "model-tools.md"),
     7: ("accessory-fit.md", "penetration-check.md", "skirt-hidden-modeling.md", "secondary-motion.md", "wing-workflow.md", "hair-workflow.md", "cloth-simulation.md", "texture-touchup.md"),
     8: ("model-toon.md", "mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md"),
@@ -105,6 +105,19 @@ AUDIT_GATE_ITEMS = (
         "substeps": ("4-1", "4-2"),
         "title": "パーツ分割シーム溶接＆5関節曲げ空洞監査（Step 4/5）",
         "rule": "4) パーツ分割シーム溶接＆5関節曲げ空洞監査（Step 4/5）：パーツ分割（任意ON時含む）の境界は必ず溶接/重ね代を設け、腰・肩肘・膝・足首・首の5関節曲げポーズで空洞・裂け0を確認すること。",
+    },
+    {
+        "id": "step5_rig_motion",
+        "steps": (5,),
+        "substeps": (),
+        "title": "Step 5 開脚・片脚・腕・手足の回旋と戻り",
+        "rule": (
+            "rig-motion.md に従い同じ保存版・対応表・対象メッシュで lida_rig_motion.py を実行。"
+            "両脚を各60度開く動作、開脚屈伸、左右別の外転と膝上げ、肩肘、前腕と手首、足首を途中と戻りまで検査。"
+            "反対脚や衣装の引きずり、股・膝・脇の伸縮、手のひらとつま先の反転を正面・側面・背面と連続再生で照合。"
+            "review_targets の頂点と時刻を確認し --review-template の case_notes 全9件・playback に記録。"
+            "未解消なら完了にしない。complete_request の audit_evidence に rig-audit、rig-motion、rig-motion-review の3件を添付。"
+        ),
     },
     {
         "id": "step5_rig_hinge_audit",

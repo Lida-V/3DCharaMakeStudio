@@ -2493,7 +2493,7 @@ const STEP_EN = {
     desc: "Give the character bones to move with, and make sure arms, legs and shoulders do not collapse or pull oddly when they bend.",
     cta: "🚀 Request auto-rig and bone fixes",
     placeholder: "e.g. Add bones so it can move, and check that elbows, knees and shoulders do not collapse unnaturally when bent.",
-    rule: "<b>Important:</b> Before sending, confirm the file is under 150 MB with <b>lida_file_check.py</b>. Receive the auto-rig with <code>lida_rig_return.py</code> and check pose stretching with <code>lida_pose_stretch.py</code>. Check joint axes, topology and weights first. Trace a long crease around the kneecap and sides. Compare both thigh and calf depth before choosing helper weights.<br><b>5-joint bend-hollow check (required, <code>mesh-repair-completion.md</code> / diagram <code>part-seam-weld-audit</code>):</b> Never pass on the T-pose alone. Confirm <b>zero hollows or tears</b> at split borders, collars, sleeves and boot openings in these bend poses: <b>① waist bent forward (about 35° plus a twist), ② shoulders raised with both elbows at 90°, ③ both knees at 90°, ④ ankles flexed (about 30°), ⑤ head tilted (about 25°)</b>.<br><b>Bone axes, grounding and continuous-motion check (<code>mesh-weight.md</code> / <code>tripo-autorig.md</code> / <code>lida_model_tools.py rig-audit</code>):</b> Before making motions, run <code>lida_model_tools.py rig-audit --human-bones ... --symmetry-axis X|Y --objects ...</code> to check the roll tilt of the center chain (hips → chest → neck → head) against the midplane (about <code>10°</code> or less), the mirrored roll symmetry of left/right arm and leg pairs (about <code>10°</code> or less), and that both shoe soles sit on <code>Z=0</code> with <code>ToeBase</code> level and no floor penetration (about <code>15°</code> or less). Fix any offset with zero rest-vertex change rather than hiding it in the motion. <b>Do not pass the rig on still poses alone</b>: on a <code>Z=0</code> floor grid, run continuous motions (walk, squat and stand, torso twist with arm swing, idle) and check <b>foot lock with zero sliding, arms not left in the T-pose while walking or turning, pelvis/chest weight shift and breathing, clavicle (Shoulder) follow-through, varied timing instead of a stiff even pace, and follow-through at the extremities</b>.<br><b>Retopology is normally not needed (<code>mesh-weight.md</code> 3-stage gate):</b> Keep the good source topology from Tripo by default (check only for breakage with <code>lida_model_audit.py</code>) and locally fix only the joint bands that actually break when bent. If a before/after shows a worse silhouette, shading, UV or motion, reject it and restore the original mesh.",
+    rule: "<b>Step 5 · Motion audit</b> Run lida_rig_motion.py on the same saved rig and map. Check wide stance, one-sided leg raises, elbows, forearm twist, wrists and ankles in both directions and on return. Inspect the opposite limb, palms, toes and clothing in motion. Submit rig-audit, rig-motion and rig-motion-review.<br><b>Important:</b> Before sending, confirm the file is under 150 MB with <b>lida_file_check.py</b>. Receive the auto-rig with <code>lida_rig_return.py</code> and check pose stretching with <code>lida_pose_stretch.py</code>. Check joint axes, topology and weights first. Trace a long crease around the kneecap and sides. Compare both thigh and calf depth before choosing helper weights.<br><b>5-joint bend-hollow check (required, <code>mesh-repair-completion.md</code> / diagram <code>part-seam-weld-audit</code>):</b> Never pass on the T-pose alone. Confirm <b>zero hollows or tears</b> at split borders, collars, sleeves and boot openings in these bend poses: <b>① waist bent forward (about 35° plus a twist), ② shoulders raised with both elbows at 90°, ③ both knees at 90°, ④ ankles flexed (about 30°), ⑤ head tilted (about 25°)</b>.<br><b>Bone axes, grounding and continuous-motion check (<code>mesh-weight.md</code> / <code>tripo-autorig.md</code> / <code>lida_model_tools.py rig-audit</code>):</b> Before making motions, run <code>lida_model_tools.py rig-audit --human-bones ... --symmetry-axis X|Y --objects ...</code> to check the roll tilt of the center chain (hips → chest → neck → head) against the midplane (about <code>10°</code> or less), the mirrored roll symmetry of left/right arm and leg pairs (about <code>10°</code> or less), and that both shoe soles sit on <code>Z=0</code> with <code>ToeBase</code> level and no floor penetration (about <code>15°</code> or less). Fix any offset with zero rest-vertex change rather than hiding it in the motion. <b>Do not pass the rig on still poses alone</b>: on a <code>Z=0</code> floor grid, run continuous motions (walk, squat and stand, torso twist with arm swing, idle) and check <b>foot lock with zero sliding, arms not left in the T-pose while walking or turning, pelvis/chest weight shift and breathing, clavicle (Shoulder) follow-through, varied timing instead of a stiff even pace, and follow-through at the extremities</b>.<br><b>Retopology is normally not needed (<code>mesh-weight.md</code> 3-stage gate):</b> Keep the good source topology from Tripo by default (check only for breakage with <code>lida_model_tools.py audit</code>) and locally fix only the joint bands that actually break when bent. If a before/after shows a worse silhouette, shading, UV or motion, reject it and restore the original mesh.",
     checks: [
       "Confirmed the model for rigging is within the size limit",
       "Added bones for movement and checked the original look and parts did not break",
@@ -2501,7 +2501,9 @@ const STEP_EN = {
       "Confirmed zero hollows or tears at part borders in the 5 bend poses (waist, shoulders/elbows, knees, ankles, neck)",
       "Checked elbows for clipping and both knees through flexion and return for kneecap shape, rear folds, thigh and calf depth",
       "On a Z=0 floor grid, confirmed zero foot sliding or floating and no leftover T-pose in continuous motion (walk, squat, torso twist with arm swing)",
-      "Checked the quality of the motion itself (Hips/Spine/Chest weight shift and breathing, Shoulder clavicle follow, varied timing, follow-through at the extremities)"
+      "Checked the quality of the motion itself (Hips/Spine/Chest weight shift and breathing, Shoulder clavicle follow, varied timing, follow-through at the extremities)",
+      "Checked a 60° spread per leg, wide squat and each leg lift, including opposite-side drag, crotch, knees and garments",
+      "Checked both arms, forearm twist, wrists and ankles through intermediate poses and return. Matched palms, toes and all nine motion reports to playback"
     ]
   },
   6: {
@@ -3661,7 +3663,7 @@ const STEPS = [
     placeholder: "例：顎の長さ（H/W比）と目の立体感を確認して必要なら形状補正し、リグ前に髪・顔・目・上半身・下半身（必要なら腕・服・足・靴を分けて）を再テクスチャしてください",
     rule: "<b>Step 4 サブ工程（4-1 / 4-2 / 4-3 / 4-4）:</b> 詳細ルールは選択中のサブタブ（<code>STEP4_SUBS</code>）に集約しています。4-1 組み立て・頭/首接続 → 4-2 顎補正・4層眼球・Tポーズ貫通・任意服/毛束 → 4-3 リグ前ベース再テクスチャ → 4-4 専用トゥーン構築・法線編集の順で進めます。",
     refs: ["part-generation.md", "head-neck-join.md", "hair-workflow.md", "tripo-retexture.md", "texture-touchup.md", "mesh-repair-completion.md", "eye-modeling.md", "mouth-shapes.md", "adjustment-methods.md", "face-form.md", "ai-instructions.md"],
-    tools: ["lida_model_audit.py", "lida_model_tools.py", "lida_face_ratio.py", "lida_face_form.py", "lida_penetration_check.py", "lida_retexture_kit.py", "lida_cloth_fit.py"],
+    tools: ["lida_model_tools.py", "lida_face_ratio.py", "lida_face_form.py", "lida_penetration_check.py", "lida_retexture_kit.py", "lida_cloth_fit.py"],
     defaultMode: "multiview_to_model",
     defaultPart: "全身（衣装付きの体＋頭＋飾り）",
     checks: [
@@ -3684,9 +3686,9 @@ const STEPS = [
     desc: "キャラクターに動くための骨を入れ、腕や脚・肩を曲げたときに変に潰れたり引きつれたりしないよう整えます。",
     cta: "🚀 オートリグ・骨格調整を依頼する",
     placeholder: "例：動かせるように骨を入れて、肘や膝・肩を曲げたときに不自然に潰れないか確認してください。",
-    rule: "<b>重要:</b> 送信前に <b>lida_file_check.py</b> で150MB以内を確認。オートリグ受領は <code>lida_rig_return.py</code>、ポーズ伸び検査は <code>lida_pose_stretch.py</code> を活用します。肘と膝はまず骨軸・網目・重みを確認。膝裏に長い溝が残るときは膝頭と側面を含む帯を調べます。補助骨の比率を固定せず、太ももとふくらはぎの厚みを対で比較します。<br><b>5 関節曲げ空洞監査（必須・<code>mesh-repair-completion.md</code> / 図解 <code>part-seam-weld-audit</code>）:</b> T ポーズだけで合格にせず、必ず <b>①腰前屈（約35°＋ひねり）、②肩上げ＋左右肘 90°、③左右膝 90°、④足首屈伸（約30°）、⑤首傾げ（約25°）</b> の曲げポーズで分割境界・襟・袖・ブーツ口からの<b>空洞・裂け 0</b> を確認します。<br><b>ボーン軸・接地・連続モーション監査（<code>mesh-weight.md</code> / <code>tripo-autorig.md</code> / <code>lida_model_tools.py rig-audit</code>）:</b> モーション作成前に <code>lida_model_tools.py rig-audit --human-bones ... --symmetry-axis X|Y --objects ...</code> を実行し、中心骨格（腰〜胸〜首〜頭）の正中面ロール傾き（<code>10°</code>以下目安）、左右腕脚ペアの鏡映ロール対称性（<code>10°</code>以下目安）、および左右靴底 <code>Z=0</code> 接地と <code>ToeBase</code> 水平・床下貫通 <code>0</code>（<code>15°</code>以下目安）を監査し、ズレはモーション側でごまかさず Rest 頂点差 0 で整えます。<b>静止ポーズだけでリグ合格にせず</b>、必ず <code>Z=0</code> 床面グリッド付きの連続モーション（歩行・しゃがみ立ち・体幹ひねり＋腕振り・待機）で、<b>接地ロックと足滑り 0、歩行・振り返り時に腕が T ポーズのまま残らないこと、骨盤/胸の重心移動・呼吸、鎖骨（Shoulder）連動、等速棒立ち回避の緩急と末端フォロースルー</b>まで確認します。<br><b>リトポロジー原則不要（<code>mesh-weight.md</code> 3段階監査ゲート）:</b> Tripo 等の良好な元トポロジーは維持を既定とし（<code>lida_model_audit.py</code> で壊れのみ確認）、実際に曲げて破綻する関節帯のみ局所修正します（Before/After でシルエット・影・UV・動作のいずれかが悪化したら即却下して元メッシュへ戻します）。",
-    refs: ["tripo-autorig.md", "mesh-weight.md", "knee-edge-placement.md", "secondary-motion.md", "ik-fk-switch.md", "model-tools.md", "mesh-repair-completion.md"],
-    tools: ["lida_file_check.py", "lida_rig_return.py", "lida_pose_stretch.py", "lida_model_audit.py", "lida_joint_check.py", "lida_model_tools.py"],
+    rule: "<b>Step 5 動作検査</b> 同じ保存版と骨対応表で lida_rig_motion.py を実行。開脚屈伸、片脚上げ、肩・肘、前腕のひねり、手首と足首の往復を検査。反対側の引きずり、手のひら・つま先の向き、衣装を連続再生で照合し、rig-audit・rig-motion・rig-motion-review の3件を提出します。<br><b>重要:</b> 送信前に <b>lida_file_check.py</b> で150MB以内を確認。オートリグ受領は <code>lida_rig_return.py</code>、ポーズ伸び検査は <code>lida_pose_stretch.py</code> を活用します。肘と膝はまず骨軸・網目・重みを確認。膝裏に長い溝が残るときは膝頭と側面を含む帯を調べます。補助骨の比率を固定せず、太ももとふくらはぎの厚みを対で比較します。<br><b>5 関節曲げ空洞監査（必須・<code>mesh-repair-completion.md</code> / 図解 <code>part-seam-weld-audit</code>）:</b> T ポーズだけで合格にせず、必ず <b>①腰前屈（約35°＋ひねり）、②肩上げ＋左右肘 90°、③左右膝 90°、④足首屈伸（約30°）、⑤首傾げ（約25°）</b> の曲げポーズで分割境界・襟・袖・ブーツ口からの<b>空洞・裂け 0</b> を確認します。<br><b>ボーン軸・接地・連続モーション監査（<code>mesh-weight.md</code> / <code>tripo-autorig.md</code> / <code>lida_model_tools.py rig-audit</code>）:</b> モーション作成前に <code>lida_model_tools.py rig-audit --human-bones ... --symmetry-axis X|Y --objects ...</code> を実行し、中心骨格（腰〜胸〜首〜頭）の正中面ロール傾き（<code>10°</code>以下目安）、左右腕脚ペアの鏡映ロール対称性（<code>10°</code>以下目安）、および左右靴底 <code>Z=0</code> 接地と <code>ToeBase</code> 水平・床下貫通 <code>0</code>（<code>15°</code>以下目安）を監査し、ズレはモーション側でごまかさず Rest 頂点差 0 で整えます。<b>静止ポーズだけでリグ合格にせず</b>、必ず <code>Z=0</code> 床面グリッド付きの連続モーション（歩行・しゃがみ立ち・体幹ひねり＋腕振り・待機）で、<b>接地ロックと足滑り 0、歩行・振り返り時に腕が T ポーズのまま残らないこと、骨盤/胸の重心移動・呼吸、鎖骨（Shoulder）連動、等速棒立ち回避の緩急と末端フォロースルー</b>まで確認します。<br><b>リトポロジー原則不要（<code>mesh-weight.md</code> 3段階監査ゲート）:</b> Tripo 等の良好な元トポロジーは維持を既定とし（<code>lida_model_tools.py audit</code> で壊れのみ確認）、実際に曲げて破綻する関節帯のみ局所修正します（Before/After でシルエット・影・UV・動作のいずれかが悪化したら即却下して元メッシュへ戻します）。",
+    refs: ["tripo-autorig.md", "rig-motion.md", "mesh-weight.md", "knee-edge-placement.md", "secondary-motion.md", "ik-fk-switch.md", "model-tools.md", "mesh-repair-completion.md"],
+    tools: ["lida_file_check.py", "lida_rig_return.py", "lida_pose_stretch.py", "lida_rig_motion.py", "lida_joint_check.py", "lida_model_tools.py"],
     defaultMode: "autorig",
     defaultPart: "全身（衣装付きの体＋頭＋飾り）",
     checks: [
@@ -3696,7 +3698,9 @@ const STEPS = [
       "5関節曲げポーズ（腰・肩肘・膝・足首・首）でパーツ境界に空洞・裂けが0であることを確認した",
       "肘の食い込みと、左右の膝の曲げ戻しで膝頭の丸み・膝裏の折れ・太ももとふくらはぎの厚みを確認した",
       "床面 Z=0 グリッド付きの連続モーション（歩行・しゃがみ・体幹ひねり＋腕振り）で足滑り・浮き 0 と Tポーズ残存なしを確認した",
-      "骨盤・背骨・鎖骨の連動と緩急、末端の遅れを確認し、二次揺れの有無を肌・密着服・上着別に比較した"
+      "骨盤・背骨・鎖骨の連動と緩急、末端の遅れを確認し、二次揺れの有無を肌・密着服・上着別に比較した",
+      "左右各60°の開脚、開脚屈伸、片脚ずつの上げ下げで股・膝・服と反対脚の引きずりを確認した",
+      "左右の肩肘・前腕のひねり・手首・足首を往復し、手のひらとつま先の向き、途中と戻りを9動作の計測結果と映像で照合した"
     ]
   },
   {
@@ -3767,7 +3771,7 @@ const STEPS = [
     placeholder: "例：正面画の肌の影色と横顔の髪の艶を基準にし、服は光沢を抑えてください。順光と逆光を比較し、再貼り替えは変更部位だけにしてください。",
     rule: "<b>仕上げ（model-toon.md）</b>　4-4の設定を引き継ぎ、変更箇所だけを調整。通常顔と表情の輪郭線・陰影・透過を同条件で再確認します。<br><b>必要部位の再貼り替え＆最終材質（<code>tripo-retexture.md</code> / <code>texture-touchup.md</code>）:</b> Step 4（リグ前）で髪・顔・目・上半身・下半身のベース再テクスチャを終えている場合は、メッシュやUVが変化した部位・さらに細部を詰めたい部位のみ<b>必要に応じて再貼り替え</b>ます（解像度確保や滲み防止が必要なら<b>腕・服・足（脚）・靴を分けて個別に貼る</b>ことも可）。髪の再テクスチャUV転写後は形を置き換えずにUVと画像のみ転写し、旧UV層を残さず依存を確認した上で<b>単一UV層へ統一</b>します。<b>Kanzashi</b> で毛束ごとの UV を作った髪を Tripo へ送るときは <b>Smart UV を使わず</b>、元の UV を保ったまま塗ります。<br><b>パック済みテクスチャ先祖返り防止＆極小UV三角形監査:</b> Blender パック済み画像の差し替え時は旧バッファ残存による先祖返りを防ぐため、必ず<b>新規保存→再読込→再パック後の実画素照合</b>を行い、極小UV三角形の滲み・白フリンジ0を確認します。",
     refs: ["tripo-retexture.md", "texture-touchup.md", "accessory-materials.md", "hair-workflow.md", "cross-engine-look.md", "model-toon.md", "model-tools.md", "generation-feedback.md", "recent-production-lessons.md"],
-    tools: ["lida_retexture_kit.py", "lida_model_audit.py"],
+    tools: ["lida_retexture_kit.py", "lida_model_tools.py"],
     defaultMode: "retexture",
     defaultPart: "衣装・上着・スカート",
     checks: [
@@ -3813,7 +3817,7 @@ const STEP4_SUBS = [
     defaultMode: "multiview_to_model",
     rule: "<b>新規3D生成の標準パイプライン（<code>part-generation.md</code> / <code>head-neck-join.md</code>）:</b> 新規3Dモデル生成時は必ず <b>Smartmesh P2.0（Tポーズ） → スマートUV（tripo_uv_unwrap） → 2Kテクスチャ</b> の順で生成します（1パーツ目安 130 cr）。基本は<b>全身・髪ありの頭（頭皮補完で差し替え）・小物単体</b>の 3 系統とし、<b>Tripo パーツ分け機能（パーツ分解）は不要な切断面・曲げ空洞を避けるため既定 OFF の任意設定</b>（上のチェックを ON にしたときだけ実施）です。上限・残高不足時のみ勝手に省かずユーザーへ相談します。<br><b>メッシュの部位分離・分割境界の溶接/重ね代（<code>mesh-repair-completion.md</code> / 図解 <code>part-seam-weld-audit</code>）:</b> 任意でパーツ分けを行った場合や再テクスチャ用分割・組み立てで生じた開いた切断面（腰・肩〜上腕〜前腕・脚〜ブーツ・首付け根）を放置すると曲げた時に空洞が露出します。連続面であるべき分割境界は UV 保持のまま溶接／ブリッジ＋境界ウェイト統一し、襟・袖口・ブーツ口等の意図的レイヤー境界は内向き折り返し＋十分な重ね代（1.5〜2.5cm）と重なり端の骨ウェイト追従をリグ前に必ず整えます。<br><b>4-1 首結合・孤立浮遊片・遮蔽物対策の3層監査（必須・<code>head-neck-join.md</code> / <code>model-tools.md</code>）:</b> ① <code>lida_model_tools.py neck-audit</code> で遮蔽物の裏も含めた生メッシュから<b>孤立浮遊片（切りカス）0・首帯の露出開境界0・襟ギザギザ0</b>を自動検出します。② チョーカー・襟・リボン・髪を一時非表示にした<b>裸首状態</b>と<b>着衣状態</b>の<b>2モード近接4視点アップ（左右横90°・斜め後ろ・上覗き込み）</b>を並べて首筋の空洞0を確認します。③ 首結合・浮遊片・襟縁の補修は <b>4-2 へ先送りせず必ず 4-1 内で完了</b>させてから次へ進みます。<br><b>首の傾き・うなじ S 字ライン＆正面/背面の首肩ライン監査（<code>head-neck-join.md</code> / <code>neck-tilt-nape</code> / <code>neck-shoulder-line</code>）:</b> 横からは少し前傾とし<b>後頭部の丸み → うなじのくぼみ → 背中の上の丸みの S 字</b>へ肌・首・髪・服の全層を一つの滑らかな変形場で整えます。正面・斜め 45°・背面では<b>①首幅÷顔幅と肩幅÷頭幅、②肩の傾斜角（ハンガー型の直角肩を回避）、③首→僧帽筋→肩先の滑らかな曲線・鎖骨まわりの連続性、④襟・パフ袖を隠した「素体のみ」と「服あり」の 2 層整合、⑤左右対称性</b>を監査します。<br><b>工程分担（重複防止）:</b> 4層立体眼球のモデリング（必須）・顎補正は <b>4-2</b> で完了させ（元の睫毛と近接する前髪はロック・保護して触らない）、睫毛の分離・対称立体リボン再構築と全表情追従はパーツ分離・リグ後の <b>Step 8-1</b> で瞼の曲げと合わせて実施します。",
     refs: ["part-generation.md", "head-neck-join.md", "model-tools.md", "mesh-repair-completion.md", "mouth-shapes.md", "ai-instructions.md"],
-    tools: ["lida_model_audit.py", "lida_model_tools.py neck-audit"],
+    tools: ["lida_model_tools.py", "lida_model_tools.py neck-audit"],
     checkIndices: [0, 1, 2]
   },
   {
@@ -3827,7 +3831,7 @@ const STEP4_SUBS = [
     defaultMode: "blender_only",
     rule: "<b>斜め顔（face-form.md）</b>　まず無補正で比較。目尻と顎は別々に判断し、顎の形は設定画と合えば維持します。水晶体は白目を含む眼球全体を覆い、縁を見せません。<br><b>顎の長さ検品＆非破壊形状補正（<code>adjustment-methods.md</code> エリース方式 / <code>lida_face_ratio.py</code>）:</b> 正面は口中心線〜頬交点幅 W と顎高 H の比（H/W）を <code>lida_face_ratio.py</code> で測り、横顔は口と顎先の前後差を確認します。補正が必要な場合は、戻せる複製上で<b>①UVシーム等の近接分割頂点をクラスタ化（約0.1mm）して同じ変位を適用（シーム割れ防止）、②五次スムースステップ（C²）＋左右ベル型減衰で顎周囲だけ動かし口・頬・首へ滑らかに0へ戻す、③局所 Taubin 平滑化＋対称平均で段差・丸み崩れを防止、④本体・Basis・全表情キーへ同一変位を同期</b>し、首回転と襟/装飾との交差 0 まで再検品します。<br><b>4 層立体眼球のモデリング＆ <code>eye-audit</code>（必須・<code>eye-modeling.md</code> / <code>model-tools.md</code>）:</b> 4-2 は <b>4層立体眼球（原画/元顔から正面抽出した瞳テクスチャ保持［プロシージャル描画禁止］・視線±20°対応の広い白目・白目から色が連続する眼窩内壁・虹彩・瞳孔・角膜ハイライト）</b>の構築に専念します。① <b>元の睫毛と近接する前髪はロック・保護して触らず</b>、内側の板の目（白目床・虹彩板）のみを切り残し0で除去し、顔メッシュによる前面遮蔽0・過陥没0・法線反転0を保持。② <b>パーツ未分離・リグ前の 4-2 では睫毛の分離・旧まつ毛削除・3Dリボン再構築を行わない</b>（前髪巻き込み・肌色ベタ塗り事故を防ぐため、睫毛の分離と対称3Dリボン再構築は <b>Step 8-1</b> の瞬き/ウインク瞼変形とセットで実施）。③ <b>L4 ハイライトの GLB 黒化防止</b>のため、<code>Mix Shader(Transparent+Emission)</code> は GLB で黒化するため禁止とし、必ず <b><code>Principled BSDF</code></b>（<code>Base Color=白</code>・<code>Alpha</code>接続・<code>BLENDED</code>透過・<code>Emission</code>発光・L3影層より手前配置・L2ガラス<code>Metallic=0</code>）を使用。必ず <code>lida_model_tools.py eye-audit</code>（<code>--eyelash</code> なし）＋ GLB 実表示・正面/斜め45°/横90°近接アップで監査してから 4-3 再テクスチャへ進みます。<br><b>静止時（Tポーズ）の髪・服の貫通補正（<code>lida_penetration_check.py</code>）:</b> リグ前・再テクスチャ前の T ポーズ静止状態で髪と衣装・素体の貫通を <code>lida_penetration_check.py</code> で一覧化・補正します（骨を入れて動かした後の貫通補正と飾り合わせは Step 7 へ引き継ぎます）。<br><b>指定箇所の服モデリング＆肌沿わせ（任意・<code>part-generation.md</code> エリース方式 / 図解 <code>cloth-skin-modeling</code>）:</b> 上のチェックが ON の場合のみ実施。①<b>肌メッシュからの平面切断＋法線外向き +1mm 切り出し</b>、②<b>中心軸 CX(z) と 360° 光線計測による帯・筒メッシュ生成＋隠れた下層面切除</b>、③<b>必要量保護平滑化付き BVH 外向き押し出し（<code>lida_cloth_fit.py push-out</code>）＋格子光線の曲面沿わせ（<code>lida_cloth_fit.py conform</code>）＋すき間検査（<code>inspect</code>）</b>を使い分けます。<br><b>髪の毛束分け・曲げ調整（任意・Kanzashi / <code>hair-workflow.md</code>）:</b> Kanzashi チェックが ON の場合のみ実施。毛束境界でメッシュを切るため、<b>リグ（Step 5）・表情キー（Step 8）・再テクスチャ（4-3）の前</b>に行い、ワイヤー曲げによる肩・顔・襟との干渉回避まで済ませます（写しで作業し、確定ややり直しは事前確認、<code>LW_StrandUV</code> 保護）。",
     refs: ["adjustment-methods.md", "eye-modeling.md", "face-form.md", "model-tools.md", "part-generation.md", "hair-workflow.md", "ai-instructions.md", "penetration-check.md", "texture-touchup.md"],
-    tools: ["lida_face_ratio.py", "lida_face_form.py", "lida_model_tools.py eye-audit", "lida_cloth_fit.py", "lida_penetration_check.py", "lida_model_audit.py"],
+    tools: ["lida_face_ratio.py", "lida_face_form.py", "lida_model_tools.py eye-audit", "lida_cloth_fit.py", "lida_penetration_check.py", "lida_model_tools.py"],
     checkIndices: [3, 4, 5, 6, 7]
   },
   {
@@ -3981,7 +3985,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "2.2.2.0";
+const APP_VERSION = "2.3.0.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4331,7 +4335,7 @@ function buildAutoDiag(motion, quality) {
       chin: { status: "必要", note: "正面H/W（lida_face_ratio.py）と横顔前後差を検品し、必要時はUVシーム保持・滑らか減衰・Taubin平滑化・左右対称で非破壊形状補正（エリース方式）" },
       penetration: { status: "必要", note: "大動作・ダンス時の髪・スカート・飾りの貫通をフル補正" },
       material: { status: "必要", note: "単一UV層統一・陰影破綻と出力先エンジン差を確認" },
-      bone: { status: "必要", note: "lida_model_tools.py rig-audit でロール対称性・靴底Z=0接地・ToeBase貫通0を監査し、床面付き連続モーション（歩行/しゃがみ/腕振り・足滑り0・鎖骨/体幹連動・緩急・Tポーズ残存なし）まで検証" },
+      bone: { status: "必要", note: "開脚・片脚・手足の回旋と戻りを lida_rig_motion.py と映像で照合。lida_model_tools.py rig-audit でロール対称性・靴底Z=0接地・ToeBase貫通0を監査し、床面付き連続モーション（歩行/しゃがみ/腕振り・足滑り0・鎖骨/体幹連動・緩急・Tポーズ残存なし）まで検証" },
       hand: { status: "必要", note: "手のひら側 +Z 統一（--z-toward palm）＋握り・指開きフル検証" },
       eye: { status: "必要", note: "無歪み眼球＋外眼角顔皮膚密着＋全幅平滑睫毛＋全表情＆中間強度（0/25/50/75/100%）レイキャスト漏れ0" },
       expression: { status: "必要", note: "5本柱監査：閉口3D影溝・外唇滲み/口腔青0・緩楕円テーパー歯＆顎格納・AVERAGE連動・多視点クレイ" }
@@ -4343,7 +4347,7 @@ function buildAutoDiag(motion, quality) {
       chin: { status: "必要", note: "正面H/W（lida_face_ratio.py）と横顔前後差を検品し、必要時はUVシーム保持・滑らか減衰・Taubin平滑化・左右対称で非破壊形状補正（エリース方式）" },
       penetration: { status: "必要", note: "立ち絵〜軽い動作範囲での髪・服の貫通を補正" },
       material: { status: "必要", note: "単一UV層統一・4-4専用トゥーン・9最終調整" },
-      bone: { status: "必要", note: "lida_model_tools.py rig-audit でロール対称性＆接地（Z=0/ToeBase）を監査し、連続モーションの足滑り0・重心移動・腕の脱力を確認" },
+      bone: { status: "必要", note: "開脚・片脚・手足の回旋と戻りを lida_rig_motion.py と映像で照合。lida_model_tools.py rig-audit でロール対称性＆接地（Z=0/ToeBase）を監査し、連続モーションの足滑り0・重心移動・腕の脱力を確認" },
       hand: { status: "必要", note: "自然な待機・軽いポーズ用の基本手指ロール確認（大関節曲げ最小限）" },
       eye: { status: "必要", note: "無歪み眼球＋外眼角顔皮膚密着・全幅平滑睫毛・基本母音と瞬きのクリアランス確認" },
       expression: { status: "必要", note: "5本柱監査：閉口3D影溝・外唇滲み0・楕円テーパー歯の貫通0・AVERAGE連動確認" }
@@ -4355,7 +4359,7 @@ function buildAutoDiag(motion, quality) {
     chin: { status: "必要", note: "正面H/W（lida_face_ratio.py）と横顔前後差を検品し、必要時はUVシーム保持・滑らか減衰・Taubin平滑化・左右対称で非破壊形状補正（エリース方式）" },
     penetration: { status: "必要", note: "上半身・髪揺れ・衣装の貫通を一覧化して補正" },
     material: { status: "必要", note: "単一UV層統一・睫毛影オフ・配信/アバター向け質感調整" },
-    bone: { status: "必要", note: "lida_model_tools.py rig-audit で体幹・左右ロール対称性＆靴底Z=0/ToeBase接地を監査し、床面付き連続モーション（Tポーズ腕残存なし・足滑り0・重心移動/鎖骨連動/緩急）を確認" },
+    bone: { status: "必要", note: "開脚・片脚・手足の回旋と戻りを lida_rig_motion.py と映像で照合。lida_model_tools.py rig-audit で体幹・左右ロール対称性＆靴底Z=0/ToeBase接地を監査し、床面付き連続モーション（Tポーズ腕残存なし・足滑り0・重心移動/鎖骨連動/緩急）を確認" },
     hand: { status: "必要", note: "手のひら側 +Z 統一（--z-toward palm）と自然な握り姿勢確認" },
     eye: { status: "必要", note: "無歪み眼球＋外眼角顔皮膚密着＋全幅平滑睫毛＋視線追従＋0〜100%クリアランス＆レイキャスト0" },
     expression: { status: "必要", note: "5本柱監査：閉口3D影溝（seam_contrast）・外唇滲み/青残り0・緩楕円テーパー歯＆顎格納・AVERAGE連動・多視点クレイ" }

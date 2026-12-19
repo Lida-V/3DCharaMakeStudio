@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.3.0.0] - 2026-12-19
+
+- Step 5 に開脚と左右別の手足の動作検査を追加。静止検査・9動作の計測・再生時の目視記録を同じ保存版で照合します。
+- Step 5 now checks wide poses and independent limb motion. Completion requires static and dynamic reports plus playback observations for the same rig.
+
 ## [2.2.2.0] - 2026-12-18
 
 - 4-4 に頬の主輪郭と顎下の補助線、8-1B・8-1C・9 に歯列と輪郭の図解を追加。日英の同梱Skillsから作り方を参照できます。

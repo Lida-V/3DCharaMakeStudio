@@ -1,5 +1,7 @@
 # 膝の線をどこへ配置するか
 
+Step 5　[開脚・片脚上げ・手首と足首の回旋・戻りの検査](rig-motion.md)。保存版で9動作の途中を測り、連続再生の目視記録も残す。
+
 [日本語](knee-edge-placement.md) · [English](en/knee-edge-placement.md)
 
 [工程索引](process-index.md) · [メッシュと重み](mesh-weight.md)

@@ -1,4 +1,4 @@
-# Lida3DCharaMakeStudio v2.2.2.0
+# Lida3DCharaMakeStudio v2.3.0.0
 
 [日本語](README.md) · English · [Download main (ZIP)](https://github.com/Lida-V/3DCharaMakeStudio/archive/refs/heads/main.zip) · [Version](VERSION) · [Changelog](CHANGELOG.md)
 
@@ -94,7 +94,7 @@ Agents without MCP can use the same features with `python bridge/chara_bridge.py
 | 4-2 | Shape fixes, eyeballs / clothing, hair strands | Chin and outline fixes, **required 4-layer 3D eyeball modeling (iris shape selector, source-extracted iris texture, wide sclera and a continuous sclera-toned socket wall) + complete old-eye removal, lid-rim spline-fitted outward-normal 3D ribbon eyelashes, and `Principled BSDF` transparent emissive highlights (no GLB blackening) + `eye-audit`**, optional clothing fitted to the skin, **splitting and bending hair strands with Kanzashi**, and optional **100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, off by default)**  · [Mouth topology adjustment, on by default for new projects](skills/lida-avatar-workflow/references/en/mouth-topology.md) |
 | 4-3 | Base retexture (before rigging) | Retexture the hair, face, upper body, lower body, and so on |
 | 4-4 | [Model-specific toon shader](skills/lida-avatar-workflow/references/en/model-toon.md) | Build the graph and tune normals before rigging. Save neutral reference views |
-| 5 | Auto-rig, skeleton, weights | Receive Tripo's auto-rig and adjust joints and weights |
+| 5 | Auto-rig, skeleton, weights | Receive Tripo's auto-rig and adjust joints and weights · [Nine motion checks for limb rotation, weight drift and return](skills/lida-avatar-workflow/references/en/rig-motion.md) |
 | 6 | Hand and finger rig, grip fixes | Make the hand close naturally from open to fist; optional **nail modeling and nail design** |
 | 7 | Accessories, costume, penetration fixes | Fix secondary motion, accessories, and costume penetration |
 | 8-1A | Eyes and blinking | Check the inner corners, eyelid closure and lash movement from several angles |

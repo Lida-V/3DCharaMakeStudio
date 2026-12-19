@@ -1658,13 +1658,72 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             self.assertEqual(res["diag"][k]["status"], "ok")
         self.assertNotIn("unknown_key", res["diag"])
 
+    def motion_fixture(self):
+        import bridge_rig_motion as motion
+        import hashlib
+        folder = Path(self._tmpdir.name)
+        source = dict(sha256="a"*64, unchanged_after_command=True)
+        static = dict(command="rig-audit", status="inspected", input=source, rig="Rig",
+                      mechanical=dict(finding_count=0, findings=[]), meshes={"Body": {}},
+                      humanoid_mapping={"source": dict(sha256="b"*64)})
+        report = dict(command="rig-motion", schema=motion.SCHEMA, status="inspected", findings=[],
+                      finding_count=0, input=source, map_sha256="b"*64, rig="Rig", objects=["Body"],
+                      steps=4, cases={}, bones={k: k for k in motion.BONES},
+                      probe_count=dict.fromkeys(motion.BONES, 6), limits_mm=dict.fromkeys(motion.BONES, 8))
+        for name in motion.CASES:
+            frames = []
+            for i in range(17):
+                t = min(i % 8, 8 - i % 8)/4
+                frames.append(dict(phase=int(i>=8), amount=t, return_mm=0, edges={},
+                                   turns_deg=dict.fromkeys(motion.BONES, 60*t),
+                                   rotations=dict.fromkeys(motion.BONES, [0, 15]),
+                                   tracking={k: dict(median_mm=0, peak_mm=1, vertex=["Body", 0])
+                                             for k in motion.BONES}))
+            report["cases"][name] = frames
+        review = dict(command="rig-motion-review", status="ok", model_sha256=source["sha256"],
+                      playback="walk and turn 0-10s", case_notes={k: k+" check at peak" for k in motion.CASES})
+        evidence = []
+        for doc in (static, report, review):
+            path = folder / (doc["command"] + ".json")
+            path.write_text(json.dumps(doc), encoding="utf8")
+            if doc is report:
+                review["motion_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+            evidence.append(dict(tool=doc["command"], exit_code=0, report_path=str(path)))
+        return evidence
+
+    def test_motion_gate_needs_matching_coverage_and_playback(self):
+        evidence = self.motion_fixture()
+        tools = chara_bridge._required_audit_tools_for_request({"step": 5}, {})
+        entries, docs = chara_bridge._validate_audit_evidence(evidence)
+        check = chara_bridge._verify_required_audit_tools
+        check(tools, entries, docs)
+        with self.assertRaises(ValueError):
+            check(tools, entries[:1], docs[:1])
+        for bad in ({"model_sha256": "f"*64}, {"playback": ""}, {"status": "pending"},
+                    {"motion_sha256": "e"*64}, {"case_notes": {}}):
+            with self.assertRaises(ValueError):
+                check(tools, entries, docs[:2] + [dict(docs[2], **bad)])
+        for bad in ({"cases": {}}, {"map_sha256": "c"*64}, {"objects": ["Other"]}):
+            with self.assertRaises(ValueError):
+                check(tools, entries, [docs[0], dict(docs[1], **bad), docs[2]])
+        for key, value in (("return_mm", 1), ("amount", 1), ("tracking", {}), ("rotations", {})):
+            row = docs[1]["cases"]["spread"][0]
+            with patch.dict(row, {key: value}), self.assertRaises(ValueError):
+                check(tools, entries, docs)
+        docs[1]["cases"]["left_wrist"][4]["turns_deg"]["leftHand"] = 0
+        with self.assertRaises(ValueError):
+            check(tools, entries, docs)
+        for payload in (dict(check_all=True), dict(checked_indices=[7,8])):
+            with self.assertRaises(ValueError):
+                chara_bridge.t_update_progress(dict(step=5, **payload))
+
     def test_dynamic_checklist_length_bool_exclusion_and_step4_guard(self):
         # bool must not be coerced to int index 1
         res = chara_bridge.t_update_progress({"step": 2, "checked_indices": [True, False, 0]})
         self.assertEqual(res["checks"]["2"], [True])
 
         # plan.step_checklist length takes precedence over static STEP_CHECK_COUNTS
-        custom_list = [f"item-{i}" for i in range(9)]
+        custom_list = [f"item-{i}" for i in range(10)]
         req_s5 = chara_bridge.create_request({
             "step": 5,
             "title": "リグ検証",
@@ -1679,13 +1738,16 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         s5_rep = Path(self._tmpdir.name) / "s5_rig_audit.json"
         s5_rep.write_text(json.dumps({"status": "inspected", "mechanical": {"finding_count": 0, "findings": []}}), encoding="utf-8")
         chara_bridge.t_result({"id": req_s5["id"], "path": str(dummy_img), "label": "s5 check"})
+        with self.assertRaises(ValueError):
+            chara_bridge.t_complete({"id": req_s5["id"], "summary": "static only", "check_all": True,
+                "audit_evidence": [{"tool": "rig-audit", "exit_code": 0, "report_path": str(s5_rep)}]})
         comp = chara_bridge.t_complete({
             "id": req_s5["id"],
             "summary": "done",
             "check_all": True,
-            "audit_evidence": [{"tool": "lida_model_tools.py rig-audit", "exit_code": 0, "report_path": str(s5_rep)}],
+            "audit_evidence": self.motion_fixture(),
         })
-        self.assertEqual(comp["project_updated"]["checks"]["5"], [True] * 9)
+        self.assertEqual(comp["project_updated"]["checks"]["5"], [True] * 10)
 
     def test_no_private_absolute_paths_in_bridge_modules(self):
         import re
@@ -2098,7 +2160,7 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             ok_out = chara_bridge.t_complete({
                 "id": r_step["id"],
                 "summary": "valid audit",
-                "audit_evidence": (self.face_fixture(r_step) if plan_d.get("step4_sub")=="4-2" else []) + [{"tool": good_tool, "exit_code": 0, "report_path": str(ok_rep)}],
+                "audit_evidence": self.motion_fixture() if step_n == 5 else (self.face_fixture(r_step) if plan_d.get("step4_sub")=="4-2" else []) + [{"tool": good_tool, "exit_code": 0, "report_path": str(ok_rep)}],
             })
             self.assertTrue(ok_out["ok"])
 

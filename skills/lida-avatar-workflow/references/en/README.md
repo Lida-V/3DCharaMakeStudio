@@ -1,5 +1,7 @@
 # Reference documents
 
+Step 5 · [Wide stance, individual leg lifts, wrist and ankle rotation, and return](rig-motion.md). Check the saved rig through all nine sequences and record playback observations.
+
 4-4 / 9　[Cheek outline and under-chin accent](chin-ink.md)　·　8-1B / 8-1C　[Dental sections and the visible arc](dental-build.md)
 
 [Japanese source](../README.md) · English edition based on the source as of 2026-10-21.

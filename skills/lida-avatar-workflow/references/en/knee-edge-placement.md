@@ -1,5 +1,7 @@
 # Where to place knee edge rows
 
+Step 5 · [Wide stance, individual leg lifts, wrist and ankle rotation, and return](rig-motion.md). Check the saved rig through all nine sequences and record playback observations.
+
 [日本語 / Japanese](../knee-edge-placement.md)
 
 [Process index](process-index.md) · [Mesh and weights](mesh-weight.md)

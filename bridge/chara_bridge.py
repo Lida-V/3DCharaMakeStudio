@@ -1551,6 +1551,9 @@ def t_connection(a):
 
 
 def t_update_progress(a):
+    if str(a.get("step")) == "5" and (a.get("check_all") or any(
+            isinstance(i, (int, float)) and 7 <= i < 9 for i in (a.get("checked_indices") or []))):
+        raise ValueError("Step 5 の動作検査は complete_request で証跡を提出してください")
     if str(a.get("step")) in ("4","8"):
         protected={4,5} if str(a["step"])=="4" else {1,5,6,10}
         if a.get("check_all") or protected.intersection(a.get("checked_indices") or []):
@@ -1741,7 +1744,8 @@ def _required_audit_tools_for_request(req, plan):
             return req_tools
         return []
     if step == 5:
-        return [("rig-audit", ("rig-audit", "rig_audit"))]
+        return [("rig-audit", ("rig-audit", "rig_audit")),
+                ("rig-motion", ("rig-motion",)), ("rig-motion-review", ("rig-motion-review",))]
     if step == 6:
         return [("lida_hand_rig", ("lida_hand_rig", "hand_rig", "hand-rig"))]
     if step == 8:
@@ -1769,6 +1773,9 @@ def _verify_required_audit_tools(required_tools, cleaned_ev, ev_docs):
             "この工程の完了には必須監査ツールの audit_evidence が必要です: %s"
             % ", ".join(label for label, _ in required_tools)
         )
+    if any(label == "rig-motion" for label, _ in required_tools):
+        import bridge_rig_motion
+        bridge_rig_motion.verify(cleaned_ev, ev_docs)
     haystacks = []
     for entry, doc in zip(cleaned_ev, ev_docs):
         parts = [

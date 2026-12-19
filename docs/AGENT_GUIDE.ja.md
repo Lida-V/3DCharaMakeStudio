@@ -230,7 +230,7 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
 ### Step 4: 粗 3D 組み立て（`4-1`）・形状補正/服モデリング/毛束（`4-2`）・ベース再テクスチャ（`4-3`）・専用シェーダーと法線（`4-4`）
 - **サブ工程連携（アプリ依頼 `plan.step4Sub`）**: Step 4 は互換性維持のため `step = 4` のまま 4 つのサブ工程に分かれています。受信時は `plan.step4Sub`（`"4-1"` / `"4-2"` / `"4-3"` / `"4-4"`）と `plan.step4_sub_check_indices` に従って該当範囲を実施し、`complete_request` で該当する `checked_indices`（全 11 項目 `[0..10]`：`4-1: [0, 1, 2]` / `4-2: [3, 4, 5, 6, 7]` / `4-3: [8]` / `4-4: [9, 10]`）を更新します。
 - **参照画像の自動登録（アプリ連動）**: アプリ側で Step 4 以降を開いた際（または「🔄 自動登録」ボタン・Step 1〜3 完了時）、`POST /api/sync_refs` により `01_design/` 配下等のキャラクターデザインシート・三面図・頭部/小物画像が重複なしで `library.references` へ自動登録されます（`99_work` や没・旧ファイルは除外）。さらに、上部タブ「**🧊 3Dビュー（現在時点）**」では `GET /api/models` を通じてワークスペース内の現在時点の `.glb` / `.vrm` モデル一覧を確認できるため、Step 3〜4 以降は成果物ファイルを標準フォルダ（`05_tripo/` や `02_model_final/`）にも保存して `add_result` と併用します。
-- **4-1 組み立て・粗3D検品（`checkIndices: [0, 1, 2]` / `lida_model_audit.py`・`lida_model_tools.py neck-audit`）**:
+- **4-1 組み立て・粗3D検品（`checkIndices: [0, 1, 2]` / `lida_model_tools.py audit`・`lida_model_tools.py neck-audit`）**:
   - 既定の **TripoMCP**（または Tripo InfHeartOS）で、①全身（Tポーズ）の 3D 生成、②髪ありの頭の 3D 生成＆頭皮補完による頭差し替え・首接続（`head-neck-join.md`）、③小物単体の 3D 生成（Tripo パーツ分解は `plan.tripoPartSplit` が ON のときのみ任意使用。追加パーツ「衣装付きの体・髪なしの頭・素体」も必要時のみ任意）を行い、**必要なメッシュ整理（頭・髪・服・小物）と分割境界の溶接/重ね代（`mesh-repair-completion.md`）**・正面・横・斜めでの頭身検品を行う（4 層立体眼球の必須モデリング・睫毛の分離/対称立体リボン再構築・顎補正は **4-2**、表情キー連動の最終調整は **Step 8** で実施）。細部の塗り直し・汚れ消しは `texture-touchup.md` を参照する。
   - **必須パイプライン**: 新規 3D 生成は必ず **`Smartmesh P2.0（Tポーズ） → スマートUV（tripo_uv_unwrap） → 2Kテクスチャ`** の順で仕上げる（この段階のテクスチャ解像度は全部 2K で統一）。口周囲は既存 UV・リップラインを温存する非破壊方針とする。
   - **首結合・浮遊片・遮蔽物対策の 3 層監査（`head-neck-join.md` / `lida_model_tools.py neck-audit`）**:
@@ -262,16 +262,19 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
   - **パック済みテクスチャ先祖返り防止＆極小 UV 滲み監査（`texture-touchup.md`）**: Blender 内でテクスチャを差し替え・補修した際は、`Image.copy()` 等の旧パック済みバッファによる先祖返りを防ぐため、**別ファイルへ新規保存 → 再読込 → 再パック後の実画素／bytes 照合**を行う。あわせて境界や細部の**極小 UV 三角形による色滲み・白フリンジ・ピクセル飛び**が無いか拡大確認する。
 - **4-4 専用シェーダーと法線編集（`checkIndices: [9, 10]`）**　Blenderで[部位別の専用ノード](../skills/lida-avatar-workflow/references/model-toon.md)を原画から構築し、編集法線・UV・眼球の透過を確認。通常顔の正面・斜め・横・逆光を残す。リグ受け渡しは複製を使い、復元後に基準画像と照合する。
 - **参照資料**: `part-generation.md`, `head-neck-join.md`, `hair-workflow.md`, `tripo-retexture.md`, `texture-touchup.md`, `mesh-repair-completion.md`, `eye-modeling.md`, `mouth-shapes.md`, `adjustment-methods.md`, `ai-instructions.md`, `model-toon.md`
-- **補助ツール**: `lida_model_audit.py`, `lida_model_tools.py`（`audit` / `neck-audit` / `eye-audit`）, `lida_face_ratio.py`, `lida_retexture_kit.py`, `lida_cloth_fit.py`, `lida_penetration_check.py`（4-2 静止時貫通確認）, `lida_model_toon.py`
+- **補助ツール**: `lida_model_tools.py`（`audit` / `neck-audit` / `eye-audit`）, `lida_face_ratio.py`, `lida_retexture_kit.py`, `lida_cloth_fit.py`, `lida_penetration_check.py`（4-2 静止時貫通確認）, `lida_model_toon.py`
 
 ### Step 5: Tripo オートリグ＆骨格・関節ウェイトを調整する
+
+[9動作の検査と記録](../skills/lida-avatar-workflow/references/rig-motion.md)を実施します。`complete_request` には、同じ保存版の `rig-audit`、`rig-motion`、目視後の `rig-motion-review` の3件を `audit_evidence` に添付します。静止検査や歩行だけでは完了できません。左右別の手足の回転、反対側への重み漏れ、開脚時の衣装や股の伸びと戻りを確認します。
+
 - **やること**: 通常形と関節の網目を整えた後、150MB 以内のアップロード用 FBX で Tripo オートリグ（VRM 1.0 骨格）を導入する。受領版は `lida_rig_return.py` で原本との保持を照合し、**`lida_model_tools.py rig-audit`** で明示リグ・人型対応・指定メッシュを検査したうえで、肘・膝・肩の曲がる帯とウェイト・ポーズ伸び（`lida_pose_stretch.py`）を調整する。既存の良いリグは再生成しない。Blender 内でのポーズ確認に IK/FK 切替を使う場合は `ik-fk-switch.md` を参照する（**VRM 出力には IK を含めない**）。
 - **必須監査（5 関節曲げ空洞＆床面 Z=0 連続モーション）**:
   - **パーツ分割シーム溶接＋5 関節曲げポーズ空洞監査**: パーツ分割・差し替えを行ったモデルでは境界の溶接／重ね代を確認し、**腰・肩肘・膝・足首・首の 5 関節曲げポーズ**でパーツ境界に空洞や裂けが出ないことを画像で確認する。
   - **床面 Z=0 連続モーション品質監査**: 静止ポーズだけでなく連続モーション（歩行・立ち・振り向き等）を再生し、足裏の床面 Z=0 接地・足滑り・浮き沈み・関節のねじれ破綻が無いことを監査する（診断ボード `bone` を更新）。
-- **注意点**: 送信前に `lida_file_check.py` で 150MB 以内を確認。肘と膝はまず骨軸・網目・重みを確認。膝裏に長い溝が残るときは膝頭と側面を含む帯を調べます。補助骨の比率を固定せず、太ももとふくらはぎの厚みを対で比較します。**リトポロジー原則不要（`mesh-weight.md` 3段階監査ゲート）**: Tripo 等の元トポロジーが良好なら維持を既定とし（`lida_model_audit.py` は壊れのみ抽出）、実際に曲げて破綻する関節帯のみ戻せるコピー上で局所修正し、Before/After でシルエット・影・UV・動作のいずれかが悪化したら即却下して元へ戻す。
+- **注意点**: 送信前に `lida_file_check.py` で 150MB 以内を確認。肘と膝はまず骨軸・網目・重みを確認。膝裏に長い溝が残るときは膝頭と側面を含む帯を調べます。補助骨の比率を固定せず、太ももとふくらはぎの厚みを対で比較します。**リトポロジー原則不要（`mesh-weight.md` 3段階監査ゲート）**: Tripo 等の元トポロジーが良好なら維持を既定とし（`lida_model_tools.py audit` は壊れのみ抽出）、実際に曲げて破綻する関節帯のみ戻せるコピー上で局所修正し、Before/After でシルエット・影・UV・動作のいずれかが悪化したら即却下して元へ戻す。
 - **参照資料**: `tripo-autorig.md`, `mesh-weight.md`, `knee-edge-placement.md`, `ik-fk-switch.md`, `model-tools.md`
-- **補助ツール**: `lida_file_check.py`, `lida_rig_return.py`, `lida_pose_stretch.py`, `lida_model_audit.py` / `lida_model_tools.py`（`rig-audit` 含む）, `lida_joint_check.py`
+- **補助ツール**: `lida_file_check.py`, `lida_rig_return.py`, `lida_pose_stretch.py`, `lida_rig_motion.py` / `lida_model_tools.py`（`rig-audit` 含む）, `lida_joint_check.py`
 
 ### Step 6: 手指リグ・握り動作を補正する（任意で爪モデリング・ネイルデザイン）
 - **やること**: 手首・親指・4指の関節位置・ロール・ウェイトと、自然な握り姿勢（開き→途中→握り→戻り）を仕上げる。アプリの依頼で **`nailModeling`（爪のモデリング）が選ばれている場合のみ**爪の造形・配置・指先追従を行い、**`nailDesign`（ネイルデザイン）が選ばれている場合のみ**希望または衣装に合う色・ツヤ・装飾を整える（未選択時は必須化しない）。
@@ -390,7 +393,7 @@ python "<アプリのフォルダ>/bridge/chara_bridge.py" infheart generate_ima
 - **Kanzashi 毛束 UV 付き髪の厳守ルール**: Kanzashi で毛束 UV（`LW_StrandUV`・`kanzashi_uv_lock`）を作った髪を Tripo 再テクスチャへ送るときは **Smart UV を掛けない**こと（元の毛束 UV を保持したまま塗り、前後で `kanzashi_guard.py` を確認する）。
 - **注意点**: 材質の変更範囲（共有先・画像・UV・ノード）を確認し、未承認の色替えを避ける。
 - **参照資料**: `tripo-retexture.md`, `texture-touchup.md`, `accessory-materials.md`, `hair-workflow.md`, `cross-engine-look.md`, `model-toon.md`
-- **補助ツール**: `lida_retexture_kit.py`, `lida_model_audit.py` / `lida_model_tools.py`
+- **補助ツール**: `lida_retexture_kit.py`, `lida_rig_motion.py` / `lida_model_tools.py`
 
 ### Step 10: 合流・出力・最終検品を行う
 - **やること**: 採用差分と依存部品（骨・爪・服・飾り）を一組で合流し、`lida_spring_build.py`（Root 骨中心化・鎖の先端含む）で揺れ物を整えたうえ、別名保存→再読込し、Step 10 で選択された**出力先**（`VRM 1.0` / `Unity (FBX)` / `Unreal Engine (FBX)` / `Blender (.blend) のみ`、複数選択可）に合わせて書き出し・揺れ物検証・確認資料のハッシュ紐づけまで終えて引き渡す。
