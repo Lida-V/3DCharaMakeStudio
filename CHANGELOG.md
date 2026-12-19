@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.3.1.2] - 2026-12-19
+
+- Step 4-2 の「衣装・髪の追加作業」を初期表示で開きます。手動で折りたたむ操作と各項目の選択状態は維持します。
+- Step 4-2 now opens clothing and hair extras by default. Manual folding and option selections remain independent.
+
 ## [2.3.1.1] - 2026-12-19
 
 - Step 8-1A のカメラ指示で、頭部中心を固定支点とした球面上の視点回転を指定。煽りと俯瞰を上下の平行移動と区別し、画面内の跳ねを抑えるようにしました。

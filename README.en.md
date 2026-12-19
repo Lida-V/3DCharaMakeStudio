@@ -1,4 +1,4 @@
-# Lida3DCharaMakeStudio v2.3.1.1
+# Lida3DCharaMakeStudio v2.3.1.2
 
 [日本語](README.md) · English · [Download main (ZIP)](https://github.com/Lida-V/3DCharaMakeStudio/archive/refs/heads/main.zip) · [Version](VERSION) · [Changelog](CHANGELOG.md)
 
