@@ -283,8 +283,8 @@ test=r"""
  check(videoBody.text.includes("estimate_video_cost") && videoBody.text.includes("180度") && videoBody.design_config.model===PRODUCTION_DEFAULT,"independent video");
  const actingCheck=()=>check(["正面に戻さない","固有の特徴を2点以上","セルアニメ調。目と口の線"].every(x=>videoBody.text.includes(x))&&!videoBody.text.includes("正面で開口"),"continuous character acting");
  actingCheck();
- check(videoBody.text.includes("左横顔 0秒 → 右横顔 7秒 → 左横顔 14秒 → 右横顔 20秒 → 左横顔 30秒") && videoBody.text.includes("正面通過4回"),"two full orbits");
- check(el("exprCueText").textContent.includes(LANG==="en"?"four continuous passes":"片道4回"),"orbit preview");
+ check(["3Dビュー","左右に回り続ける","煽り","俯瞰","距離と画角"].every(x=>videoBody.text.includes(x)) && !/左横顔 [0-9]|[0-9]+往復|正面通過[0-9]+回/.test(videoBody.text),"continuous viewport orbit");
+ check(el("exprCueText").textContent.includes(LANG==="en"?"low angles":"顎の下から見上げる煽り"),"orbit preview");
  check(["15–18秒 困惑","18–21秒 怒り","21–24秒 悲しみ","24–26秒 困り顔","送信した全文","欠落・判別不能"].every(s=>videoBody.text.includes(s)),"provider acting cues");
  check(!el("exprCuePreview").open && el("exprCueText").textContent.includes(LANG==="en"?"18–21 s Anger":"18–21秒 怒り"),"collapsed localized cue preview");
  for(let d=20;d<=45;d++){
@@ -312,14 +312,14 @@ test=r"""
  check(el("exprVideoSeconds").options.length===43 && (await sendVideoTest()).params.draft,"Kling preview");
  set("exprVideoSeconds","12","change");await sendVideoTest();actingCheck();
  check(videoBody.text.includes("0–12秒") && el("exprCueText").textContent.includes(LANG==="en"?"confusion":"困惑") && !videoBody.text.includes("18–21秒"),"partial timeline");
- check(videoBody.text.includes("正面から片側の横顔") && videoBody.text.includes("斜めで開口"),"start frame mid-length arc");
+ check(videoBody.text.includes("正面からすぐに動き始める") && videoBody.text.includes("斜めで開口"),"start frame mid-length arc");
  set("exprVideoResolution","1080p","change");
  check((await sendVideoTest()).params.draft===false,"Kling full");
  chooseVideo("magi_2");
  check(el("exprVideoSeconds").options.length===27 && el("exprVideoResolution").disabled && (await sendVideoTest()).params.resolution==="1080p","MAGI-2 constraint");
  set("exprVideoSeconds","4","change");
  state=mergeState(JSON.parse(JSON.stringify(state)));goStep(8,"8-1A");
- check((await sendVideoTest()).params.duration===4 && videoBody.text.includes("閉口から笑顔"),"short reference");actingCheck();
+ check((await sendVideoTest()).params.duration===4 && videoBody.text.includes("閉口から笑顔") && videoBody.text.includes("振り幅"),"short reference");actingCheck();
  set("expressionStyleSel","doll","change");await sendVideoTest();
  check(videoBody.text.includes("ドール調。小さな口角")&&!videoBody.text.includes("セルアニメ調。目と口の線"),"style-specific acting");
  set("expressionStyleSel","cel","change");

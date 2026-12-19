@@ -4536,16 +4536,15 @@ function expressionCueText(duration, en=false) {
   }).join("\n");
 }
 function expressionOrbit(duration, startFront, en=false) {
-  if (duration < 8) return en ? "Front to oblique, smile while moving." : "正面から斜めへ一方向。斜めのまま閉口から笑顔へ。";
-  if (duration < 20) return (startFront
-    ? (en ? "Start at front and sweep to profile and back to oblique." : "正面から片側の横顔へ進み、斜めまで緩く戻る。")
-    : (en ? "Left to right profile, then back to left." : "左横顔から右横顔まで180度、左横顔へ戻る。")) +
-    (en ? " Keep moving during the smile and blink." : "斜めで開口から笑顔へつなぎ、動きの途中に瞬きを入れる。");
-  const times = startFront ? [3,9,16,23,30] : [0,7,14,20,30];
-  const labels = en ? ["Left","Right"] : ["左横顔","右横顔"];
-  const route = times.map((t,i)=>labels[i%2]+" "+(Math.round(t*duration/3)/10)+(en?"s":"秒")).join(" → ");
-  return (startFront ? (en?"Front 0s → ":"正面 0秒 → "):"")+route+"\n"+
-    (en?"Two full round trips across a 180-degree arc, four continuous passes. Reverse only at full profiles. Pass through front four times without pausing or resetting at expression changes. Alternate high and low angles.":"180度のターンテーブルを2往復、片道4回。左右の真横でだけ折り返す。正面は毎回止まらず通過し、表情の切替で向きや構図をリセットしない。俯瞰と煽りを交互に入れる。生成後に左右交互の横顔5点と正面通過4回の実測時刻を記録。演技と軌道を別判定し、不足角度は実モデルで確認。");
+  const start = startFront ? (en ? "Start at front and move immediately. " : "正面からすぐに動き始める。") : "";
+  if (en) return start + "One continuous 3D viewport turntable shot. Keep the head and gaze fixed in world space. Only the camera moves, orbiting the center of the face from side to side throughout the shot. " +
+    (duration < 8 ? "For a short clip, reduce the horizontal arc to keep the motion fluid. " : "Sweep across the front 180 degrees between profiles, gliding through front and three-quarter views and reversing smoothly at the sides. ") +
+    "Blend gentle low angles from below the chin and high angles from above the forehead into the orbit. Offset changes in elevation from lateral reversals. Keep moving through expression changes. " +
+    "Keep the whole head centered at a constant distance and field of view against a plain background with fixed lighting. No zoom, roll, visible controls or grid.";
+  return start + "3Dビューでモデルを確認するような、途切れないターンテーブルのワンカット。頭と視線は空間に固定し、カメラだけが顔の中心を軸に、最初から最後まで左右に回り続ける。" +
+    (duration < 8 ? "短尺では左右の振り幅を狭め、滑らかな動きを優先する。" : "左右の横顔を結ぶ前方180度の範囲で、正面と斜めを止まらず通過し、両端で滑らかに折り返す。") +
+    "左右の回転に、顎の下から見上げる煽りと、頭頂側から見下ろす俯瞰を緩やかに重ねる。上下動は左右の折り返しとずらし、表情が変わっても軌道を保つ。" +
+    "頭全体を中央に収め、カメラの距離と画角を一定に保つ。背景は無地、照明は固定。ズーム、画面の傾き、操作UIやグリッドの表示はなし。";
 }
 function expressionVideoInstructions() {
   const video = expressionVideoPlan();
@@ -4573,9 +4572,9 @@ function expressionVideoInstructions() {
   return [
     "表情変化の参考動画（動画用MCPサービス「" + state.exprVideo.service.trim() + "」限定、1本） " + VIDEO_PROFILES[p.model].label + " " + JSON.stringify(p),
     "同じ設定の既存動画・処理中ジョブを先に確認し、重複生成しない。現モデルから顔全体が入る静止画を用意。" + check + "で照合。接続不可・非対応・見積もり不可なら中止し報告。サービス・モデル・設定の自動変更は禁止。Tripoとは別に送信先・画像・費用の承認を得るまで素材送信・生成・課金は禁止。",
-    source + "同一人物・同じ造形と髪型、固定照明、顔中心のワンカット。字幕やカット切替なし。" + continuity + "次のカメラ軌道を時刻ごと生成本文の冒頭に明記。演技は別の時間軸で重ねる。\n" + path,
+    source + "同一人物・同じ造形と髪型、固定照明、顔中心のワンカット。字幕やカット切替なし。" + continuity + "次のカメラの動きを生成本文の冒頭に明記し、往復回数や通過時刻は指定しない。演技は別の時間軸で重ねる。\n" + path,
     acting,
-    "承認範囲内で、以下の各区間と動作を実際の生成プロンプトに含め、表情ごとに頂点を一拍保つ。送信前に指定漏れを確認。送信した全文と設定を保存し、完成映像の実測時刻（開始・頂点・戻り）、欠落・判別不能を感情別に記録。短尺で省いた表情も区別し、勝手に再生成しない。", expressionCueText(p.duration),
+    "承認範囲内で、以下の各区間と動作を実際の生成プロンプトに含め、表情ごとに頂点を一拍保つ。送信前に指定漏れを確認。送信した全文と設定を保存し、完成映像は演技と軌道を別々に確認。左右の回転、煽り、俯瞰、停止や構図のリセットを記録し、不足角度は実モデルで確認。表情の実測時刻（開始・頂点・戻り）、欠落・判別不能を感情別に記録。短尺で省いた表情も区別し、勝手に再生成しない。", expressionCueText(p.duration),
     "完成動画を制作フォルダに保存してパスと設定を記録。各切替の前後で正面へのリセット、カメラ目線への戻り、固有の目元・口幅の崩れを確認。変化の始点・途中・終点をモデルと比較し、8-1Aではまぶたの軌道だけを調整。唇・口角・歯の所見は8-1Bへ引き継ぐ。生成による顔の変形は転写しない。"
   ].join("\n");
 }
@@ -5709,7 +5708,7 @@ function renderExpressionVideo() {
   size.disabled = p.sizes.length === 1;
   const note = v.model === "magi_2" ? (en ? "1080p only" : "1080p固定") :
     v.model === "kling_4_5_preview" ? (en ? "480p draft or 1080p final" : "480pは下書き、1080pは本生成") :
-    (en ? "30 s is recommended for a full sweep" : "表情を変えながら左右に往復するなら30秒がおすすめです");
+    (en ? "30 s is recommended for continuous 3D viewport motion" : "左右の回転に煽り・俯瞰を重ねるなら30秒がおすすめです");
   el("exprVideoHint").textContent = p.min + "–" + seconds(p.max) + "  ·  " + note;
   el("exprCueLabel").textContent = (en ? "Expression timeline · " : "表情の時間割 · ") + seconds(current.duration)
     + (current.duration < 20 ? (en ? " (partial)" : "（一部のみ）") : "");
