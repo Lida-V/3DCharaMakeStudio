@@ -2476,7 +2476,7 @@ const STEP_EN = {
     checks: [
       "The base 3D model and the high-detail textures look clean",
       "Checked the swapped head and neck join (slight forward lean, round back of the head → nape hollow → round upper back S-curve, all layers matching) and part overlaps for gaps or steps",
-      "Verified zero floating scraps, exposed neck cut loops and jagged collar rims with lida_model_tools.py neck-audit, and confirmed zero neck hollows in 2-mode 4-view close-ups (bare neck with chokers/collars/hair hidden vs clothed: left/right 90°, back-diagonal, top-down)",
+      "Check neck proportions with neck-audit --neck-design landmarks.json. Compare the vertical gap from the medial clavicle midpoint to the chin divided by head height against the character sheet or approved base. If hidden, keep the result pending. Never substitute the collar or a bone length. Verified zero floating scraps, exposed neck cut loops and jagged collar rims with lida_model_tools.py neck-audit, and confirmed zero neck hollows in 2-mode 4-view close-ups (bare neck with chokers/collars/hair hidden vs clothed: left/right 90°, back-diagonal, top-down)",
       "Checked from the front, side and at an angle that the head-to-body ratio, chin length (H/W, profile depth) and face outline match the art. Checked far-eye and cheek widths at ±45°, gaze from below and the lens edge as the eyes turn",
       "Modeled required 4-layer 3D eyeballs (front-extracted iris texture from original face/art with no procedural redraw, wide sclera for ±20° gaze + continuous sclera-toned socket wall with soft shading, iris, pupil, corneal highlight) with zero over-recession/inverted normals and zero blackened L4 highlights (Alpha linked, BLENDED, Emission/Unlit, in front of L3 shadow, L2 Metallic=0), verified via lida_model_tools.py eye-audit and front/45°/90° close-ups",
       "Locked and protected the original eyelashes and nearby bangs untouched during eye-opening cutout, removing only the inner flat eye mesh (sclera floor / iris plate); eyelash separation and 3D lash ribbon rebuild are deferred to Step 8-1 after part separation and rigging",
@@ -3669,7 +3669,7 @@ const STEPS = [
     checks: [
       "ベースの3Dモデルと高精細テクスチャがきれいに仕上がっている",
       "差し替えた頭・首のつながり（少し前傾＋後頭部丸み→うなじくぼみ→背中上丸みのS字・全層整合）やパーツ重なりに隙間・段差がないか確認した",
-      "lida_model_tools.py neck-audit で孤立浮遊片（切りカス）0・首帯の露出開境界/襟ギザギザ0を確認し、チョーカー・襟・髪を隠した裸首状態と着衣状態の2モード近接4視点アップ（左右横90°・斜め後ろ・上覗き込み）で首筋の空洞0を確認した",
+      "鎖骨と顎の比率検査（neck-audit --neck-design landmarks.json）。服を隠し、左右の鎖骨内端の中点から顎下までの高低差を頭高で割る。設定画または承認素体と同じ基準で比較。資料で隠れる場合は保留し、襟や首骨の長さで代用しない。 lida_model_tools.py neck-audit で孤立浮遊片（切りカス）0・首帯の露出開境界/襟ギザギザ0を確認し、チョーカー・襟・髪を隠した裸首状態と着衣状態の2モード近接4視点アップ（左右横90°・斜め後ろ・上覗き込み）で首筋の空洞0を確認した",
       "正面・横・斜めから見て頭身・顎の長さ（H/W比・横顔前後差）・顔輪郭を照合し、左右45°の奥の目の幅と頬幅、あおりの視線、視線移動時の水晶体の縁を確認した",
       "必須｜同一保存版の髪と飾りを外した目を原画と照合し、髪ありと同じ正面・左右45°・左右90°で比較。両目の形・眉・瞼・睫毛・虹彩を確認。4層立体眼球（原画/元顔から正面抽出した瞳テクスチャ保持・プロシージャル描画禁止／視線±20°対応の広い白目と色が連続する眼窩内壁／虹彩・瞳孔・角膜ハイライト）の過陥没・法線反転0と L4ハイライト黒化防止（Alpha接続・BLENDED・Emission/Unlit・L3影より手前・L2 Metallic=0）を lida_model_tools.py eye-audit＋正面/斜め45°/横90°近接アップで確認した",
       "開口くり抜き時は元の睫毛と近接する前髪をロック・保護して触らず、内側の板の目（白目床・虹彩板）のみ除去した（睫毛の分離・対称3Dリボン再構築はパーツ分離・リグ後の Step 8-1 で瞼の曲げと合わせて実施）",
@@ -3985,7 +3985,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "2.3.1.2";
+const APP_VERSION = "2.4.0.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {

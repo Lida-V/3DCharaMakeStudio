@@ -141,3 +141,15 @@ Because chokers, collars, ribbons, and hair easily hide cut scraps and neck cavi
 This chapter collects steps and failures from joining heads and bodies in several of Lida's productions. Numbers (scale candidates, floating amounts) are from those examples, not defaults for other models.
 
 © 2026 Lida · Source: [3DCharaMakeSkills-Lida](https://github.com/Lida-V/3DCharaMakeSkills-Lida)
+
+## Step 4-1 neck proportions
+
+Check neck proportions with neck-audit --neck-design landmarks.json. Compare the vertical gap from the medial clavicle midpoint to the chin divided by head height against the character sheet or approved base. If hidden, keep the result pending. Never substitute the collar or a bone length.
+
+```json
+{"counts":{"Head":1000,"Body":3000},"vertices":{"chin":["Head",10],"crown":["Head",60],"left":["Body",20],"right":["Body",21]}}
+```
+
+Example only. Pass all meshes via --objects. Supply original vertex counts and zero-based indices on upright closed-mouth Basis meshes, world Z up. Reselect after topology changes. Use consistent crown and hair conventions, excluding headwear. Add an optional design object with source, ratio and tolerance (absolute ratio difference). Inspect neck_design independently of the mechanical exit code. review means compare again. Missing landmarks or reference means pending. Recheck shoulder raises, nods, lateral bends and clothing.
+
+Landmarks set the geometry audit band from clavicle midpoint to chin with 5% of head height added on either side. Explicit --z-min and --z-max override it.

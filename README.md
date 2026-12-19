@@ -1,4 +1,4 @@
-# Lida3DCharaMakeStudio v2.3.1.2（3Dキャラメイクスタジオ）
+# Lida3DCharaMakeStudio v2.4.0.0（3Dキャラメイクスタジオ）
 
 [ブラウザ経由の依頼連携と作業先の確認（WebMCP）](docs/WEBMCP.md)
 

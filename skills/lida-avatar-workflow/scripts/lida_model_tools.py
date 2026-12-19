@@ -970,6 +970,54 @@ def _extract_boundary_loops(faces):
     return loops
 
 
+def neck_proportions(points, mm_per_unit, design=None):
+    """Front orthographic measurement in upright world coordinates."""
+    chin, left, right, crown = (points[k] for k in ("chin", "left", "right", "crown"))
+    if not all(len(p) == 3 and all(math.isfinite(v) for v in p) for p in (chin, left, right, crown)):
+        raise ValueError("Expected finite 3D landmarks")
+    mid = tuple((a + b) / 2 for a, b in zip(left, right))
+    height = crown[2] - chin[2]
+    if height <= 0 or left[0] == right[0] or not (math.isfinite(mm_per_unit) and mm_per_unit > 0):
+        raise ValueError("Check front orientation, head height, scale and clavicle points")
+    gap = chin[2] - mid[2]
+    ratio = gap / height
+    result = dict(status="reference_required", landmarks=points, clavicle_midpoint=mid,
+                  vertical_mm=gap * mm_per_unit, distance_3d_mm=math.dist(chin, mid) * mm_per_unit,
+                  head_height_mm=height * mm_per_unit, ratio=ratio)
+    if design is not None:
+        source = design.get("source")
+        if not isinstance(source, str) or not source.strip():
+            raise ValueError("Identify the design reference")
+        target, tolerance = design["ratio"], design["tolerance"]
+        if not all(type(v) in (int, float) and math.isfinite(v) for v in (target, tolerance)) or tolerance < 0:
+            raise ValueError("Invalid design ratio or absolute tolerance")
+        result.update(design=design, delta_ratio=ratio-target,
+                      delta_mm=(ratio-target)*height*mm_per_unit,
+                      status="within_design_range" if abs(ratio-target) <= tolerance + 1e-12 else "review")
+    return result
+
+
+def measure_neck_design(objects, filename, scale):
+    if not filename:
+        return {"status": "landmarks_required"}
+    data = json.loads(filename.read_text(encoding="utf-8-sig"), object_pairs_hook=_unique_json_pairs)
+    meshes = {o.name: o for o in objects if o.type == "MESH"}
+    points = {}
+    for key in ("chin", "left", "right", "crown"):
+        name, index = data["vertices"][key]
+        obj = meshes.get(name)
+        if obj is None or type(index) is not int or not 0 <= index < len(obj.data.vertices):
+            raise ValueError("Invalid neck landmark " + key)
+        if data["counts"][name] != len(obj.data.vertices):
+            raise ValueError("Mesh changed, reselect landmarks for " + name)
+        basis = obj.data.shape_keys
+        vertex = basis.reference_key.data[index] if basis else obj.data.vertices[index]
+        points[key] = list(obj.matrix_world @ vertex.co)
+    result = neck_proportions(points, scale * 1000, data.get("design"))
+    result.update(vertices=data["vertices"], space="world_basis_Z_up")
+    return result
+
+
 def audit_neck_meshes_data(
     mesh_specs,
     *,
@@ -2794,6 +2842,7 @@ def _parser():
         if command == "audit":
             sub.add_argument("--max-influences", type=int, default=4)
     sub = commands.add_parser("neck-audit")
+    sub.add_argument("--neck-design", type=Path, help="Basis landmarks and optional character design ratio JSON")
     sub.add_argument("--input", required=True, type=Path)
     sub.add_argument("--objects", nargs="+", required=True)
     sub.add_argument("--rig")
@@ -2955,9 +3004,17 @@ def main(argv=None):
                 )
                 code = 2 if report["mechanical"]["finding_count"] else 0
             elif args.command == "neck-audit":
+                design = measure_neck_design(objects, args.neck_design, bpy.context.scene.unit_settings.scale_length)
+                low, high = args.z_min, args.z_max
+                use_points = low is None and high is None and "landmarks" in design
+                if use_points:
+                    marks = design["landmarks"]
+                    margin = (marks["crown"][2] - marks["chin"][2]) * 0.05
+                    gap_limits = [marks["chin"][2], design["clavicle_midpoint"][2]]
+                    low, high = min(gap_limits) - margin, max(gap_limits) + margin
                 report = audit_neck_meshes(
                     objects, armature,
-                    z_min=args.z_min, z_max=args.z_max,
+                    z_min=low, z_max=high,
                     max_island_faces=args.max_island_faces,
                     max_island_area=args.max_island_area,
                     min_loop_perimeter=args.min_loop_perimeter,
@@ -2965,6 +3022,9 @@ def main(argv=None):
                     jagged_min_reversals=args.jagged_min_reversals,
                     jagged_min_z_amp=args.jagged_min_z_amp,
                 )
+                report["neck_design"] = design
+                if use_points:
+                    report["neck_band_z"]["source"] = "design_landmarks"
                 code = 2 if report["mechanical"]["finding_count"] else 0
             elif args.command == "rig-audit":
                 report = audit_rig(

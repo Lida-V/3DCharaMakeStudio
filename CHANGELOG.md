@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.4.0.0] - 2026-12-19
+
+- Step 4-1 に鎖骨から顎下の距離と頭高比を測る検査を追加。キャラクター別の基準を指定できます。
+- Step 4-1 measures clavicle-to-chin proportions with optional character-specific targets.
+
 ## [2.3.1.2] - 2026-12-19
 
 - Step 4-2 の「衣装・髪の追加作業」を初期表示で開きます。手動で折りたたむ操作と各項目の選択状態は維持します。
