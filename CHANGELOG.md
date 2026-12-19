@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.3.1.0] - 2026-12-19
+
+- Step 8-1A の表情参考動画で、カメラが3Dビューのように左右に回りながら煽り・俯瞰を重ねるよう指示を変更。カメラの往復回数と通過時刻の指定を外し、表情の時間割は維持しました。
+- Step 8-1A now requests continuous side-to-side camera motion with high and low angles, like a 3D viewport. The expression timeline stays intact while the camera moves without fixed pass counts or timestamps.
+
 ## [2.3.0.0] - 2026-12-19
 
 - Step 5 に開脚と左右別の手足の動作検査を追加。静止検査・9動作の計測・再生時の目視記録を同じ保存版で照合します。
