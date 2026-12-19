@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.3.1.1] - 2026-12-19
+
+- Step 8-1A のカメラ指示で、頭部中心を固定支点とした球面上の視点回転を指定。煽りと俯瞰を上下の平行移動と区別し、画面内の跳ねを抑えるようにしました。
+- Step 8-1A now requests a fixed-radius orbit around the head with a centered pivot. Changes in elevation reveal the chin or crown without vertical panning or bouncing.
+
 ## [2.3.1.0] - 2026-12-19
 
 - Step 8-1A の表情参考動画で、カメラが3Dビューのように左右に回りながら煽り・俯瞰を重ねるよう指示を変更。カメラの往復回数と通過時刻の指定を外し、表情の時間割は維持しました。
