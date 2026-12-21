@@ -20,6 +20,22 @@ window.testMacLauncher=true;
 source=source.replace('function bindToon(role,cfg,sin,cos) {',
                       'window.testNose = noseRestData; window.testSurface = toonSurface; function bindToon(role,cfg,sin,cos) {')
 source=source.replace('  return { reviewMeshes, loadBuffer,',r'''
+  window.checkClipCamera=()=>{
+    const old=sceneData.review.eyeClip;
+    try {
+      sceneData.review.eyeClip={duration:1,tracks:[]};
+      faceUI("Play").click();
+      const start=faceStart;
+      faceUI("Mirror").click();
+      if(start===null || faceStart!==start) return false;
+      faceUI("Seek").value="45";
+      faceUI("Seek").dispatchEvent(new Event("input"));
+      const t=faceTime;
+      faceUI("Review").querySelector('[data-portrait="60"]').click();
+      faceUI("Elevation").dispatchEvent(new Event("change"));
+      return t>0 && faceTime===t && faceStart===null && !faceUI("Seek").hidden;
+    } finally {stopStudy();sceneData.review.eyeClip=old;}
+  };
   window.cameraDelta=()=>{
     Object.assign(cam,{yaw:Math.PI/4,pitch:0,tx:0,ty:0,tz:0,dist:2});
     updateDeformation();
@@ -520,6 +536,7 @@ test=r"""
    check(Math.abs(window.cameraDelta()+1.6)<.001,"independent 60% full-face layer");
    el("faceExtra").click();check(window.cameraDelta()===-1,"no residual extra layer");
    el("faceCorrect").click();check(window.cameraDelta()===0,"both off");
+   check(window.checkClipCamera(),"camera changes retain playing and paused clips");
  }
  document.body.innerHTML="<pre>STUDIO_PASS</pre>";
 })().catch(e=>document.body.innerHTML="<pre>STUDIO_FAIL "+e.stack+"</pre>");

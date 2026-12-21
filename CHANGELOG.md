@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.5.0.1] - 2026-12-21
+
+- 顔の角度チェックで向き・左右反転・高さ・レンズを変更したとき、読み込んだ表情クリップの再生や一時停止位置がリセットされる不具合を修正。
+- Keep loaded facial clips playing or paused at the selected frame when changing the camera angle, side, elevation or lens.
+
 ## [2.5.0.0] - 2026-12-21
 
 - 8-1Bに頬の基本動作の検査、8-1Cに顔全体のカメラ連動補正の比較・採否と部位別の検証を追加。3Dビューで既存補正と追加層の強度を切り分けて確認できます。
