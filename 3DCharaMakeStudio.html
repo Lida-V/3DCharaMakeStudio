@@ -1839,6 +1839,15 @@ footer a:hover{text-decoration:underline}
             </label>
           </div>
           <div id="guideHint" class="cNote"></div>
+          <div id="viewPolicyBox" hidden data-noi18n>
+            <div class="setupLine">
+              <strong id="viewPolicyTitle"></strong>
+              <select id="viewPolicyMode" aria-labelledby="viewPolicyTitle" aria-describedby="viewPolicyHint">
+                <option value="compare"></option><option value="apply"></option><option value="base"></option>
+              </select>
+            </div>
+            <div class="cNote" id="viewPolicyHint"></div>
+          </div>
           <div id="exprVideoBox" hidden>
             <div class="setupLine">
               <label class="optPill" id="exprVideoLabel">
@@ -2176,10 +2185,12 @@ footer a:hover{text-decoration:underline}
             <summary style="cursor:pointer;font-weight:600">顔の角度チェック</summary>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0">
               <button type="button" class="vpBtn" data-portrait="0">正面</button>
+              <button type="button" class="vpBtn" data-portrait="15">15°</button>
               <button type="button" class="vpBtn" data-portrait="30">30°</button>
               <button type="button" class="vpBtn" data-portrait="42">42°</button>
               <button type="button" class="vpBtn" data-portrait="45">45°</button>
               <button type="button" class="vpBtn" data-portrait="60">60°</button>
+              <button type="button" class="vpBtn" data-portrait="75">75°</button>
               <button type="button" class="vpBtn" data-portrait="90">真横</button>
               <button type="button" class="vpBtn" id="faceMirror">左右を反転</button>
               <select id="faceElevation" aria-label="顔を撮る高さ"><option value="0">水平</option><option value="25">俯瞰 25°</option><option value="-25">あおり 25°</option></select>
@@ -2194,6 +2205,12 @@ footer a:hover{text-decoration:underline}
               <label><input type="checkbox" id="faceNoInk">線を消す</label>
               <label><input type="checkbox" id="faceWidth">線幅を安定</label>
               <label hidden><input type="checkbox" id="faceCorrect">角度補正</label>
+              <label hidden><input type="checkbox" id="faceExtra"><span id="faceExtraTitle" data-noi18n></span></label>
+              <label hidden><span id="faceGainTitle" data-noi18n></span>
+                <input type="range" id="faceGain" min="0" max="100" step="5" value="100" style="width:95px">
+                <output id="faceGainValue" for="faceGain">100%</output>
+              </label>
+              <small id="faceTrackingInfo" data-noi18n></small>
               <label hidden>鼻筋 <input id="faceNose" type="range" min="0" max="150" value="100" style="width:72px"></label>
             </div>
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -2619,7 +2636,7 @@ const STEP_EN = {
     rule: "<b>Blender only.</b> Build new nodes per material from art samples. Tune face normals on a copy. Protect UVs and transparent layers. Visible outlines are required on the saved model. Reopen it and register matched [outline-on] and [outline-off] renders. Check front, oblique, profile and backlit views. Save with outlines enabled."
   },
   "8-1A": {"short": "Eyes and blinking", "title": "8-1A Eyes and blinking", "desc": "Resolve socket steps, then prepare optional expression footage. Orbit between profiles to check view correction, hair, lid contact and contour stability.", "cta": "Request 8-1A Eyes and blinking", "placeholder": "Review the eyes only. Keep the mouth and jaw unchanged.", "rule": "Review the eyes only. Keep the mouth and jaw unchanged."},
-  "8-1B": {"short": "Mouth and jaw", "title": "8-1B Mouth and jaw", "desc": "Open from the jaw bone. Measure upper teeth fixed to the skull, lower teeth following the jaw, bone only, corrections only and combined. Review vowels and smile in front and profile. Compare chin correction from above and below against the front silhouette.", "cta": "Request 8-1B Mouth and jaw", "placeholder": "Keep the reviewed eyes intact. Work only on the mouth, jaw, teeth and tongue.", "rule": "Keep the reviewed eyes intact. Work only on the mouth, jaw, teeth and tongue."},
+  "8-1B": {"short": "Mouth and jaw", "title": "8-1B Mouth and jaw", "desc": "Open from the jaw bone. Measure upper teeth fixed to the skull, lower teeth following the jaw, bone only, corrections only and combined. Review vowels and smile in front and profile. Review cheek volume without tracking. Decide on full-face correction in 8-1C.", "cta": "Request 8-1B Mouth and jaw", "placeholder": "Keep the reviewed eyes intact. Check the mouth, jaw, teeth, tongue and chewing cheeks.", "rule": "Keep the reviewed eyes intact. Check the mouth, jaw, teeth, tongue and chewing cheeks."},
   "8-1C": {"short": "Combined expressions", "title": "8-1C Combined expressions", "desc": "Reuse footage from 8-1A. Recheck vowels with blinks and closed-eye smiles after integration. Orbit between profiles to check view correction, hair, lid contact and contour stability.", "cta": "Request 8-1C Combined expressions", "placeholder": "Combine only after 8-1A and 8-1B pass. Defer the full rig to 8-2.", "rule": "Combine only after 8-1A and 8-1B pass. Defer the full rig to 8-2."},
   "8-1": {
     short: "Basic expressions (required)",
@@ -3866,8 +3883,8 @@ const STEP4_SUBS = [
 
 const STEP8_SUBS = [
   {"id": "8-1A", "badge": "8-1A", "short": "目の造形とまばたき", "title": "8-1A 目の造形とまばたき", "desc": "目頭の段差を解消してから、必要に応じて表情の参考動画を作ります。左右の横顔を結ぶ回転動画で、画角補正の前後、髪の有無、上下のまぶたの接触と線の乱れを確認します。", "cta": "8-1A 目の造形とまばたきを依頼する", "placeholder": "目の工程だけを行う。口と顎を変更しない。", "defaultMode": "blender_only", "rule": "目の工程だけを行う。口と顎を変更しない。", "refs": ["model-toon.md", "model-tools.md", "eye-modeling.md", "face-form.md", "wink-closure.md", "expression-adjustment.md"], "tools": ["lida_model_tools.py eye-audit --eyelash"], "checkIndices": [0, 1]},
-  {"id": "8-1B", "badge": "8-1B", "short": "口と顎の動作", "title": "8-1B 口と顎の動作", "desc": "口の形と顎の動きを合わせます。正面の輪郭を維持し、上下からの補正前後を比べます。", "cta": "8-1B 口と顎の動作を依頼する", "placeholder": "8-1Aで確認した目を保持。口・顎・歯・舌だけを扱う。", "defaultMode": "blender_only", "rule": "8-1Aで確認した目を保持。口・顎・歯・舌だけを扱う。", "refs": ["model-toon.md", "model-tools.md", "mouth-shapes.md", "mouth-topology.md", "expression-adjustment.md"], "tools": ["lida_shape_key_sweep.py"], "checkIndices": [3, 4, 6]},
-  {"id": "8-1C", "badge": "8-1C", "short": "統合表情", "title": "8-1C 統合表情", "desc": "8-1Aの目と8-1Bの口を合わせて一連の演技を作ります。参考動画は再利用し、表情のたびに正面に戻しません。", "cta": "8-1C 統合表情を依頼する", "placeholder": "8-1Aと8-1Bの完了後に統合。[combined] smile-blink と face_review の combined を提出。拡張リグは8-2まで追加しない。", "defaultMode": "blender_only", "rule": "8-1Aと8-1Bの完了後に統合。拡張リグは8-2まで追加しない。", "refs": ["model-toon.md", "model-tools.md", "eye-modeling.md", "face-form.md", "mouth-shapes.md", "expression-adjustment.md", "wink-closure.md", "expression-sheets.md"], "tools": ["lida_model_tools.py eye-audit --eyelash", "lida_shape_key_sweep.py"], "checkIndices": [2, 5]},
+  {"id": "8-1B", "badge": "8-1B", "short": "口と顎の動作", "title": "8-1B 口と顎の動作", "desc": "画角補正を切り、口・顎と頬の動きを合わせます。顔全体の補正は8-1Cで判断します。", "cta": "8-1B 口と顎の動作を依頼する", "placeholder": "8-1Aの目を保持。口・顎・歯・舌と咀嚼時の頬を扱う。", "defaultMode": "blender_only", "rule": "8-1Aの目を保持。口・顎・歯・舌と咀嚼時の頬を扱う。", "refs": ["camera-review.md", "model-toon.md", "model-tools.md", "mouth-shapes.md", "mouth-topology.md", "expression-adjustment.md"], "tools": ["lida_shape_key_sweep.py"], "checkIndices": [3, 4, 6]},
+  {"id": "8-1C", "badge": "8-1C", "short": "統合表情", "title": "8-1C 統合表情", "desc": "8-1Aの目と8-1Bの口を合わせて一連の演技を作ります。参考動画は再利用し、表情のたびに正面に戻しません。", "cta": "8-1C 統合表情を依頼する", "placeholder": "8-1Aと8-1Bの完了後に統合。[combined] smile-blink と face_review の combined を提出。拡張リグは8-2まで追加しない。", "defaultMode": "blender_only", "rule": "8-1Aと8-1Bの完了後に統合。拡張リグは8-2まで追加しない。", "refs": ["camera-review.md", "model-toon.md", "model-tools.md", "eye-modeling.md", "face-form.md", "mouth-shapes.md", "expression-adjustment.md", "wink-closure.md", "expression-sheets.md"], "tools": ["lida_model_tools.py eye-audit --eyelash", "lida_shape_key_sweep.py"], "checkIndices": [2, 5]},
   {
     id: "8-2",
     badge: "8-2",
@@ -3895,14 +3912,14 @@ const FACE_SEQUENCE = {
       "左右90°の回転で補正前後、髪の有無、閉眼の接触と色漏れを比較。"
     ],
     "8-1B": [
-      "目を固定し、上歯を頭、下歯を顎に固定。前歯の距離と奥歯の厚み・噛み合わせ面を確認。",
+      "画角補正OFFで頬の張りを確認。目を固定し、上歯を頭、下歯を顎に固定。前歯の距離と奥歯の厚み・噛み合わせ面を確認。",
       "顎骨だけ・口形だけ・合成を比較。歯列を単独で回し、唇・舌・頬との接触を検査。",
       "母音・笑顔・驚きの途中も同じ画角で開口量と上歯の弧を照合。左右真横・俯瞰・あおりで頬の輪郭と顎下の線を分けて確認。"
     ],
     "8-1C": [
       "最新の目と口を照合。参考動画の怒り・悲しみ・困惑・困り顔を別々に確認し、開始・頂点・戻りの時刻や欠落を記録。",
       "眉・まぶた・口角・顎の動きをずらして調整。母音と瞬き、閉眼笑顔、左右ウインクを合成。",
-      "ゼロ復帰と全コマの接触を再検査。半笑いを含む回転動画を通して再生。参考があれば時刻と顔の向きを合わせて比較。"
+      "顔全体の連動補正の採否を記録。ゼロ復帰と全コマの接触を再検査。半笑いを含む回転動画を通して再生。参考があれば時刻と顔の向きを合わせて比較。"
     ],
     "8-2": [
       "統合表情の検収と保存を確認。必要な場合のみ拡張。",
@@ -3917,14 +3934,14 @@ const FACE_SEQUENCE = {
       "Orbit between profiles. Compare correction and hair toggles, lid contact and color leaks."
     ],
     "8-1B": [
-      "Keep the eyes fixed. Bind upper teeth to the head and lower teeth to the jaw. Check incisor depth and molar surfaces.",
+      "Check cheek volume with tracking off. Keep the eyes fixed. Bind upper teeth to the head and lower teeth to the jaw. Check incisor depth and molar surfaces.",
       "Compare bone, shape and combined motion. Rotate the arches alone and inspect lip, cheek and tongue contact.",
       "Match angles through vowels, smiles and surprise. Check the aperture and dental arc. Separate cheek and under-chin lines at both profiles, high and low angles."
     ],
     "8-1C": [
       "Match the latest eye and mouth files. Log onset, peak, release or missing beats for anger, sadness, confusion and concern separately in any reference.",
       "Offset brow, lid, lip corner and jaw timing. Combine speech with blinks, closed-eye smiles and both winks.",
-      "Check reset and contact in every frame. Play the whole orbit including half smiles. Match time and head angle when comparing with footage."
+      "Record the full-face tracking decision. Check reset and contact in every frame. Play the whole orbit including half smiles. Match time and head angle when comparing with footage."
     ],
     "8-2": [
       "Verify the reviewed snapshot. Expand only if required.",
@@ -3985,7 +4002,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "2.4.0.0";
+const APP_VERSION = "2.5.0.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4599,6 +4616,7 @@ function defaultState() {
     soundEnabled: true,
     step4Sub: "4-1",
     step8Sub: "8-1A",
+    viewPolicyMode: "compare",
     tripoPartSplit: false,
     tripoPartSplitNote: "",
     grayscaleClayThreeview: true,
@@ -4707,6 +4725,7 @@ function mergeState(parsed) {
   next.exprSheet3dMulti = !!parsed.exprSheet3dMulti;
   next.exprSheetMaps = !!parsed.exprSheetMaps;
   next.exprVideo = videoPreferences(parsed.exprVideo);
+  next.viewPolicyMode = cleanViewMode(parsed.viewPolicyMode);
   if(parsed.exprVideoStage!=="8-1A") next.exprVideo.enabled=false;
   next.exprVideoStage="8-1A";
   next.clothFitModeling = !!parsed.clothFitModeling;
@@ -5674,7 +5693,48 @@ function setupExpanded(button, required) {
   button.textContent = expanded ? (LANG === "en" ? "Close" : "閉じる") : (LANG === "en" ? "Change" : "変更");
   return expanded;
 }
+function cleanViewMode(mode) {
+  return ["compare","apply","base"].includes(mode) ? mode : "compare";
+}
+function cameraReviewPlan(s) {
+  if (s.activeStep !== 8 || !["8-1B","8-1C"].includes(s.step8Sub)) return null;
+  const inspect = ["preserve","neutral"].includes(mouthPlan(s,s.step8Sub).mode);
+  return {version:1, mode:inspect ? "inspect" : s.step8Sub==="8-1B" ? "baseline" : cleanViewMode(s.viewPolicyMode)};
+}
+function cameraReviewText(s,en) {
+  const plan=cameraReviewPlan(s);
+  if (!plan) return "";
+  if(plan.mode==="inspect") return en ? "Inspection only. Record existing view behavior without changing the rig." : "検品のみ。既存の画角変化を記録し、リグは変更しません。";
+  if(plan.mode==="baseline") return en
+    ? "Check chewing and cheek volume at 0/25/50/75/100% with view correction OFF. Preserve the eyes. Decide on full-face tracking in 8-1C."
+    : "画角補正OFFで咀嚼と頬の張りを0・25・50・75・100%で確認。目は維持し、顔全体のカメラ連動は8-1Cで判断します。";
+  const action = {
+    compare: ["補正の有無を比較して提案。採用までは基本形を維持します。","Compare OFF/ON and recommend a choice. Keep the base pending a decision."],
+    apply: ["比較後に検証済みの補正を適用。再読込して動作を確認します。","Apply verified corrections after comparison. Reopen the result and check tracking."],
+    base: ["顔全体の追加補正は使わず、基本形を維持します。","Keep the base without extra full-face tracking."]
+  }[plan.mode][en ? 1 : 0];
+  return action + (en
+    ? " Review the eye contour, cheek, nose, mouth and jaw through a continuous orbit and expression transitions. Retain the 8-1A eye tests."
+    : " 目の輪郭・頬・鼻・口・顎を連続回転と表情の遷移で確認。8-1Aの目元の検査は継続します。");
+}
+function renderCameraReview() {
+  const plan=cameraReviewPlan(state), en=LANG==="en";
+  const box=document.getElementById("viewPolicyBox");
+  box.hidden=!plan;
+  if(plan) {
+    const select=document.getElementById("viewPolicyMode");
+    document.getElementById("viewPolicyTitle").textContent=state.step8Sub==="8-1B"
+      ? (en?"Cheek motion without view correction":"頬の基本動作") : (en?"Full-face camera tracking":"顔全体のカメラ連動補正");
+    select.hidden=state.step8Sub!=="8-1C" || plan.mode==="inspect";
+    const labels=en?["Compare before deciding","Apply after validation","Keep base shape"]:["比較してから決める","検証後に採用","基本形を維持"];
+    Array.from(select.options).forEach((o,i)=>o.textContent=labels[i]);
+    select.value=cleanViewMode(state.viewPolicyMode);
+    document.getElementById("viewPolicyHint").textContent=cameraReviewText(state,en);
+  }
+  document.dispatchEvent(new CustomEvent("face-review-stage",{detail:plan?.mode || "default"}));
+}
 function renderExpressionVideo() {
+  renderCameraReview();
   const el = id => document.getElementById(id);
   const en = LANG === "en";
   const v = state.exprVideo;
@@ -5715,6 +5775,10 @@ function renderExpressionVideo() {
   el("exprCueText").textContent = expressionOrbit(current.duration, v.model==="kling_4_5_preview", en) + "\n\n" + expressionCueText(current.duration, en);
 }
 function bindExpressionVideo() {
+  document.getElementById("viewPolicyMode").onchange=e=>{
+    state.viewPolicyMode=cleanViewMode(e.target.value);
+    saveLocal();renderActiveStep();
+  };
   const update = () => { renderExpressionVideo(); saveLocal(); };
   document.getElementById("exprVideoService").oninput = e => {
     state.exprVideo.service = e.target.value;
@@ -6382,6 +6446,7 @@ function buildRequestText() {
     isS8 && sub.id==="8-1B" ? (mouthReview ? "既存の口を検品。" : "顎骨単独・補正単独・合成の往復を実測。正面の顎先は承認時の幅・高さを維持し、俯瞰とあおりの補正は独立させる。下唇の突出、唇の厚み、顎先の移動量と開口の同期を実測する。") + " [face-source] と [jaw] profile、face_review JSONを登録。" : (isS8 || (isS4 && sub.id==="4-2")) ? "必須｜同一保存版の髪と飾りを外した目を原画と照合し、髪ありと同じ正面・左右45°・左右90°で比較。両目の形・眉・瞼・睫毛・虹彩を確認。 [face-source] の.blend、[hair-off] と [hair-on] の各 front/L45/R45/L90/R90、PNGで登録。eye-modeling.md の face_review JSONを audit_evidence に添付。" + (isS8 && sub.id!=="8-1A" && !mouthReview ? "[jaw] profile を登録。口を動かす制作では8-1Bから顎ボーン必須。顎骨単独・補正単独・合成の往復で上歯固定、下歯追従、下唇・顎先の開口、二重変形なしを実測。" : "") : "",
     isS8 && !mouthReview && ["8-1B","8-1C"].includes(sub.id) ? "同じ向き・俯仰・傾き・顔サイズで補正前後を比較。半笑いを含む開閉往復0/25/50/75/100%で歯・舌も含む唇内縁の開口幅と高さを顔幅で正規化。歯がある場合は上歯の見える下縁の弧、両端の途切れ・白い塊、下歯と舌の区別を確認。影だけで隠さず歯列の断面・奥行き・唇の被りを検査。頬から顎先の主輪郭を保ち、顎下の補助線だけを切り替えて二重線と欠けを確認。" : "",
     isS8 && !mouthReview && sub.id === "8-1C" ? "笑顔・驚き・困惑・怒り・悲しみ・困り顔を別々に照合。参考の欠落・判別不能は合格にせず、指定範囲で実モデルの演技で補い出典を区別。保存版で左右真横・俯瞰・煽りを含む連続回転動画を作り、途中の貫通と正面戻りを全編再生して確認。" : "",
+    isS8 && cameraReviewPlan(state) ? cameraReviewText(state,LANG==="en") + " camera-review.md / face_review.camera_review ("+cameraReviewPlan(state).mode+")" : "",
     isS8 ? expressionVideoInstructions() : "",
     (isS8 && state.exprSheet3dMulti) ? `表情シート強化（任意ON）: 選択した造形と画風を維持した3Dベース＋多角度（正面・斜め45°・真横90°）で生成する` : "",
     (isS8 && EXPR_MAPS_ALLOWED_MODELS.includes(activeImgModel) && state.exprSheetMaps) ? `表情シート立体ガイド（任意ON・Gemini API（Nanobanana3）/ Antigravity / 外部MCPサービス専用・高コスト）: 立体確認用にノーマル／デプスガイド版も併せて生成する（※視覚参考用のみ・Blender の Normal Map / Displace への数値マップ直接適用禁止）` : "",
@@ -7564,6 +7629,7 @@ function bindRequestEvents() {
           toonBuild: shaderStage ? "model_specific" : isS8 ? "expression_review" : s.id === 9 ? "finish" : null,
           reviewViews: isS8 ? ["clay", "wire", "toon"] : null,
           ...(isS8 ? {faceWorkflow:"split-v1"} : {}),
+          ...(isS8 && cameraReviewPlan(state) ? {cameraReview:cameraReviewPlan(state)} : {}),
           step8_sub: isS8 ? sub.id : null,
           step8_sub_title: isS8 ? sub.title : null,
           step8_sub_check_indices: isS8 ? sub.checkIndices : null,
@@ -10425,11 +10491,21 @@ function createViewer3D() {
       if(!binds.some(b=>b.targetIdx===bd.targetIdx)) binds.push(bd);
     }
     const layers = clip ? [] : faceTime!==null ? studyLayers(faceTime,expressions) : exprObj ? [[exprObj,exprStrength]] : [];
+    const baseOn=faceUI("Correct").checked, extraOn=faceUI("Extra").checked;
+    const strength=Number(faceUI("Gain").value)/100;
+    const viewGain=baseOn ? (sceneData.review.split ? 1 : strength) : 0;
     if(sceneData.review.pivot){
       updateCamEye(); faceAngles();
-      if(faceUI("Correct").checked){
+      if(sceneData.review.keys.length){
+        // Replace baked angle weights only on opted-in rigs. Preserve expression tracks.
+        if(clip) for(const [mesh,binds] of bindsByMesh)
+          bindsByMesh.set(mesh,withoutViewWeights(mesh,binds));
         const weights=portraitWeights(viewYaw,viewPitch);
-        for(const e of sceneData.review.keys) if(weights[e.key]) layers.push([e,weights[e.key]]);
+        const active=viewLayers(sceneData.review.keys,weights,baseOn,extraOn,strength,sceneData.review.split);
+        layers.push(...active);
+        const info=(LANG==="en"?"Head-relative ":"頭部基準 ")+Math.round(viewYaw)+"° / "+Math.round(viewPitch)+"° · "+
+          (viewGain || (extraOn && strength) ? (LANG==="en"?"Angle keys ":"画角キー ")+active.length : "OFF");
+        if(faceUI("TrackingInfo").textContent!==info)faceUI("TrackingInfo").textContent=info;
       }
     }
     for(const [layer,gain] of layers) {
@@ -10467,14 +10543,14 @@ function createViewer3D() {
             {targetIdx:pass,weight:Math.max(0,Math.min((t-.5)/.3,(1-t)*5))});
         }
       }
-      if (mBinds && sceneData.review.pivot && faceUI("Correct").checked && m.targetNames) {
+      if (mBinds && sceneData.review.pivot && viewGain && m.targetNames) {
         const profile=m.targetNames.indexOf("AFXF_SmileProfile");
         if (profile>=0 && !mBinds.some(b=>b.targetIdx===profile)) {
           const amount=profileAmount(m.targetNames,mBinds);
           const yaw=Math.abs(noseYaw);
           const w=Math.min(1,Math.max(0,amount))*smooth01((yaw-58)/33)*
             (1-smooth01((yaw-103)/38))*(1-smooth01((Math.abs(nosePitch)-24)/38));
-          if(w>1e-5) mBinds.push({targetIdx:profile,weight:w});
+          if(w>1e-5) mBinds.push({targetIdx:profile,weight:w*viewGain});
         }
       }
       let morphed = false;
@@ -10871,7 +10947,17 @@ function createViewer3D() {
   let portraitYaw = 0, portraitSign = 1, savedView = null, faceFov = Math.PI/5;
   let headBasis = m4NormalMat3(m4Ident());
   let viewYaw = 0, viewPitch = 0, noseYaw = 0, nosePitch = 0;
-  const angleKey = /^AFXF_(Design(30|45|60|90)_[LR]|High25|Low25|HighOblique25|SmileProfile)$/;
+  const angleKey = /^AFXF_((Face)?(Design(30|45|60|90)_[LR]|High25|Low25|HighOblique25)|SmileProfile)$/;
+  function viewLayers(keys, weights, enabled, extra, strength, split) {
+    const layers=[];
+    for(const key of keys){
+      const added=key.key.startsWith("AFXF_Face");
+      const gain=added ? (extra ? strength : 0) : enabled ? (split ? 1 : strength) : 0;
+      const amount=weights[key.key.replace(/^AFXF_Face/,"AFXF_")];
+      if(gain && amount)layers.push([key,amount*gain]);
+    }
+    return layers;
+  }
   // A hidden facial helper is not necessarily a view-dependent morph.
   function internalFaceKey(key) {
     return angleKey.test(key) || /^AFXF_(ShoutPull|Seal|TongueLift|TonguePass)$/.test(key);
@@ -10886,6 +10972,9 @@ function createViewer3D() {
       return names?.[targetIdx]===e.key && names.some(name=>
         name==="happy" || name==="mouthSmileLeft" || name==="mouthSmileRight");
     });
+  }
+  function withoutViewWeights(mesh,binds) {
+    return binds.filter(b=>!angleKey.test(mesh.targetNames?.[b.targetIdx]));
   }
   function profileAmount(names, binds) {
     let legacy=0, left=0, right=0;
@@ -11118,9 +11207,20 @@ function createViewer3D() {
     const ready = spec?.version===1 && Array.isArray(spec.pivot) && spec.pivot.length===3 && spec.pivot.every(Number.isFinite);
     const keys = ready ? expressions.filter(usableAngle) : [];
     const auto = keys.length>0;
-    faceUI("Correct").parentElement.hidden = !auto;
+    const split=keys.some(e=>e.key.startsWith("AFXF_Face"));
+    faceUI("Extra").parentElement.hidden=!split;
+    faceUI("ExtraTitle").textContent=LANG==="en"?"Full-face layer":"顔全体の追加補正";
+    faceUI("GainTitle").textContent=split ? (LANG==="en"?"Extra strength":"追加補正の強度")
+      : (LANG==="en"?"Preview strength":"プレビュー強度");
+    faceUI("Gain").parentElement.hidden=!auto;
+    faceUI("Gain").value="100";
+    faceUI("GainValue").textContent="100%";
+    faceUI("TrackingInfo").textContent=auto ? "" : !ready
+      ? (LANG==="en"?"No faceReview pivot. Camera movement only.":"顔の基準点が未設定。カメラ移動のみ。")
+      : (LANG==="en"?"No usable view morphs.":"有効な画角補正キーがありません。");
+    faceUI("Correct").parentElement.hidden = !keys.some(e=>!e.key.startsWith("AFXF_Face"));
     faceUI("Width").checked = STANDARD_TOON.stabilizeWidth;
-    faceUI("Correct").checked = auto;
+    setPreviewMode(cameraReviewPlan(state)?.mode, split);
     faceUI("Nose").parentElement.hidden = !meshes.some(m=>m.hasInk);
     faceUI("Nose").value = 100;
     faceUI("NoInk").checked = faceUI("HideHair").checked = false;
@@ -11135,7 +11235,7 @@ function createViewer3D() {
     faceUI("Jaw").parentElement.hidden=!span;
     faceUI("JawText").textContent=LANG==="en"?"Zoom to jaw":"顎を拡大";
     const nosePivot=ready && spec.bridgeLine===true && spec.bridgeStyle==="tapered" && Array.isArray(spec.nosePivot) && spec.nosePivot.length===3 && spec.nosePivot.every(Number.isFinite) ? spec.nosePivot : null;
-    return {keys,eyeClip,nosePivot,pivot:ready ? spec.pivot : null,span,ridgeReach,bridgeLine:ready && spec.bridgeLine===true,taperBridge:ready && spec.bridgeLine===true && spec.bridgeStyle==="tapered"};
+    return {keys,split,eyeClip,nosePivot,pivot:ready ? spec.pivot : null,span,ridgeReach,bridgeLine:ready && spec.bridgeLine===true,taperBridge:ready && spec.bridgeLine===true && spec.bridgeStyle==="tapered"};
   }
   function portraitPivot() {
     const h = sceneData.bodyRig?.rest.head;
@@ -11176,7 +11276,23 @@ function createViewer3D() {
     if(faceUI("Jaw").checked && !savedView) portraitShot();
     invalidate();
   };
-  for(const id of ["Correct","NoInk","HideHair","Nose","Width"]) faceUI(id).oninput=()=>{invalidate();};
+  function setPreviewMode(mode,split) {
+    faceUI("Correct").checked=!faceUI("Correct").parentElement.hidden && mode!=="baseline";
+    faceUI("Extra").checked=split && !["baseline","base","compare","inspect"].includes(mode);
+  }
+  let lastReviewMode="default";
+  document.addEventListener("face-review-stage",({detail:mode})=>{
+    if(mode===lastReviewMode)return;
+    lastReviewMode=mode;
+    if(!sceneData?.review?.keys.length)return;
+    setPreviewMode(mode,sceneData.review.split);
+    invalidate();
+  });
+  faceUI("Gain").oninput=()=>{
+    faceUI("GainValue").textContent=faceUI("Gain").value+"%";
+    invalidate();
+  };
+  for(const id of ["Correct","Extra","NoInk","HideHair","Nose","Width"]) faceUI(id).oninput=()=>{invalidate();};
   function faceAngles() {
     const {bodyRig,posed,curWorldMats}=sceneData;
     const h=bodyRig?.bones.find(b=>b.hb==="head");

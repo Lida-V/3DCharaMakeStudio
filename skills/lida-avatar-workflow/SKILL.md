@@ -5,6 +5,8 @@ description: 画像から作る3Dキャラクターの素材設計、メッシ�
 
 # Lida Avatar Workflow
 
+8-1B / 8-1C　[頬の基本動作と顔全体のカメラ連動補正を分けて検査する](references/camera-review.md)。
+
 Step 5　[開脚・片脚上げ・手首と足首の回旋・戻りの検査](references/rig-motion.md)。保存版で9動作の途中を測り、連続再生の目視記録も残す。
 
 4-4 / 9　[頬の主輪郭と顎下の補助線を作る](references/chin-ink.md)　·　8-1B / 8-1C　[歯列の断面と笑顔で見える弧を作る](references/dental-build.md)

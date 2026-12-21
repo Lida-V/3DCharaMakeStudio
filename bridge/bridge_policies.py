@@ -25,8 +25,8 @@ STEP_DEFAULT_REFS = {
     7: ("accessory-fit.md", "penetration-check.md", "skirt-hidden-modeling.md", "secondary-motion.md", "wing-workflow.md", "hair-workflow.md", "cloth-simulation.md", "texture-touchup.md"),
     8: ("model-toon.md", "mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md"),
     "8-1A": ('eye-modeling.md', 'face-form.md', 'wink-closure.md', 'expression-adjustment.md'),
-    "8-1B": ('mouth-shapes.md', 'mouth-topology.md', 'expression-adjustment.md'),
-    "8-1C": ('eye-modeling.md', 'face-form.md', 'mouth-shapes.md', 'expression-adjustment.md', 'wink-closure.md', 'expression-sheets.md'),
+    "8-1B": ('camera-review.md', 'mouth-shapes.md', 'mouth-topology.md', 'expression-adjustment.md'),
+    "8-1C": ('camera-review.md', 'eye-modeling.md', 'face-form.md', 'mouth-shapes.md', 'expression-adjustment.md', 'wink-closure.md', 'expression-sheets.md'),
     "8-1": ("model-toon.md", "mouth-shapes.md", "eye-modeling.md", "expression-adjustment.md", "wink-closure.md", "texture-touchup.md"),
     "8-2": ("model-toon.md", "expression-adjustment.md", "mouth-shapes.md", "eye-modeling.md", "wink-closure.md"),
     9: ("mouth-shapes.md", "tripo-retexture.md", "texture-touchup.md", "accessory-materials.md", "hair-workflow.md", "cross-engine-look.md", "model-toon.md"),
@@ -289,6 +289,33 @@ def resolve_mouth_mode(plan):
         return "preserve"
     # Even when baking for a morph-only destination, review the source jaw rig.
     return "bone_hybrid"
+
+
+def camera_review_mode(plan):
+    """Old requests have no cameraReview contract. Never upgrade inspection to editing."""
+    if not isinstance(plan, dict) or "cameraReview" not in plan:
+        return None
+    stage = plan.get("step8_sub")
+    if stage not in ("8-1B", "8-1C"):
+        return None
+    cfg = plan["cameraReview"]
+    if not isinstance(cfg, dict) or type(cfg.get("version")) is not int or cfg["version"] != 1:
+        raise ValueError("cameraReview version")
+    if resolve_mouth_mode(plan) in ("neutral", "preserve"):
+        return "inspect"
+    modes = ("baseline",) if stage == "8-1B" else ("compare", "apply", "base")
+    if cfg.get("mode") not in modes:
+        raise ValueError("cameraReview mode " + stage)
+    return cfg["mode"]
+
+
+CAMERA_REVIEW_ACTIONS = {
+    "baseline": "画角連動を切り、目を固定。咀嚼時の頬の張りと口・顎を左右で5段階比較。顔全体の採否は8-1Cに送る。",
+    "compare": "同じ演技・画角で追加補正OFF/ONを同期比較し採否を提案。基本形を維持し、候補を別保存。",
+    "apply": "追加補正OFF/ONを同期比較。採用版を再読込し、頭部相対角と実変位・正面解除を確認。",
+    "base": "顔全体の追加補正は不採用。基本形で輪郭を検査し、8-1Aの目元検査を維持。",
+    "inspect": "現状の連動の有無と制約を報告。検品のみで形状・キーを変更しない。",
+}
 
 
 def mouth_performance_policy(plan):
@@ -718,6 +745,13 @@ def build_agent_policies(req, plan=None, retopo_bake_repo=None):
             out["facial_staged_policy"]="8-1B 口と顎。8-1Aの目を維持。顎ボーンで開口、上歯を頭に固定。下歯追従。"
         else:
             out["facial_staged_policy"]="8-1C 目と口の合成を実測。[combined] smile-blink と face_review の combined を提出。8-1Aと8-1Bの検査を再実施し、非破壊保存。"
+        mode = camera_review_mode(plan)
+        if mode:
+            out["facial_staged_policy"] += (
+                f" camera-review.md / face_review.camera_review ({mode}) "
+                + CAMERA_REVIEW_ACTIONS[mode]
+                + " こめかみ・目尻・頬・鼻・口・顎の輪郭と表情遷移を確認。"
+            )
         if stage in ("8-1A","8-1C"):
             out["face_review_policy"]+="必須｜実モデルの連続回転動画で画角変形を確認。左右90°間を往復し、正面は通過のみ。斜め・あおり・俯瞰を含め、髪なしの補正前後 [eye-orbit] と補正後の髪なし・あり [eye-orbit-hair] を同期比較。 同じ保存版で途中の瞬き、睫毛、虹彩、貫通を動画で確認。face_review.eye_orbit に両動画のSHA256と全コマの角度・閉眼率・補正による頂点差・髪への漏れを記録。正面固定やカメラ移動だけで代替不可。通常顔・現状維持は動作を新設せず現状を記録する。"
             out["face_review_policy"]+=" [eye-lids] で通常表示と髪・睫毛なしの上下瞼・眼窩内壁の色分け回転を同期。全コマで交差と閉眼時の色漏れ、瞼の線のがたつき・はみ出しを左右別に検査。睫毛の傾斜と裏返りを区別し、光点の視線方向の遮蔽、白目画像、透明度マスクを確認。face_review.eye_detail と元の eye-audit を提出。 詳細は eye-modeling.md を参照。"

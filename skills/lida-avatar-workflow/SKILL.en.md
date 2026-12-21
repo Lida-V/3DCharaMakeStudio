@@ -1,5 +1,7 @@
 # Lida Avatar Workflow
 
+8-1B / 8-1C · [Check cheek motion without tracking, then compare the full-face camera layer](references/en/camera-review.md).
+
 Step 5 · [Wide stance, individual leg lifts, wrist and ankle rotation, and return](references/en/rig-motion.md). Check the saved rig through all nine sequences and record playback observations.
 
 4-4 / 9　[Cheek outline and under-chin accent](references/en/chin-ink.md)　·　8-1B / 8-1C　[Dental sections and the visible arc](references/en/dental-build.md)

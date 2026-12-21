@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.5.0.0] - 2026-12-21
+
+- 8-1Bに頬の基本動作の検査、8-1Cに顔全体のカメラ連動補正の比較・採否と部位別の検証を追加。3Dビューで既存補正と追加層の強度を切り分けて確認できます。
+- Check cheek motion in 8-1B. Compare, apply or decline full-face camera tracking in 8-1C with regional measurements and an independent preview layer.
+
 ## [2.4.0.0] - 2026-12-19
 
 - Step 4-1 に鎖骨から顎下の距離と頭高比を測る検査を追加。キャラクター別の基準を指定できます。

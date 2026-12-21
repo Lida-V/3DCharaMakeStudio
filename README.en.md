@@ -1,4 +1,4 @@
-# Lida3DCharaMakeStudio v2.4.0.0
+# Lida3DCharaMakeStudio v2.5.0.0
 
 [日本語](README.md) · English · [Download main (ZIP)](https://github.com/Lida-V/3DCharaMakeStudio/archive/refs/heads/main.zip) · [Version](VERSION) · [Changelog](CHANGELOG.md)
 
@@ -103,6 +103,8 @@ Agents without MCP can use the same features with `python bridge/chara_bridge.py
 | 8-2 | Expression expansion (optional) | Extend to **Perfect Sync (52 ARKit shapes)** or a **facial rig with full expressions** |
 | 9 | Shader and material polish | Refine the 4-4 shader using expression checks and retexture changed parts |
 | 10 | Merge, export, final inspection | Choose **VRM 1.0 / Unity / Unreal Engine / Blender**, export, run **protected part/polygon optimization (`poly-optimize` for VRChat and other platform budgets, with over-budget warnings)** when needed, and do the final check |
+
+**Camera tracking**  In 8-1B check chewing cheeks with tracking off. In 8-1C compare first (default), apply after validation, or keep the base. In the face viewer, models with an extra layer can preview it independently of eye correction. The preview slider does not change the model or the request. [Setup and evidence](skills/lida-avatar-workflow/references/en/camera-review.md)
 
 **Model preferences** are available from Step 1. Recommended agent: Astra6.3 High. Selecting a style does not submit a job. Cel, 3D anime, doll and semi-realistic styles recommend clay views, convex eye fitting, multi-angle expressions and normal/depth views. Iris defaults are flat, flat, recessed and bulging respectively. High quality also enables expression guides in automatic mode. Neutral-only skips expression aids. Lightweight skips maps. Keep geometry prevents convex reshaping.
 

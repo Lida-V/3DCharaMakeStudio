@@ -1130,6 +1130,8 @@ def resolve_skill_references(plan_data, skills_info, step=None, lang="ja"):
     if (step in (8, 9) or (step == 4 and isinstance(plan_data, dict) and plan_data.get("step4_sub") == "4-4")) and "model-toon.md" not in refs:
         refs.append("model-toon.md")
     plan = plan_data if isinstance(plan_data, dict) else {}
+    if step == 8 and plan.get("cameraReview") and plan.get("step8_sub") in ("8-1B", "8-1C") and "camera-review.md" not in refs:
+        refs.append("camera-review.md")
     if step == 9 or (step == 8 and plan.get("step8_sub") in ("8-1B", "8-1C")):
         refs.extend(("dental-build.md", "chin-ink.md"))
     elif step == 4 and plan.get("step4_sub") == "4-4":
@@ -1189,6 +1191,7 @@ _PLAN_SUMMARY_KEYS = (
     "step4_sub",
     "step8_sub",
     "faceWorkflow",
+    "cameraReview",
     "expression",
     "irisShape",
     "faceFormMode",
@@ -1847,6 +1850,61 @@ def _orbit_media(path):
         raise ValueError("eye-orbit: ffprobe で回転動画を確認できません。PATH と動画を確認してください") from exc
 
 
+def _check_camera_review(plan, doc):
+    """Separate the optional full-face layer from mandatory eye-orbit tests."""
+    import math
+    mode = _policies.camera_review_mode(plan)
+    if not mode:
+        return
+
+    def need(ok, field):
+        if not ok:
+            raise ValueError("face_review.camera_review: " + field)
+
+    def note(value):
+        return isinstance(value, str) and bool(value.strip())
+
+    def mm(value):
+        return type(value) in (float, int) and 0 <= value < math.inf
+
+    review = doc.get("camera_review")
+    need(isinstance(review, dict) and review.get("mode") == mode, "mode " + mode)
+    need(review.get("model_sha256") == doc["model_sha256"], "model_sha256")
+    need(note(review.get("review")), "review")
+    if mode == "inspect":
+        return
+    need(review.get("base_checked") is True, "画角補正OFFの基本形")
+    if mode == "baseline":
+        rows = review.get("cheeks")
+        need(isinstance(rows, list) and len(rows) == 5, "cheeks")
+        for pct, row in zip(range(0, 101, 25), rows):
+            need(isinstance(row, list) and len(row) == 3 and type(row[0]) is int
+                 and row[0] == pct and all(mm(v) for v in row[1:]), "cheeks [%, L mm, R mm]")
+        return
+
+    need(review.get("decision") in (("apply", "base") if mode == "compare" else (mode,)), "decision")
+    need(review.get("applied") is (mode == "apply"), "applied")
+    for part in ("eyes", "cheeks", "nose", "mouth", "jaw", "transitions"):
+        need(note(review.get(part)), part)
+    if mode == "base":
+        return
+    need(review.get("matched") is True, "OFF/ON")
+    need(review.get("reopened") is True, "再読込")
+    orbit = doc["eye_orbit"]
+    rows = review.get("samples")
+    need(isinstance(rows, list) and len(rows) == len(orbit["samples"]), "samples")
+    # Rows are indexed by the same frames as the already validated eye orbit.
+    for i, row in enumerate(rows):
+        need(isinstance(row, list) and len(row) == 6 and type(row[0]) is int
+             and row[0] == i and all(mm(v) for v in row[1:]), "frame, eyes, cheeks, nose, mouth, jaw")
+    paired = list(zip(orbit["samples"], rows))
+    need(any(abs(a[0]) <= 3 and abs(a[1]) <= 3 and max(r[1:]) <= .001
+             for a, r in paired), "水平正面で解除")
+    for sign in (-1, 1):
+        need(any(30 <= sign*a[0] <= 60 and max(r[1:]) > .001 for a, r in paired),
+             "左右斜めで追加補正の実変位が必要です")
+
+
 def _check_eye_orbit(req, plan, doc, folder, checksum):
     import math
     def need(ok, msg):
@@ -2086,6 +2144,8 @@ def _check_facial_review(req, plan, docs):
     if step==8 and stage in ("8-1A","8-1C"):
         _check_eye_orbit(req,plan,doc,folder,checksum)
         _check_eye_detail(req,plan,doc,docs,folder,checksum)
+    if step == 8 and stage in ("8-1B","8-1C"):
+        _check_camera_review(plan,doc)
     if stage=="8-1A":
         return
     if step!=8 or _policies.resolve_mouth_mode(plan) in ("neutral","preserve"):
@@ -2153,6 +2213,9 @@ def _face_sequence(req,plan,docs):
     if stage in ("8-1B","8-1C") and not all(latest_eye.get(k) is True for k in
             ("eye_base_verified","eye_orbit_verified","eye_detail_verified")):
         raise ValueError("先に 8-1A の連続回転動画で目頭・画角変形・閉眼の再検査を完了してください")
+    if _policies.camera_review_mode(plan):
+        req["camera_review"] = {k: v for k, v in doc["camera_review"].items()
+                                if k in ("mode", "decision", "applied", "review")}
     req.update(face_stage=stage,face_finished=time.time(),face_model=doc["model_sha256"])
 
 

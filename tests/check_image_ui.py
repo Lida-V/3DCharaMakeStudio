@@ -20,6 +20,12 @@ window.testMacLauncher=true;
 source=source.replace('function bindToon(role,cfg,sin,cos) {',
                       'window.testNose = noseRestData; window.testSurface = toonSurface; function bindToon(role,cfg,sin,cos) {')
 source=source.replace('  return { reviewMeshes, loadBuffer,',r'''
+  window.cameraDelta=()=>{
+    Object.assign(cam,{yaw:Math.PI/4,pitch:0,tx:0,ty:0,tz:0,dist:2});
+    updateDeformation();
+    const mesh=meshes[0];
+    return mesh.workPos[0]-mesh.basePos[0];
+  };
   window.testPaint=previewPigment;
   window.samplePigment = (kind) => {
     mode=kind;showFloor=false;dirty=true;
@@ -333,6 +339,20 @@ test=r"""
    check(el("faceSequence").textContent.includes(evidence),"visible review steps "+sub);
    check(videoBody.text.includes("顎下の補助線") && videoBody.text.includes("唇内縁") && (sub!=="8-1C"||videoBody.text.includes("欠落・判別不能")),"oral contour and coverage review "+sub);
  }
+ check(!el("viewPolicyBox").hidden && !el("viewPolicyMode").hidden && videoBody.plan.cameraReview.mode==="compare","8-1C comparison default");
+ for(const mode of ["apply","base","compare"]){
+   set("viewPolicyMode",mode,"change");
+   state=mergeState(JSON.parse(JSON.stringify(state)));
+   await sendVideoTest();
+   check(videoBody.plan.cameraReview.mode===mode && videoBody.plan.refs.includes("camera-review.md") &&
+         videoBody.text.includes("camera_review ("+mode+")"),"camera policy "+mode);
+ }
+ goStep(8,"8-1B");await sendVideoTest();
+ check(el("viewPolicyMode").hidden && videoBody.plan.cameraReview.mode==="baseline","8-1B base only");
+ goStep(8,"8-1A");
+ check(el("viewPolicyBox").hidden && !cameraReviewPlan(state),"8-1A eye checks only");
+ check(cameraReviewPlan({...state,step8Sub:"8-1C",expressionStyle:"preserve",viewPolicyMode:"apply"}).mode==="inspect","preserve camera");
+ check(mergeState({...state,viewPolicyMode:"bad"}).viewPolicyMode==="compare","legacy camera mode");
  goStep(8,"8-2");check(el("exprVideoBox").hidden && !await sendVideoTest() && !videoBody.text.includes("estimate_video_cost"),"reuse only");
  goStep(9);check(!await sendVideoTest(),"no video outside expression stage");
  goStep(8,"8-1A");el("exprVideoOn").click();check(!await sendVideoTest(),"video disabled");
@@ -482,6 +502,24 @@ test=r"""
      el("crClose").click();await done;
    }
    viewer3D.reviewMeshes=readParts;
+   doc.asset.extras={faceReview:{version:1,pivot:[0,0,0]}};
+   doc.meshes[0].extras={targetNames:["AFXF_Design45_L","AFXF_FaceDesign45_L"]};
+   doc.meshes[0].primitives[0].targets=[{POSITION:0},{POSITION:0}];
+   const data=new TextEncoder().encode(JSON.stringify(doc)),length=(data.length+3)&~3;
+   const cameraFile=new Uint8Array(28+length+36);
+   new Uint32Array(cameraFile.buffer,0,5).set([0x46546c67,2,cameraFile.length,length,0x4e4f534a]);
+   cameraFile.fill(32,20,20+length);cameraFile.set(data,20);
+   cameraFile.set(buf.subarray(20+size),20+length);
+   state.expression="基本表情";state.expressionStyle="cel";state.viewPolicyMode="compare";
+   goStep(8,"8-1B");
+   await viewer3D.loadBuffer(cameraFile.buffer,"layers.glb",true);
+   check(!el("faceExtra").parentElement.hidden && window.cameraDelta()===0,"base check with angles off");
+   goStep(8,"8-1C");
+   check(window.cameraDelta()===-1,"retains eye layer during comparison");
+   el("faceExtra").click();set("faceGain","60","input");
+   check(Math.abs(window.cameraDelta()+1.6)<.001,"independent 60% full-face layer");
+   el("faceExtra").click();check(window.cameraDelta()===-1,"no residual extra layer");
+   el("faceCorrect").click();check(window.cameraDelta()===0,"both off");
  }
  document.body.innerHTML="<pre>STUDIO_PASS</pre>";
 })().catch(e=>document.body.innerHTML="<pre>STUDIO_FAIL "+e.stack+"</pre>");
