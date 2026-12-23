@@ -1,4 +1,4 @@
-# Lida3DCharaMakeStudio v2.5.1.0
+# Lida3DCharaMakeStudio v2.6.0.0
 
 [日本語](README.md) · English · [Download main (ZIP)](https://github.com/Lida-V/3DCharaMakeStudio/archive/refs/heads/main.zip) · [Version](VERSION) · [Changelog](CHANGELOG.md)
 
@@ -9,6 +9,8 @@ Turn a sketch or written brief into a rigged, expressive 3D character in **10 st
 **Try it first.** Extract the ZIP and open `3DCharaMakeStudio.html`. To try Fighter in an empty default workspace, start the Python bridge with `start-bridge.cmd` on Windows or `start-bridge.command` on macOS. [See setup instructions](#getting-started).
 
 Use 🌐 or `?lang=en` for English. The agent guide and step rules remain in Japanese. Requests from the English interface ask the agent to reply in English.
+
+Enable underwear in Step 4-2 to include [two shape and angle guides](skills/lida-avatar-workflow/assets/underwear/) in the request. The agent is instructed to attach both images and generate front, front three-quarter and back views from left to right. “Bottom only” selects which garments to fit. Specify the cut and details in the memo, such as briefs with curved leg openings and floral embroidery matching the outfit.
 
 ## What's new in v2
 

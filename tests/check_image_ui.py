@@ -218,11 +218,15 @@ test=r"""
    check(!el("designModelRow").hidden && !el("extMcpWrap").hidden && el("designModelSel").value===m,"selection "+(k||n));
    check(el("mcpServiceInput").value==="Test-MCP" && el("mcpNoteInput").value==="model-X","fields "+n);
    const text=buildRequestText();
+   check(text.includes("正面・斜め前（3/4）・背面の順に同じ縮尺") === (k==="4-2"),"garment layout "+(k||n));
+   if(k==="4-2")check(!el("underwearGuide").hidden && text.includes("着用範囲と型"),"garment cut");
+   if(n===5||n===7)check(text.includes("採用済み下着を再利用"),"reuse garment");
    check(text.includes("Test-MCP") && text.includes("model-X") && text.includes("上限なし") && text.includes("事前承認不要"),"text "+n);
    let body=null; BRIDGE={}; api=async(path,payload)=>{if(path==="/api/request")body=payload;return {}};
    pollState=()=>{}; await el("sendBtn").onclick();BRIDGE=null;
    check(body?.design_config?.mcp_service==="Test-MCP" && body.plan.design_config.mcp_note==="model-X","request "+n);
    check(body.credit_limit===null && body.credit_limit_infheart===null && body.credit_limit_mcp===95,"limits "+n);
+   check(body.library.references.filter(r=>r.path.includes("assets/underwear/")).length===(k==="4-2"?2:0),"shape guides");
    if(n===4)check(body.plan.step4_sub===k,"sub");
    if(k==="4-2"){
      check(body.plan.convexEye && text.includes("目の凸構造 ON") && body.plan.irisShape.startsWith("くぼみ"),"eye request");
@@ -271,7 +275,7 @@ test=r"""
  goStep(8,"8-1");set("designModelSel","Codex（画像生成）","change");goStep(9);
  check(getActiveDesignConfig(9).mcp_service==="" && el("extMcpWrap").hidden,"inactive MCP");
  goStep(8,"8-1");el("inheritImage").click();check(el("mcpNoteInput").value==="model-Y","reset");
- state.underwearModeling=false;goStep(5);check(el("designModelRow").hidden,"autorig");
+ state.underwearModeling=false;goStep(4,"4-2");check(el("underwearGuide").hidden && !buildRequestText().includes("着用範囲と型"),"garment off");goStep(5);check(el("designModelRow").hidden,"autorig");
  set("tripoMode","image_gen","change");check(!el("designModelRow").hidden,"mode");
  goStep(2);check(el("designModelRow").hidden,"plan");
  check(creditLimit("0")===0 && creditLimit("")===null,"zero");

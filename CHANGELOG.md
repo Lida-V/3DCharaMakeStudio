@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.6.0.0] - 2026-12-23
+
+- Step 4-2 の下着生成依頼に形状と画角の参考画像2枚を追加。正面・斜め前（3/4）・背面で統一し、意匠はキャラに合わせます。Step 5・7 では採用済みの下着を再利用します。
+- Step 4-2 supplies two garment shape references for front, front three-quarter and back views with character-specific styling. Steps 5 and 7 reuse the approved garment.
+
 ## [2.5.1.0] - 2026-12-23
 
 - 同梱の Kanzashi を 0.4.2 から 0.5.0 に更新。毛束を溝と髪の流れに沿って根元まで分け、検出でメッシュを切らなくなりました。前の版で検出したファイルは、そのまま続きができます。髪の手順の説明も合わせました。

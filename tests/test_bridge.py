@@ -2455,6 +2455,23 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         self.assertEqual(fa_retex_model["plan_summary"]["retextureImageModel"], "Gemini API（Nanobanana3）")
         self.assertIn("Gemini API（Nanobanana3）", fa_retex_model["tripo_rule"])
 
+    def test_underwear_guides_survive_project_filter_and_resume(self):
+        chara_bridge.save_project(dict(state=dict(refPolicy=1, refs=[])))
+        guides = chara_bridge.UNDERWEAR_GUIDES
+        library = dict(policy=1, references=[
+            dict(role="造形補助", part="衣装", stages=["4-2"], path=p)
+            for p in (*guides, "unregistered.jpeg")
+        ])
+        plan = dict(step4_sub="4-2", underwearModeling=True)
+        req = chara_bridge.create_request(dict(step=4, title="4-2", plan=plan, library=library))
+        expected = [str(chara_bridge.ROOT / p) for p in guides]
+        for status in ("pending", "waiting_user", "running"):
+            result = chara_bridge.for_agent(dict(req, status=status))
+            self.assertEqual([r["path"] for r in result["library"]["references"]], expected)
+        for change in (dict(underwearModeling=False), dict(step4_sub="4-1")):
+            result = chara_bridge.request_library(dict(library=library), 4, {**plan, **change})
+            self.assertEqual(result["references"], [])
+
     @patch.object(chara_bridge,"_orbit_media",return_value=(37,30,1920,1080))
     def test_underwear_modeling_audit_gate_and_step4_2_cloth_fit_requirement(self,media):
         ok_rep = Path(self._tmpdir.name) / "underwear_ok.json"
@@ -2484,6 +2501,11 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         ):
             r_on = chara_bridge.create_request({"step": step_n, "title": f"step-{step_n} underwear", "plan": plan_d})
             fa_on = chara_bridge.for_agent(r_on, with_plan=False)
+            refs = (fa_on.get("library") or {}).get("references", [])
+            self.assertEqual(len(refs), 2 if step_n == 4 else 0)
+            for guide in refs:
+                self.assertEqual(guide["role"], "造形補助")
+                self.assertTrue(Path(guide["path"]).read_bytes().startswith(b"\xff\xd8"))
             self.assertTrue(fa_on["plan_summary"]["underwearModeling"])
             self.assertEqual(fa_on["plan_summary"]["underwearWear"], plan_d["underwearWear"])
             self.assertIn("underwear_audit_policy", fa_on)
@@ -2492,6 +2514,7 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
                 "Nanobanana3",
                 "TripoMCP",
                 "単体 3D アセット形式の下着三面図",
+                "参照画像として添付", "正面・斜め前（3/4）・背面", "着用範囲と型", "採用済み下着を再利用",
                 "lida_cloth_fit.py inspect",
                 "lida_penetration_check.py",
                 "裏面非表示",

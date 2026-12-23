@@ -429,6 +429,19 @@ def stage_references(refs, step, plan, legacy=False):
     return found[:60], stage
 
 
+UNDERWEAR_GUIDES = tuple("skills/lida-avatar-workflow/assets/underwear/" + name
+                         for name in ("shape-set.jpeg", "shape-variants.jpeg"))
+
+
+def with_underwear_guides(rows, stage, plan):
+    if stage != "4-2" or not isinstance(plan, dict) or plan.get("underwearModeling") is not True:
+        return rows
+    guides = [dict(role="造形補助", part="衣装", label="下着の形状と画角 / " + Path(p).name,
+                   path=str(ROOT / p)) for p in UNDERWEAR_GUIDES]
+    reserved = set(UNDERWEAR_GUIDES) | {g["path"] for g in guides}
+    return guides + [r for r in rows if r["path"] not in reserved]
+
+
 def request_library(body, step, plan):
     lib = body.get("library")
     if isinstance(lib, dict) and lib.get("policy")==1:
@@ -445,7 +458,10 @@ def request_library(body, step, plan):
         elif isinstance(lib, dict):
             refs, stage = stage_references(lib.get("references"), step, plan, legacy=True)
         else:
-            return None
+            refs, stage = stage_references([], step, plan)
+            if not with_underwear_guides(refs, stage, plan):
+                return None
+    refs = with_underwear_guides(refs, stage, plan)
     return {"references":refs, "stage":stage, "policy":1,
             "model_folders":(lib or {}).get("model_folders", []) if isinstance(lib, dict) else []}
 
@@ -1289,6 +1305,7 @@ def for_agent(req, with_plan=False):
             if previous.get("policy")==1:
                 paths = {r["path"] for r in previous.get("references",[])}
                 rows = [r for r in rows if r["path"] in paths]
+            rows = with_underwear_guides(rows, stage, plan_data)
             out["library"] = {**previous, "policy":1, "stage":stage, "references":rows}
             out["text"] = reference_text(out.get("text") or "",out["library"])
     out["reference_rule"] = "工程別の library.references のみ使用。採用形、動作、検査例を区別し、同角度・同時刻の計測値、差分と未確認点を報告。"

@@ -1929,6 +1929,8 @@ footer a:hover{text-decoration:underline}
               <span>💇‍♀️ Kanzashi で髪の毛束分け・曲げ調整も行う</span>
             </label>
             </div>
+          <div id="underwearGuide" class="cNote" hidden>形状と画角の参考に2枚を添付。正面・斜め前（3/4）・背面で作ります。型や装飾はメモで指定できます。</div>
+          <div id="underwearSamples" hidden style="margin-top:6px"></div>
           <input id="clothFitInput" class="optOptionInput" type="text" placeholder="例：襟・チョーカー・ホルター・アームカバー等を肌切り出し/光線計測で作成し、肌に沿わせる 等" hidden>
           </details>
         </div>
@@ -2794,6 +2796,7 @@ const I18N_TXT = {
   "ふくらみ（写実寄り・角膜盛り）": "Bulging (realistic cornea)",
   "事前比較して選ぶ": "Compare before choosing",
   "指定箇所の服モデリング＆肌沿わせも行う": "Also model specified clothing and fit it to the skin",
+  "形状と画角の参考に2枚を添付。正面・斜め前（3/4）・背面で作ります。型や装飾はメモで指定できます。": "Two shape and camera guides included. Use front, front three-quarter and back views. Specify cut and details in the memo.",
   "下着を3D生成して着せる・監査する（Nanobanana3三面図→Tripo 3D化）": "Generate, fit & audit underwear (Nanobanana3 3-view -> Tripo 3D)",
   "下のみ着せる（既定）": "Bottom only (default)",
   "上下両方着せる": "Top & bottom",
@@ -4002,7 +4005,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "2.5.1.0";
+const APP_VERSION = "2.6.0.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4211,8 +4214,15 @@ function selectedRefs() {
     return true;
   }).sort((a,b)=>REF_POLICY.roles.indexOf(a.role)-REF_POLICY.roles.indexOf(b.role)).slice(0,60);
 }
+function underwearRefs() {
+  if (!state.underwearModeling || refStage() !== "4-2") return [];
+  return ["shape-set.jpeg","shape-variants.jpeg"].map(name=>({
+    role:"造形補助", part:"衣装", label:"下着の形状と画角 / "+name,
+    path:"skills/lida-avatar-workflow/assets/underwear/"+name, stages:["4-2"]
+  }));
+}
 function refRequest() {
-  return selectedRefs().map(r=>({role:r.role,part:r.part,label:r.label||r.name||"",path:r.path||"",stages:refStages(r)}));
+  return [...underwearRefs(), ...selectedRefs().map(r=>({role:r.role,part:r.part,label:r.label||r.name||"",path:r.path||"",stages:refStages(r)}))];
 }
 function referenceScope(r,idx) {
   const box=document.createElement("details");
@@ -6036,6 +6046,16 @@ function renderOptionToggles(stepId, subId) {
   if (underwearWearSel) {
     underwearWearSel.value = state.underwearWear || "bottom_only";
     underwearWearSel.hidden = !state.underwearModeling;
+    const guides=underwearRefs(), samples=document.getElementById("underwearSamples");
+    samples.hidden=document.getElementById("underwearGuide").hidden=!guides.length;
+    samples.replaceChildren(...guides.map(r=>{
+      const link=document.createElement("a"), image=document.createElement("img");
+      link.href=image.src=r.path; link.target="_blank"; link.rel="noopener";
+      image.alt=refLabel("下着の形状と画角","Garment shape and angles");
+      image.style.cssText="width:160px;max-width:45%;margin-right:8px;border-radius:6px";
+      link.append(image);
+      return link;
+    }));
   }
 }
 
@@ -6462,7 +6482,7 @@ function buildRequestText() {
     (isS4 && sub.id === "4-2") ? `斜め顔（face-form.md）: ${({auto:"必要時のみ補正",compare:"元・半量・全量の候補を比較",inspect:"目尻と顎幅は検品のみ、変更しない"})[state.faceFormMode]}。目尻の後方への回り込みと、正面輪郭より後ろの顎ラインの左右幅を別々に検品。正面・左右45°・真横・あおり・俯瞰で比較。正面の稜線を固定して口角の奥行、奥の目幅、鼻筋のつながりを確認。採用画にない角度で判断が割れるときは同じ表情・焦点距離の左右45°と上下25°の補助画を追加。セル調は鼻筋と顎の線を、ドール調は頬の光の流れも確認。水晶体は白目を含む眼球全体を覆い、輪郭線を切り、視線移動時にも縁のリングが見えないこと。` : "",
     (isS4 && sub.id === "4-2") ? `4層立体眼球・虹彩の形: ${state.irisShape || "平ら（アニメ・VRM標準）"}（瞳テクスチャは外す前の顔／採用原画から正面抽出して保持［Pillow等でのプロシージャル描画禁止・原画ハイライト残存による二重ハイライト防止］・視線±20°対応の広い白目＆白目に連続する眼窩内壁［面で色を切り替えず影を滑らかに。eye-audit に --face-object と --socket-objects を指定し、書き出し後も左右の下あおりで欠けに見える境界がないか確認］・元の睫毛と近接する前髪はロック保護して触らず内側の板の目のみくり抜き、睫毛の分離・対称3Dリボン再構築は Step 8-1 へ集約）` : "",
     (isS4 && sub.id === "4-2") ? `指定箇所の服モデリング＆肌沿わせ（任意）: ${state.clothFitModeling ? ("行う" + (state.clothFitNote ? "（" + state.clothFitNote + "）" : "（part-generation.md エリース方式：肌切り出し／360°光線帯生成／lida_cloth_fit.py push-out & conform）")) : "不要"}` : "",
-    (((isS4 && sub.id === "4-2") || s.id === 5 || s.id === 7) && state.underwearModeling) ? `下着3D生成・着せ付け＆監査（任意ON / 着用範囲=${state.underwearWear === "both" ? "上下両方着せる" : "下のみ着せる（既定）"} / 画像生成モデル=${activeImgModel}）: 指定画像生成モデルで単体3Dアセット形式の下着三面図を生成→TripoMCP で3D化・素体密着（lida_cloth_fit.py inspect）・外衣装への突き抜け0（lida_penetration_check.py）・外衣装非表示＆着衣の2モード多視点・リグ後の股関節曲げ確認を実施` : "",
+    (((isS4 && sub.id === "4-2") || s.id === 5 || s.id === 7) && state.underwearModeling) ? `下着3D生成・着せ付け＆監査（任意ON / 着用範囲=${state.underwearWear === "both" ? "上下両方着せる" : "下のみ着せる（既定）"} / 画像生成モデル=${activeImgModel}）: ${isS4 ? "指定画像生成モデルで単体3Dアセット形式の下着三面図を生成。同梱の造形補助2枚（shape-set.jpeg、shape-variants.jpeg）を必ず開き、三面図の画像生成時に両方を参照画像として添付する。添付できない場合は生成前に報告。形状と画角を参照し、中央は正面の意匠と脇が同時に見える斜め前（3/4）。真横は不可。見本のデザイン・装飾・色・案数に縛られず、着用範囲と型を区別し、メモの型・装飾指定を優先。キャラの衣装から配色・素材・縁取り・モチーフを決める。人体・マネキン・文字のない明るい無地背景に、同一の衣類を正面・斜め前（3/4）・背面の順に同じ縮尺と高さで、重ならないよう余白を空けて横一列に描く。上下セットは上下を別の段にする。脚ぐり・ウエストの開口、縫い目、装飾の位置と色が各面で整合するか検品し、不一致は画像段階で直す。生成結果から対象の衣類だけを分割し、斜め前を真横の入力枠に入れない。TripoMCP で3D化し、" : "4-2の採用済み下着を再利用し、"}素体密着（lida_cloth_fit.py inspect）・外衣装への突き抜け0（lida_penetration_check.py）・外衣装非表示＆着衣の2モード多視点・リグ後の股関節曲げ確認を実施` : "",
     (isS4 && sub.id === "4-2") ? `Kanzashi 髪の毛束分け・曲げ調整（任意）: ${state.kanzashiHair ? "行う（hair-workflow.md / リグ・4-3 再テクスチャ前に毛束境界分割・ワイヤー曲げによる干渉回避・LW_StrandUV 保護）" : "不要"}` : "",
     (isS4 && sub.id === "4-2" && state.retopoBake) ? `100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・標準ON）: 必要時のみ外部リポジトリ ${RETOPO_BAKE_REPO_URL} を読み込み（コード本体非同梱）、三角面の100%クワッド化・目/口/関節ループ生成・砂粒UV整理＆Cyclesベイクを実施。必ず原本非破壊＋Before/After 3段階監査ゲート（シルエット・影・UV・動作のいずれかが悪化したら即却下）を通すこと` : "",
     (isS4 && sub.id === "4-3") ? `腕・服・足・靴の分割再テクスチャ（任意）: ${state.step4RetexSplitParts ? ("分けて貼る" + (state.step4RetexNote ? "（" + state.step4RetexNote + "）" : "（標準の髪・顔（皮膚）・上半身・下半身に加え、腕・服・足・靴を個別グループで再テクスチャ／4-2 の4層立体眼球は保持）")) : "標準（髪・顔（皮膚）・上半身・下半身、必要時のみ個別対応／4-2 の4層立体眼球は保持）"}` : "",

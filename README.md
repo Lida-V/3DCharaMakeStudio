@@ -1,4 +1,4 @@
-# Lida3DCharaMakeStudio v2.5.1.0（3Dキャラメイクスタジオ）
+# Lida3DCharaMakeStudio v2.6.0.0（3Dキャラメイクスタジオ）
 
 [ブラウザ経由の依頼連携と作業先の確認（WebMCP）](docs/WEBMCP.md)
 
@@ -9,6 +9,8 @@
 イラストやメモを出発点に、デザイン、3D化、リグ、表情、書き出しまでを **10工程** で進めるブラウザアプリです。工程ごとの依頼文を Claude Code や Codex に渡し、返ってきたモデルをその場で動かして確認できます。
 
 **まず試すには**、ZIP を展開して `3DCharaMakeStudio.html` を開きます。Python が入っていれば、Windows は `start-bridge.cmd`、macOS は `start-bridge.command` から起動すると、初回の空の標準ワークスペースで同梱のファイターを試せます。[接続手順を見る](#はじめかた)
+
+Step 4-2 で下着の作成をオンにすると、[形状と画角の参考図2枚](skills/lida-avatar-workflow/assets/underwear/) が依頼に入ります。エージェントには両方を画像生成に添付し、左から正面・斜め前（3/4）・背面を描くよう指示します。「下のみ」は着用範囲です。型や装飾は「脚ぐりがカーブしたショーツ、衣装と同じ花刺繍」のようにメモで指定できます。
 
 ## v2 の主な変更
 

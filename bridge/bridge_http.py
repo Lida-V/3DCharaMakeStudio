@@ -72,6 +72,11 @@ class Handler(BaseHTTPRequestHandler):
             )
             inject = inject.replace("</head>", '<script defer src="/studio-webmcp.js"></script>\n</head>')
             return self._send(200, html.replace("</head>", inject, 1), "text/html; charset=utf-8")
+        if u.path[1:] in _CB.UNDERWEAR_GUIDES:
+            guide = _CB.ROOT / u.path[1:]
+            if not guide.is_file():
+                return self._send(404, {"error": "missing shape guide"})
+            return self._send(200, guide.read_bytes(), "image/jpeg")
         if u.path == "/studio-webmcp.js":
             source = Path(__file__).with_name("studio_webmcp.js").read_bytes()
             return self._send(200, source, "text/javascript; charset=utf-8")
