@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.5.1.0] - 2026-12-23
+
+- 同梱の Kanzashi を 0.4.2 から 0.5.0 に更新。毛束を溝と髪の流れに沿って根元まで分け、検出でメッシュを切らなくなりました。前の版で検出したファイルは、そのまま続きができます。髪の手順の説明も合わせました。
+- Update the bundled Kanzashi from 0.4.2 to 0.5.0. Strands now split along grooves and hair flow up to the root, and detection no longer cuts the mesh. Files detected with earlier versions can be continued as they are. The hair workflow guide matches the new behavior.
+
 ## [2.5.0.1] - 2026-12-21
 
 - 顔の角度チェックで向き・左右反転・高さ・レンズを変更したとき、読み込んだ表情クリップの再生や一時停止位置がリセットされる不具合を修正。

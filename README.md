@@ -1,4 +1,4 @@
-# Lida3DCharaMakeStudio v2.5.0.1（3Dキャラメイクスタジオ）
+# Lida3DCharaMakeStudio v2.5.1.0（3Dキャラメイクスタジオ）
 
 [ブラウザ経由の依頼連携と作業先の確認（WebMCP）](docs/WEBMCP.md)
 
@@ -25,7 +25,7 @@
 ## できること
 
 - **日本語と英語**：画面は右上の 🌐 ボタンで日本語と英語を切り替えられます（`?lang=en` でも開けます。ブラウザが日本語以外なら最初から英語）。英語の画面から送った依頼では、エージェントが英語で返します（工程のルールは日本語のまま届きます）。
-- **これ 1 つで全部そろう**：[3DCharaMakeSkills-Lida](https://github.com/Lida-V/3DCharaMakeSkills-Lida) 1.16.0 をベースに顔と水晶体の調整を追加したスキル本体、参照モデル 2 体（ファイター VRM 1.0、フェイシャルリグ付きのエリース Blend）、髪の毛束分けアドオン Kanzashi 0.4.2、試し再生用のモーション 28 本と剣を同梱しています。ダウンロードしてすぐ、エージェント連携と 3D ビューまで使えます。
+- **これ 1 つで全部そろう**：[3DCharaMakeSkills-Lida](https://github.com/Lida-V/3DCharaMakeSkills-Lida) 1.16.0 をベースに顔と水晶体の調整を追加したスキル本体、参照モデル 2 体（ファイター VRM 1.0、フェイシャルリグ付きのエリース Blend）、髪の毛束分けアドオン Kanzashi 0.5.0、試し再生用のモーション 28 本と剣を同梱しています。ダウンロードしてすぐ、エージェント連携と 3D ビューまで使えます。
 - **HTML ファイル 1 つで動く**：`3DCharaMakeStudio.html` をダブルクリックするだけで開けます。計画づくり・チェックリスト・依頼文の作成はインストール不要です。
 - **10 工程のステップガイド**：工程ごとに、やること・確認チェック・依頼文がそろっています。検品単位ごとに独立して進められます。
 - **エージェントへボタンで依頼**：ローカルブリッジ／MCP でつなぐと、「この工程をエージェントへ依頼する」ボタンから直接依頼でき、進み具合・検品画像・モデルがアプリに返ってきます。
@@ -81,7 +81,7 @@ MCP に対応していないエージェントでも、`python bridge/chara_brid
 | 3D ビューと統合検査 | WebGL 2 と WebAssembly に対応したブラウザ。検査ツールは HTML に組み込み済み |
 | 画像・3D 生成・Blender での修正 | [Blender](https://www.blender.org/)、選んだ生成サービスの接続設定と利用枠。既定は Step 1 が [Tripo InfHeartOS](https://infheart.tripo3d.ai/en/index.html)、Step 3 以降の画像が Gemini API、3D が TripoMCP |
 | 目の回転動画の検査（8-1A・8-1C） | FFmpeg に含まれる `ffprobe` をブリッジの PATH に追加 |
-| 髪の毛束分け（任意） | [Kanzashi](https://github.com/Lida-V/Kanzashi) 0.4.2 を [addons/kanzashi/](addons/kanzashi/README.md) に同梱（Blender に入れるだけ） |
+| 髪の毛束分け（任意） | [Kanzashi](https://github.com/Lida-V/Kanzashi) 0.5.0 を [addons/kanzashi/](addons/kanzashi/README.md) に同梱（Blender に入れるだけ） |
 | 100%クワッド化＋UV再展開・ベイク（Lida Retopo & Bake・任意／既定 OFF） | [Lida Retopo & Bake](https://github.com/Lida-V/lida-retopo-bake-Skills)（三角面を 100% クワッド化＋目／口／関節ループ生成＋砂粒 UV 整理＆Cycles ベイク。コード本体は非同梱で Step 4-2 で ON にしたときだけ外部リポジトリを読み込み） |
 
 ## 制作の 10 工程
@@ -230,7 +230,7 @@ macOS では `/Applications` と `~/Applications` から Blender を探します
 | `skills/lida-avatar-workflow/`（3DCharaMakeSkills-Lida 1.16.0） | Skills の [LICENSE](skills/lida-avatar-workflow/LICENSE)（Lida Attribution License 1.0）。中の補助スクリプトの一部は GPL-3.0-or-later（[NOTICE](skills/lida-avatar-workflow/NOTICE.md)） |
 | ファイター参照モデル（`Fighter-Reference-r1.vrm`） | [モデル専用条件](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.md)。モデル本体の再配布・改変による販売は禁止 |
 | エリース参照モデル（`Elyse-Reference-r4.blend`） | [モデル専用条件](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.md)。モデル本体の再配布・改変による販売は禁止 |
-| `addons/kanzashi/`（Kanzashi 0.4.2） | **GPL-3.0**（[LICENSE](addons/kanzashi/scripts/LICENSE)）。本アプリの LICENSE は上乗せしない |
+| `addons/kanzashi/`（Kanzashi 0.5.0） | **GPL-3.0**（[LICENSE](addons/kanzashi/scripts/LICENSE)）。本アプリの LICENSE は上乗せしない |
 | `motions/` の M で始まる 14 本 | **非商用のみ**（[motions/README.md](motions/README.md)） |
 
 ## 出典

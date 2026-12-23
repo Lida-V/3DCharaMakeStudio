@@ -27,7 +27,7 @@
    - チャイナ和服新キャラ r35 の参照モデルは同梱していません（必要なら `3DCharaMakeSkills-Lida` のリリースから取得）。
 
 2 の 3. **Kanzashi（`addons/kanzashi/`）について**
-   - Lida 作の Blender アドオン Kanzashi 0.4.2（配布元 https://github.com/Lida-V/Kanzashi ）のアドオン ZIP とスクリプトを、著作者 Lida 自身が同梱しています。**GPL-3.0**（`addons/kanzashi/scripts/LICENSE`）に従い、本アプリの LICENSE は上乗せしません。
+   - Lida 作の Blender アドオン Kanzashi 0.5.0（配布元 https://github.com/Lida-V/Kanzashi ）のアドオン ZIP とスクリプトを、著作者 Lida 自身が同梱しています。**GPL-3.0**（`addons/kanzashi/scripts/LICENSE`）に従い、本アプリの LICENSE は上乗せしません。
 
 2 の 2. **同梱モーション（`motions/`）について**
    - K001〜K004（NVIDIA Kimodo で生成、モデルは NVIDIA Open Model License）、P001〜P005・S001〜S005・剣の形（本アプリ用に作成）は、本アプリの LICENSE に従います。

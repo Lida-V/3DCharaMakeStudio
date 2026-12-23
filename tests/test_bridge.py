@@ -2664,7 +2664,7 @@ class TestStandaloneBundle(_IsolatedDataMixin, unittest.TestCase):
         self.assertIn("Elyse-Reference-r4.blend", refs)
         kz = chara_bridge.detect_kanzashi()
         self.assertTrue(kz["found"] and kz["bundled"])
-        self.assertEqual(kz["version"], "0.4.2")
+        self.assertEqual(kz["version"], "0.5.0")
         self.assertTrue(Path(kz["addon_zip"]).is_file())
 
     def test_bundled_motions_are_found_without_settings(self):

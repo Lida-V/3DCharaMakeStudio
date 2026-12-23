@@ -1,4 +1,4 @@
-# Lida3DCharaMakeStudio v2.5.0.1
+# Lida3DCharaMakeStudio v2.5.1.0
 
 [日本語](README.md) · English · [Download main (ZIP)](https://github.com/Lida-V/3DCharaMakeStudio/archive/refs/heads/main.zip) · [Version](VERSION) · [Changelog](CHANGELOG.md)
 
@@ -24,7 +24,7 @@ Starting the app, the 10 steps and sending requests to an agent, hair fixes with
 
 ## Features
 
-- **Everything in one download**: bundles the skill from [3DCharaMakeSkills-Lida](https://github.com/Lida-V/3DCharaMakeSkills-Lida) 1.16.0, two reference models (Fighter VRM 1.0 and an Elyse Blend with a facial rig), the Kanzashi 0.4.2 hair-strand add-on, and 28 motions plus a sword for preview playback. Agent connection and the 3D view work right after downloading.
+- **Everything in one download**: bundles the skill from [3DCharaMakeSkills-Lida](https://github.com/Lida-V/3DCharaMakeSkills-Lida) 1.16.0, two reference models (Fighter VRM 1.0 and an Elyse Blend with a facial rig), the Kanzashi 0.5.0 hair-strand add-on, and 28 motions plus a sword for preview playback. Agent connection and the 3D view work right after downloading.
 - **Runs from a single HTML file**: double-click `3DCharaMakeStudio.html`. Planning, checklists, and request text need no installation.
 - **A guide for all 10 steps**: each step has its tasks, inspection checklist, and request text. Steps can be worked on independently, one inspection unit at a time.
 - **Send requests with a button**: with the local bridge / MCP connected, the "send this step to the agent" button sends the request directly, and progress, inspection images, and models come back to the app.
@@ -80,7 +80,7 @@ Agents without MCP can use the same features with `python bridge/chara_bridge.py
 | 3D view and inspection | A browser with WebGL 2 and WebAssembly. The HTML file includes the inspection engine |
 | Image and 3D generation, fixes in Blender | [Blender](https://www.blender.org/) and access and credits for your chosen providers. Defaults are [Tripo InfHeartOS](https://infheart.tripo3d.ai/en/index.html) for Step 1, Gemini API for images from Step 3, and TripoMCP for 3D |
 | Eye orbit video checks in 8-1A and 8-1C | Add FFmpeg's `ffprobe` to the bridge's PATH |
-| Hair strand splitting (optional) | [Kanzashi](https://github.com/Lida-V/Kanzashi) 0.4.2, bundled in [addons/kanzashi/](addons/kanzashi/README.md) (just install it in Blender) |
+| Hair strand splitting (optional) | [Kanzashi](https://github.com/Lida-V/Kanzashi) 0.5.0, bundled in [addons/kanzashi/](addons/kanzashi/README.md) (just install it in Blender) |
 | 100% Quad Retopo & Clean UV Bake (Lida Retopo & Bake, optional / off by default) | [Lida Retopo & Bake](https://github.com/Lida-V/lida-retopo-bake-Skills) (converts rough triangles to 100% quads with eye/mouth/joint loops and clean Cycles-baked UVs; not bundled, loaded from the external repository only when enabled in Step 4-2) |
 
 ## The 10 steps
@@ -224,7 +224,7 @@ These terms do not grant permission for character designs, 3D models, third-part
 | `skills/lida-avatar-workflow/` (3DCharaMakeSkills-Lida 1.16.0) | The Skills [LICENSE](skills/lida-avatar-workflow/LICENSE.en.md) (Lida Attribution License 1.0); some helper scripts inside are GPL-3.0-or-later ([NOTICE](skills/lida-avatar-workflow/NOTICE.en.md)) |
 | Fighter reference model (`Fighter-Reference-r1.vrm`) | [Model-specific terms](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.en.md); redistribution of the model itself and sale of modified versions are prohibited |
 | Elyse reference model (`Elyse-Reference-r4.blend`) | [Model-specific terms](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.en.md); redistribution of the model itself and sale of modified versions are prohibited |
-| `addons/kanzashi/` (Kanzashi 0.4.2) | **GPL-3.0** ([LICENSE](addons/kanzashi/scripts/LICENSE)); the app's LICENSE does not apply on top of it |
+| `addons/kanzashi/` (Kanzashi 0.5.0) | **GPL-3.0** ([LICENSE](addons/kanzashi/scripts/LICENSE)); the app's LICENSE does not apply on top of it |
 | The 14 motions in `motions/` whose IDs start with M | **Non-commercial only** ([motions/README.md](motions/README.md)) |
 
 ## Credits

@@ -73,7 +73,7 @@ If using Blender curves, consult the [official Geometry documentation](https://d
 
 Hair from a 3D generation service often comes back as one connected mesh, so a single strand cannot be selected or bent, and UVs cannot follow the strands. In Lida's productions, this hair was split into strands with the Blender add-on [Kanzashi](https://github.com/Lida-V/Kanzashi) (author: Lida, GPL-3.0-or-later, distributed free on BOOTH). Kanzashi is a separate distribution from these Skills and is not required to use them. Install it only after the user approves.
 
-**Where it fits**: after splitting the head and hair into parts ([generating and assembling parts](part-generation.md)) and before repainting the hair texture ([retexturing with Tripo](tripo-retexture.md)). Detection cuts the mesh at strand borders, so finish it before rigging and shape keys when possible.
+**Where it fits**: after splitting the head and hair into parts ([generating and assembling parts](part-generation.md)) and before repainting the hair texture ([retexturing with Tripo](tripo-retexture.md)). Later steps build on the bent shape and per-strand UVs, so finish it before rigging and shape keys when possible. From Kanzashi 0.5.0, detection puts strand borders on existing mesh edges, so vertex and face counts do not change (0.4.2 and earlier cut the mesh at the borders).
 
 | Step | What to do | What to check |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ Hair from a 3D generation service often comes back as one connected mesh, so a s
 | ⑤ Per-strand UVs | Make UVs with one island per strand (`LW_StrandUV`) and check them | Not only the check result: look at islands per strand and at images |
 | ⑥ Finish | Restore the display; apply the bent shape and remove the setup (irreversible) | Confirm with the user before applying or redoing detection |
 
-- **Work on a copy.** Detection cuts the mesh. Do not open and overwrite the source file.
+- **Work on a copy.** Repainting, bending, and making UVs change the hair data (0.4.2 and earlier also cut the mesh during detection). Do not open and overwrite the source file.
 - **Repaint strand colors while looking.** Which face belongs to which strand is a visual judgment. Do not call it painted from the number of reassigned faces or border lengths. The user paints on screen as a rule; the AI makes color images and names the places to fix.
 - **Repaint before bending.** Repainting after bending shifts the reassignment. Do not redo detection when continuing (repainting and bends are lost).
 - **Do not move wires widely by calculation.** A wide surface attached to one wire tears from neighboring strands when its direction changes. Wires are for bending strands one at a time where locks are separated in shape. To push a wide area out of the body, smooth the displacement over the neighborhood, add it to the hair directly, and count stretched edges each pass. Hair that sinks deep enough to pass through a shoulder cannot be pulled out without stretching; ask the user whether to bend the lock by hand or remove hidden faces.
