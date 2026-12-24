@@ -1709,6 +1709,15 @@ footer a:hover{text-decoration:underline}
             </label>
           </div>
           <small id="arkitHint" hidden></small>
+          <div id="faceScopeBox" hidden data-noi18n>
+            <div class="setupLine">
+              <strong id="faceScopeTitle"></strong>
+              <select id="faceScopeSel" aria-labelledby="faceScopeTitle" aria-describedby="faceScopeHint">
+                <option value="stage"></option><option value="fix"></option>
+              </select>
+            </div>
+            <div class="cNote" id="faceScopeHint"></div>
+          </div>
           <details id="expressionExtras" class="extras"><summary id="winkSummary"></summary>
           <div class="designBar" style="margin:6px 0 2px;flex-wrap:wrap">
             <label>😉 片目閉じスタイル
@@ -4005,7 +4014,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "2.6.0.0";
+const APP_VERSION = "2.7.0.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4526,7 +4535,7 @@ function videoServiceName(value) {
 }
 function eyeDetailText(){return LANG==="en" ? "Sync the normal orbit with a hairless, lash-free lid and socket ID view in [eye-lids]. Check both sides in every frame for crossings, closed-eye leaks, jagged or protruding lines, lash tilt versus flips, highlight occlusion along viewing rays, sclera images and alpha masks. Submit face_review.eye_detail and the original eye-audit. " : "[eye-lids] で通常表示と髪・睫毛なしの上下瞼・眼窩内壁の色分け回転を同期。全コマで交差と閉眼時の色漏れ、瞼の線のがたつき・はみ出しを左右別に検査。睫毛の傾斜と裏返りを区別し、光点の視線方向の遮蔽、白目画像、透明度マスクを確認。face_review.eye_detail と元の eye-audit を提出。";}
 function expressionVideoPlan() {
-  if (state.activeStep !== 8 || state.step8Sub !== "8-1A" || !state.exprVideo.enabled) return null;
+  if (state.activeStep !== 8 || state.step8Sub !== "8-1A" || !state.exprVideo.enabled || faceFix()) return null;
   const {service, model, options} = state.exprVideo;
   const name = videoServiceName(service);
   if (!name) return null;
@@ -4537,6 +4546,9 @@ function expressionVideoPlan() {
   return {provider:name.toLowerCase() === "higgsfield" ? "higgsfield" : name, params};
 }
 // End times in a 30-second take. Keep the offline UI and direct bridge requests aligned.
+// Same text as EXPRESSION_REVIEW_PROMPT / _RULES in bridge/bridge_policies.py.
+const EXPRESSION_REVIEW_PROMPT = "サブエージェントを活用して厳密なレビューと評価を行い、提供されたリファレンスに対して、あらゆる観点から95%以上の評価を獲得するまで、修正と検証を繰り返してください。すべての評価項目が95%以上の基準を満たすまでは、私への報告は一切不要です。";
+const EXPRESSION_REVIEW_RULES = "評価は修正を担当しないサブエージェントが、保存版を開き直した画像と動画をリファレンスと同じ画角・表情で並べて行う。現在の工程が扱う部位の形、線と陰影、動きの途中、左右・俯瞰・煽りを項目に分け、項目ごとに点数と根拠を残す。平均では判定せず、確認できない項目は合格にしない。前の版より下がった項目があれば、その変更を戻してから別の方法を試す。途中で確認を求めるのは、リファレンスがない場合、費用や外部送信の承認が要る場合、上限に達した場合だけ。";
 const EXPRESSION_CUES = [[2, "通常顔。目元と口幅を保つ", "Neutral. Preserve the eyes and mouth width"],
   [8, "あいうえお。顎と唇を連動", "A, I, U, E, O. Coordinate jaw and lips"],
   [13, "笑顔。微笑みから半開きで一拍、丸い開口笑顔へ。瞼は弧を描き、歯が見える場合は上歯が細い滑らかな弧を描く", "Smile. Pause at half smile, then laugh with a rounded opening, curved lids and a thin, smooth upper dental arc if visible"],
@@ -4627,6 +4639,7 @@ function defaultState() {
     step4Sub: "4-1",
     step8Sub: "8-1A",
     viewPolicyMode: "compare",
+    faceScope: "stage", // Not restored on load. Partial fixes are chosen per request.
     tripoPartSplit: false,
     tripoPartSplitNote: "",
     grayscaleClayThreeview: true,
@@ -4736,6 +4749,7 @@ function mergeState(parsed) {
   next.exprSheetMaps = !!parsed.exprSheetMaps;
   next.exprVideo = videoPreferences(parsed.exprVideo);
   next.viewPolicyMode = cleanViewMode(parsed.viewPolicyMode);
+  next.faceScope = "stage";
   if(parsed.exprVideoStage!=="8-1A") next.exprVideo.enabled=false;
   next.exprVideoStage="8-1A";
   next.clothFitModeling = !!parsed.clothFitModeling;
@@ -5703,10 +5717,25 @@ function setupExpanded(button, required) {
   button.textContent = expanded ? (LANG === "en" ? "Close" : "閉じる") : (LANG === "en" ? "Change" : "変更");
   return expanded;
 }
+function faceFix() {
+  return state.activeStep===8 && state.faceScope==="fix" && !["preserve","neutral"].includes(mouthPlan(state,state.step8Sub).mode);
+}
+function renderFaceScope() {
+  const en=LANG==="en", inspect=["preserve","neutral"].includes(mouthPlan(state,state.step8Sub).mode);
+  document.getElementById("faceScopeBox").hidden=state.activeStep!==8 || inspect;
+  const select=document.getElementById("faceScopeSel");
+  document.getElementById("faceScopeTitle").textContent=en?"Scope":"作業の範囲";
+  (en?["Whole stage","Fix one area"]:["工程全体","部分修正"]).forEach((t,i)=>{select.options[i].textContent=t;});
+  select.value=faceFix()?"fix":"stage";
+  document.getElementById("faceScopeHint").textContent=faceFix()
+    ? (en?"Write what to fix in the notes. Only that area is edited and scored. Stage checks stay as they are.":"直す所をメモに書きます。そこだけを直して採点し、工程のチェックは変えません。")
+    : (en?"Runs every check for this stage.":"この工程の検査をすべて行います。");
+}
 function cleanViewMode(mode) {
   return ["compare","apply","base"].includes(mode) ? mode : "compare";
 }
 function cameraReviewPlan(s) {
+  if (s===state && faceFix()) return null;
   if (s.activeStep !== 8 || !["8-1B","8-1C"].includes(s.step8Sub)) return null;
   const inspect = ["preserve","neutral"].includes(mouthPlan(s,s.step8Sub).mode);
   return {version:1, mode:inspect ? "inspect" : s.step8Sub==="8-1B" ? "baseline" : cleanViewMode(s.viewPolicyMode)};
@@ -5744,6 +5773,7 @@ function renderCameraReview() {
   document.dispatchEvent(new CustomEvent("face-review-stage",{detail:plan?.mode || "default"}));
 }
 function renderExpressionVideo() {
+  renderFaceScope();
   renderCameraReview();
   const el = id => document.getElementById(id);
   const en = LANG === "en";
@@ -5785,6 +5815,10 @@ function renderExpressionVideo() {
   el("exprCueText").textContent = expressionOrbit(current.duration, v.model==="kling_4_5_preview", en) + "\n\n" + expressionCueText(current.duration, en);
 }
 function bindExpressionVideo() {
+  document.getElementById("faceScopeSel").onchange=e=>{
+    state.faceScope=e.target.value==="fix"?"fix":"stage";
+    renderActiveStep();
+  };
   document.getElementById("viewPolicyMode").onchange=e=>{
     state.viewPolicyMode=cleanViewMode(e.target.value);
     saveLocal();renderActiveStep();
@@ -6141,7 +6175,7 @@ function stageResources(s, sub) {
     if (sub?.id === "4-2" && state.expressionStyle === "cel") tools.push("lida_mouth_topology.py mouth_candidate");
     if (sub?.id === "4-2" && ["doll", "semi_real"].includes(state.expressionStyle)) tools.push("lida_mouth_topology.py support_candidate");
   }
-  return {refs, tools};
+  return {refs:[...new Set(refs)], tools:[...new Set(tools)]};
 }
 
 function renderActiveStep() {
@@ -6365,7 +6399,9 @@ function buildRequestText() {
   const isS4 = s.id === 4;
   const isS8 = s.id === 8;
   const sub = isS4 ? getActiveStep4Sub() : (isS8 ? getActiveStep8Sub() : null);
-  const diagLines = DIAG_ITEMS.map(d => {
+  const faceDiag = {"8-1A":["penetration","eye","expression"], "8-1B":["chin","penetration","expression"]}[isS8 ? sub.id : ""]
+    || (isS8 ? ["chin","penetration","material","eye","expression"] : null);
+  const diagLines = DIAG_ITEMS.filter(d => !faceDiag || faceDiag.includes(d.key)).map(d => {
     const cur = state.diag[d.key] || { status: "未確認", note: "" };
     return `- ${d.label}: ${cur.status}${cur.note ? "（" + cur.note + "）" : ""}`;
   }).join("\n");
@@ -6412,6 +6448,22 @@ function buildRequestText() {
     : isS8 ? `Step 8 段階ルール（8-2 段階拡張 / 拡張要否=${step8RequiresExtension() ? "必要" : "不要（スキップ可）"} / 8-1全クリア=${isStep8BaseCleared() ? "済" : "未"}）: 8-1 基本表情の全クリア＆非破壊スナップショット確定後のみ着手し、一気に52種・全ボーンを作らず段階バッチ順（①既存リグの確認（顔リグ指定時のみ4層ボーン基盤） → ②目・眉系 → ③頬・鼻・顎系 → ④口・唇・舌系）で各バッチごとに中間値＆貫通・1:1等倍マクロ・真横90°・lida_shape_key_sweep.py（ripples含む）を通すこと`
     : "";
 
+  if (faceFix()) return [
+    LANG === "en" ? "[Language] The user reads this app in English. Reply, ask and report in English. The rules below are in Japanese; follow them as written." : "",
+    `【3Dキャラメイクスタジオ 部分修正の依頼】`,
+    `キャラ名: ${state.charaName || "（未入力）"}`,
+    `対象の工程: ${sub.title}`,
+    `【評価と修正の繰り返し】 ` + EXPRESSION_REVIEW_PROMPT + EXPRESSION_REVIEW_RULES,
+    `【直す所】 ここに書いた所だけを直す。ほかの形・キー・骨・材質は変えず、元の保存版を残して別名で保存する。`,
+    customPrompt || "（未記入。直す所を利用者に確認してから始める）",
+    `参照すべきスキル章: ${curRefs.join(", ")}（直す所に関わる章だけ）`,
+    ...designLines,
+    `Tripo InfHeartOS クレジット上限: ${creditLimit(state.tripo.creditLimitInfheart) ?? "上限なし"}`,
+    `TripoMCP クレジット上限: ${creditLimit(state.tripo.creditLimitMcp) ?? "上限なし"}`,
+    `【参照画像】 Step ${refStage()} · この工程の資料のみ使用。検査用・問題箇所を完成目標にしない。旧版や候補で補完しない。外部送信は別途承認範囲内。`,
+    refLines
+  ].filter(Boolean).join("\n");
+
   const shaderStage = sub?.id === "4-4";
   const style = EXPRESSION_STYLES[state.expressionStyle];
   return [
@@ -6429,6 +6481,7 @@ function buildRequestText() {
       ? `口周りの頂点補正 ON（4-2のみ）: ${style[2]} リグ前の複製で唇・口角・口腔・輪郭を保護し、閉口・半開・最大開口で法線と変形を比較。問題がなければ元の頂点を保つ。唇の厚みや丸みが失われる案は採用しない。既存キーやリグがある場合は検品のみ。`
       : "口周りの頂点補正 OFF。頂点の増減・再配置は行わない。") : "",
     isS8 && !mouthReview ? "4-4の専用シェーダーと頬・顎・髪の輪郭線を先に確認。未構築なら4-4を補完。表情に伴う線の欠け・二重線・口内への漏れも検査。無地・ワイヤーフレーム・専用シェーダーでカメラ・照明を固定し、表情値0/50/100%で形状と陰影を比較。頂点数・接続は変更しない。" : "",
+    isS8 && !mouthReview ? "【評価と修正の繰り返し】 " + EXPRESSION_REVIEW_PROMPT + EXPRESSION_REVIEW_RULES : "",
     isS8 ? "検品ギャラリー用に、同じ表情・角度・値の比較画像のラベル先頭を [clay] [wire] [toon] に分け、各表示で同じ順に登録。" : "",
     shaderStage ? (LANG==="en" ? "Enable the face-only nose shadow by default. Fit the tip and span. Vary the small diamond with the head-relative view. Verify both profiles, frontal, oblique, high, low and head turns independently of outlines after reload." : "鼻先の影を標準で有効にする。顔専用で鼻先と顔幅を取り、頭部に対する視線で小さな菱形の濃さ・位置・幅を連続制御。輪郭線と独立に正面・左右斜め・真横・俯瞰・煽り・首振りを再読込後に検査。") : "",
     s.id === 5 ? (LANG==="en" ? "Verify head proportions, neck seam, knee recovery and foot lock. Inspect rest contours first. Toggle only secondary motion in identical poses and measure skin, fitted layer, outer garment and ornaments separately. Check fixed layers and internal contacts." : "採用した頭身と首の接続、膝の曲げ戻し、接地を再確認。胸の下端と胸元の縁を静止で整え、同一姿勢で二次揺れのみ切替。肌・密着服・上着・中央飾りの変位を分離し、固定対象への漏れと内部交差を確認。") : "",
@@ -6503,7 +6556,7 @@ function buildRequestText() {
     `【この工程のチェックリスト】`,
     mouthReview ? "- [ ] 指定された範囲で閉口・唇の断面と陰影を確認し、変更なしで検品結果を記録する" : checkLines,
     ``,
-    `【必須診断の状態（8項目）】`,
+    isS8 ? `【この工程に関わる診断の状態】` : `【必須診断の状態（8項目）】`,
     diagLines,
     ``,
     `【参照画像】 Step ${refStage()} · この工程の資料のみ使用。検査用・問題箇所を完成目標にしない。旧版や候補で補完しない。外部送信は別途承認範囲内。`,
@@ -7151,6 +7204,7 @@ function renderAll() {
 function goStep(stepId, subId = null) {
   const clamped = Math.max(1, Math.min(STEPS.length, stepId));
   state.activeStep = clamped;
+  state.faceScope = "stage";
   if (clamped === 4 && STEP4_SUBS.some(sb => sb.id === subId)) {
     state.step4Sub = subId;
   }
@@ -7581,6 +7635,10 @@ function bindRequestEvents() {
     const shaderStage = sub?.id === "4-4";
     const pKey = getPromptKey(s.id);
     const curPrompt = state.prompts[pKey] !== undefined ? state.prompts[pKey] : ((isS4 || isS8) && pKey !== "4-4" && state.prompts[s.id] ? state.prompts[s.id] : "");
+    if (faceFix() && !curPrompt.trim()) {
+      toast(LANG==="en" ? "Write what to fix in the notes first" : "直す所をメモに書いてください");
+      return;
+    }
     const newGen = isNewGenMode(state.tripo.mode);
     if (newGen && (!state.tripo.smartmesh || !state.tripo.tpose)) {
       if (!confirm("TripoMCP の新規3D生成は『Smartmesh P2.0』かつ『Tポーズ』が必須ルールです。このまま送信しますか？")) return;
@@ -7611,7 +7669,7 @@ function bindRequestEvents() {
         lang: LANG,
         step: s.id,
         type: state.tripo.mode,
-        title: sub ? `${sub.badge} ${sub.short}` : s.short,
+        title: (sub ? `${sub.badge} ${sub.short}` : s.short) + (faceFix() ? (LANG==="en" ? " · Fix" : "｜部分修正") : ""),
         character_name: state.charaName,
         text,
         prompt: curPrompt,
@@ -7649,6 +7707,7 @@ function bindRequestEvents() {
           toonBuild: shaderStage ? "model_specific" : isS8 ? "expression_review" : s.id === 9 ? "finish" : null,
           reviewViews: isS8 ? ["clay", "wire", "toon"] : null,
           ...(isS8 ? {faceWorkflow:"split-v1"} : {}),
+          ...(faceFix() ? {faceScope:"fix"} : {}),
           ...(isS8 && cameraReviewPlan(state) ? {cameraReview:cameraReviewPlan(state)} : {}),
           step8_sub: isS8 ? sub.id : null,
           step8_sub_title: isS8 ? sub.title : null,

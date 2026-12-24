@@ -34,6 +34,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+import bridge_face_review as _face  # noqa: E402
 import bridge_http as _http  # noqa: E402
 import bridge_infheart as _infheart  # noqa: E402
 import bridge_policies as _policies  # noqa: E402
@@ -1324,6 +1325,11 @@ def for_agent(req, with_plan=False):
     out["skill_read_rule"] = (
         "工程着手前に必ず skill_reference_paths の実ファイル本文を読み直し、要約や過去メモだけで簡略化・逸脱しないこと。"
     )
+    sub_id = (plan_data or {}).get("step8_sub")
+    sections = _face.read_sections(ref_paths, req.get("step"), "8-1C" if sub_id == "8-1" else sub_id)
+    if sections:
+        out["skill_sections"] = sections
+        out["skill_read_rule"] += "skill_sections にある資料は冒頭と示した行だけを読む。載っていない作業が出たら、その章を追加で読む。"
     retopo_repo = None
     if isinstance(plan_data, dict) and plan_data.get("retopoBake") is True:
         local_retopo = find_retopo_bake_repo()
@@ -1331,16 +1337,27 @@ def for_agent(req, with_plan=False):
             "url": RETOPO_BAKE_REPO_URL,
             "local_dir": str(local_retopo) if local_retopo else None,
         }
-    out.update(_policies.build_agent_policies(req, plan=plan_data, retopo_bake_repo=retopo_repo))
+    policies = _policies.build_agent_policies(req, plan=plan_data, retopo_bake_repo=retopo_repo)
+    policies = _face.apply_policies(req, plan_data, policies)
+    if req.get("step") == 8 and req.get("type") != "cleanup":
+        policies = _face.trim_repeated(policies, out.get("text"))
+    out.update(policies)
     if with_plan and plan_data is not None:
         out["plan"] = plan_data
     return out
 
 
-def t_guide(_a):
+def t_guide(a):
     sk = detect_skills()
     header = "Detected 3DCharaMakeSkills-Lida: %s\n\n" % (sk["skill_md"] or "not found")
     body = GUIDE_JA.read_text(encoding="utf-8") if GUIDE_JA.is_file() else "guide not found: %s" % GUIDE_JA
+    try:
+        step = int((a or {}).get("step") or 0)
+    except (TypeError, ValueError):
+        step = 0
+    if 1 <= step <= 10:
+        header += "Step %d に必要な節だけを表示。全文は step を付けずに取得。\n\n" % step
+        body = _face.guide_for_step(body, step, str(a.get("sub") or ""))
     return header + body
 
 
@@ -1754,6 +1771,8 @@ def _required_audit_tools_for_request(req, plan):
         return []
     step4_sub = str(plan.get("step4_sub") or "").strip() if isinstance(plan, dict) else ""
     step8_sub = str(plan.get("step8_sub") or "").strip() if isinstance(plan, dict) else ""
+    if _face.is_fix(step, plan):
+        return []  # Scored by face_review.reference_review; the next full stage runs the audits.
     if step == 4:
         if step4_sub == "4-1":
             return [("neck-audit", ("neck-audit", "neck_audit"))]
@@ -1960,7 +1979,7 @@ def _check_eye_orbit(req, plan, doc, folder, checksum):
              "正面で補正が解除されることを確認してください")
     hashes=orbit.get("videos")
     need(isinstance(hashes,dict),"動画のSHA256がありません")
-    seen={doc.get("eye_base",{}).get("video_sha256")}
+    seen={(doc.get("eye_base") or {}).get("video_sha256")}
     for label in ("[eye-orbit]","[eye-orbit-hair]"):
         entries=[it for it in req.get("results",[]) if it.get("kind")=="video" and it.get("label")==label]
         need(entries,label+" 動画を登録してください")
@@ -2001,7 +2020,7 @@ def _check_eye_detail(req, plan, doc, docs, folder, checksum):
     need(path.suffix.lower() in VID_EXT and path.is_file() and not path.is_symlink(), "[eye-lids] 動画がありません")
     digest = checksum(path)
     need(digest == x.get("video_sha256") and digest not in orbit["videos"].values()
-         and digest != doc["eye_base"]["video_sha256"], "[eye-lids] 動画の重複または差替")
+         and digest != doc["eye_base"].get("video_sha256"), "[eye-lids] 動画の重複または差替")
     frames, fps, width, height = _orbit_media(path)
     need(frames == len(rows) and abs(fps-orbit["fps"]) < .01 and min(width,height)>0,
          "[eye-lids] 回転動画とコマ数・fpsが異なります")
@@ -2074,6 +2093,30 @@ def _check_eye_detail(req, plan, doc, docs, folder, checksum):
         allowed.remove(key)
 
 
+def _eye_shape(docs):
+    """Hash of the rest eyes, sockets and surrounding face, from the raw eye-audit."""
+    for d in docs:
+        shape = d.get("eye_shape") if d.get("command") == "eye-audit" else None
+        if isinstance(shape, dict) and re.fullmatch("[a-f0-9]{64}", str(shape.get("sha256"))):
+            return shape["sha256"]
+    return None
+
+
+def _latest_face(key, value=None):
+    rows = [r for r in all_reqs() if r.get("status") == "done" and r.get(key)
+            and (value is None or r[key] == value)]
+    return max(rows, key=lambda r: r.get("face_finished", 0), default={})
+
+
+def _check_eye_base_reuse(base, docs):
+    source = _latest_face("face_stage", "8-1A")
+    if not (source and base.get("reuse") == source["id"] and source.get("eye_base_verified") is True):
+        raise ValueError("face_review: [eye-base] 最新の 8-1A の依頼IDを reuse に指定してください")
+    shape = _eye_shape(docs)
+    if not shape or shape != source.get("eye_shape"):
+        raise ValueError("face_review: [eye-base] 8-1A から目の形が変わったか、照合できません。段差の動画を作り直してください")
+
+
 def _check_facial_review(req, plan, docs):
     import math
     step = req.get("step")
@@ -2125,6 +2168,10 @@ def _check_facial_review(req, plan, docs):
         source = d.get("input")
         if isinstance(source,dict) and source.get("sha256"):
             verify(source["sha256"].lower()==digest, "監査対象の版が異なります")
+    if step == 8 and not _face.review_only(plan):
+        _face.check_reference_review(req, plan, doc, folder, workspace_root(), checksum)
+    if _face.is_fix(step, plan):
+        return
     images = doc.get("images")
     verify(isinstance(images,dict) and text_ok(doc.get("reference")), "原画と画像の照合が必要です")
     used=set()
@@ -2142,6 +2189,11 @@ def _check_facial_review(req, plan, docs):
         verify(doc.get("eyes_checked") is True, "髪なしと髪ありの目視確認が必要です")
     if step==4 or stage in ("8-1A","8-1C"):
         base=doc.get("eye_base")
+        reuse=isinstance(base,dict) and "reuse" in base
+        if reuse:
+            verify(step==8 and stage=="8-1C", "[eye-base] 前の結果は 8-1C でのみ使えます")
+            _check_eye_base_reuse(base,docs)
+    if (step==4 or stage in ("8-1A","8-1C")) and not reuse:
         verify(isinstance(base,dict) and base.get("model_sha256")==digest, "[eye-base] 補正前の保存版を確認してください")
         verify(all(base.get(k) is True for k in ("view_disabled","hair_off","clay","wall_id","step_free"))
                and all(text_ok(base.get(k)) for k in ("L90","R90")),
@@ -2212,6 +2264,14 @@ def _face_sequence(req,plan,docs):
     stage=(plan or {}).get("step8_sub")
     if req.get("step")!=8 or stage not in _FACE_PHASES or req.get("type")=="cleanup":
         return
+    if _face.is_fix(8,plan):
+        req.update(face_fix=stage,face_finished=time.time())
+        return
+    fixed=_latest_face("face_fix")
+    if stage=="8-2" and fixed and fixed["face_fix"]!="8-2":
+        whole=_latest_face("face_stage","8-1C")
+        if whole and whole.get("face_finished",0)<fixed["face_finished"]:
+            raise ValueError("部分修正のあとに 8-1C で全体を検査してください")
     prior=[r for r in all_reqs() if r.get("status")=="done" and r.get("face_stage") in _FACE_PHASES]
     last=max(prior,key=lambda r:r.get("face_finished",0),default={})
     order=list(_FACE_PHASES)
@@ -2225,6 +2285,7 @@ def _face_sequence(req,plan,docs):
         req["eye_base_verified"]=True
         req["eye_orbit_verified"]=True
         req["eye_detail_verified"]=True
+        req["eye_shape"]=_eye_shape(docs)
     latest_eye = max((r for r in prior if r.get("face_stage")=="8-1A"),
                      key=lambda r:r.get("face_finished",0), default={})
     if stage in ("8-1B","8-1C") and not all(latest_eye.get(k) is True for k in
@@ -2270,6 +2331,10 @@ def t_complete(a):
     if req.get("face_stage") in _FACE_PHASES:
         checked_idxs=_FACE_PHASES[req["face_stage"]]
         a=dict(a,check_all=False)
+    elif req.get("face_fix"):
+        checked_idxs=None
+        a=dict(a,check_all=False)
+        out["note"]="部分修正のため、工程のチェックは更新していません。"
     check_all = bool(a.get("check_all", False))
     if check_all and not (req.get("results") or []):
         check_all = False
@@ -2321,7 +2386,7 @@ def S(props=None, required=None):
 
 ID = {"id": {"type": "string", "description": "request id"}}
 TOOLS = [
-    ("get_workflow_guide", "Returns the workflow guide of 3D Chara Make Studio and the detected path to 3DCharaMakeSkills-Lida.", S(), t_guide),
+    ("get_workflow_guide", "Returns the workflow guide of 3D Chara Make Studio and the detected path to 3DCharaMakeSkills-Lida. Pass step (1-10) and sub (e.g. 8-1A) to get only the sections that step needs.", S({"step": {"type": "integer"}, "sub": {"type": "string"}}), t_guide),
     ("open_app", "Returns the address of 3D Chara Make Studio and opens it in a browser.", S({"open_browser": {"type": "boolean"}, "take_over": {"type": "boolean", "description": "Only on explicit user request to switch agents. Never retry automatically."}}), t_open),
     ("wait_for_request", "Receive one request sent from the app buttons (waits up to 50 s).", S({"timeout_seconds": {"type": "number"}}), t_wait),
     ("list_requests", "List requests, newest first.", S(), t_list),

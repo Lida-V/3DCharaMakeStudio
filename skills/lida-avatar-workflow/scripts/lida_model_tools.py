@@ -2177,6 +2177,24 @@ def _inspect_blender_cornea_material(obj, mat):
     }
 
 
+def eye_shape(eye_meshes, socket_meshes, face_mesh):
+    """Hash the rest eyes, sockets and surrounding face to detect an unchanged eye area.
+
+    Coordinates are rounded to 0.01 mm in a metre scene and sorted, so vertex order and
+    edits elsewhere on the face do not matter. Returns None without sockets and a face.
+    """
+    if not socket_meshes or face_mesh is None:
+        return None
+    points = [v for group in (eye_meshes, socket_meshes) for mesh in group.values() for v in mesh["vertices"]]
+    low = [min(p[i] for p in points) for i in range(3)]
+    high = [max(p[i] for p in points) for i in range(3)]
+    margin = 0.4 * (high[2] - low[2])
+    points += [v for v in face_mesh["vertices"]
+               if all(low[i] - margin <= v[i] <= high[i] + margin for i in range(3))]
+    rows = sorted([round(c, 5) + 0.0 for c in p] for p in points)
+    return _component(rows, len(rows))
+
+
 def audit_eye_meshes(
     eye_objects,
     *,
@@ -2261,7 +2279,7 @@ def audit_eye_meshes(
         for slot in obj.material_slots:
             if slot.material is not None:
                 cornea_materials.append(_inspect_blender_cornea_material(obj, slot.material))
-    return audit_eye_meshes_data(
+    report = audit_eye_meshes_data(
         eye_meshes,
         eyelash_meshes=eyelash_meshes,
         highlight_meshes=highlight_meshes,
@@ -2282,6 +2300,8 @@ def audit_eye_meshes(
         max_lash_lid_gap_mm=max_lash_lid_gap_mm,
         max_cornea_metallic=max_cornea_metallic,
     )
+    report["eye_shape"] = eye_shape(eye_meshes, socket_meshes, face_mesh)
+    return report
 
 
 def snapshot_meshes(objects, armature=None, *, source_path=None):

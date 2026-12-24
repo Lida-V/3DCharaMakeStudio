@@ -425,8 +425,23 @@ test=r"""
  el("nextStepBtn").click();check(state.step8Sub==="8-1C" && buildRequestText().includes("[eye-lids]") && buildRequestText().includes("[eye-base]") && buildRequestText().includes("[eye-orbit]") && buildRequestText().includes("[jaw] profile"),"integration");
  check(buildRequestText().includes("[hair-off]") && buildRequestText().includes("face_review"),"required eye review");
  check(el("faceSequence").children.length===3 && buildRequestText().includes("[acting-compare]") && el("stChecklist").querySelectorAll("details").length===2,"acting review");
+ for(const sub of ["8-1A","8-1B","8-1C","8-2"]){goStep(8,sub);check(buildRequestText().split(EXPRESSION_REVIEW_PROMPT).length===2 && buildRequestText().includes(EXPRESSION_REVIEW_RULES),"review loop "+sub);}
+ goStep(8,"8-1A");
+ check(!el("faceScopeBox").hidden && el("faceScopeSel").value==="stage","fix scope default");
+ {
+   const whole=buildRequestText();
+   set("faceScopeSel","fix","change");
+   const text=buildRequestText();
+   check(text.includes("部分修正の依頼") && text.includes(EXPRESSION_REVIEW_PROMPT) && !text.includes("[eye-orbit]") && text.length<whole.length/2,"short fix request");
+   check(!expressionVideoPlan() && !cameraReviewPlan(state),"fix sends no video or tracking plan");
+   check(!whole.includes("手指の動き補正") && whole.includes("眼球モデリング・調整"),"face diagnostics only");
+   check(!("fix"===mergeState(JSON.parse(JSON.stringify(state))).faceScope),"fix scope is not restored");
+   goStep(8,"8-1C");check(state.faceScope==="stage","fix scope resets");
+   const names=buildRequestText().match(/参照すべきスキル章: (.*)/)[1].split(", ");
+   check(new Set(names).size===names.length,"no repeated references");
+ }
  goStep(8,"8-1B");check(!buildRequestText().includes("[acting-compare]") && el("faceSequence").children.length===3,"isolated mouth review");
- goStep(7);check(el("faceSequence").hidden,"guide scope");
+ goStep(7);check(el("faceSequence").hidden && !buildRequestText().includes(EXPRESSION_REVIEW_PROMPT),"guide scope");
  goStep(8,"8-1");
  set("exprSel","フェイシャルリグ＋フル表情（映像・UE/Unity向け）","change");
  set("mouthRigModeSel","auto","change");
@@ -440,7 +455,7 @@ test=r"""
  state=mergeState(JSON.parse(JSON.stringify(state)));goStep(8,"8-2");
  check(state.mouthRigMode==="jaw_morph" && mouthPlan(state).mode==="bone_hybrid","manual on reload");
  set("expressionStyleSel","preserve","change");check(mouthPlan(state).mode==="preserve","preserve");
- check(!step8RequiresExtension() && el("mouthRigModeSel").disabled && !buildRequestText().includes("①4層ボーン基盤") && buildRequestText().includes("Step 8 検品のみ"),"preserve review");
+ check(!step8RequiresExtension() && el("mouthRigModeSel").disabled && !buildRequestText().includes("①4層ボーン基盤") && buildRequestText().includes("Step 8 検品のみ") && !buildRequestText().includes(EXPRESSION_REVIEW_PROMPT),"preserve review");
  set("expressionStyleSel","doll","change");check(mouthPlan(state).mode==="bone_hybrid","manual returns");
  set("exprSel","通常顔のみ","change");check(mouthPlan(state).mode==="neutral","rest only");
  goStep(8,"8-1");

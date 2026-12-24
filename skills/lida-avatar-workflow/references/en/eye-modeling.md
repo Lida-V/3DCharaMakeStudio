@@ -13,6 +13,8 @@ See [expression adjustment](expression-adjustment.md) for closure bands and fixe
 
 First resolve eye-corner steps. Register [eye-base], a continuous orbit pairing clay with separate sclera, iris and socket-wall colors. Hide hair, accessories and lashes, disable view correction and use the neutral open pose. Check both profiles and obliques for a ledge into the lower lid, exposed walls and outer-corner continuity. Stop before view correction if a step remains. Apply regardless of convex-eye settings in 4-2 and recheck in 8-1A and 8-1C. Blend the opening, wall and globe while preserving the frontal design. In inspection or preservation mode report defects without editing. Recess metrics and matching colors cannot establish continuity. Record model_sha256, video_sha256, yaw (degrees per frame across both profiles through front, steps up to 6 degrees), L90 and R90 observations in face_review.eye_base. Set view_disabled, hair_off, clay, wall_id and step_free to true only when verified.
 
+In 8-1C reuse the 8-1A result without a new video when `eye_shape` in both eye-audit reports matches. Pass `--face-object` and `--socket-objects` in both stages.
+
 ## Check eyelid contact and rendering
 
 In 8-1A prepare review footage after [eye-base]. Configure optional external footage only here. Look for completed or pending jobs first. Generate one clip only after approval of the destination, images and cost. Reuse it from 8-1B onward. In 8-1C reopen the integrated model and repeat the local tests.

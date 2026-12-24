@@ -13,6 +13,19 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.7.0.0] - 2026-12-24
+
+- 表情工程（8-1A〜8-2）の依頼に、サブエージェントの評価が全項目95%以上になるまで修正と検証を繰り返す指示を追加。評価は修正と別の担当が行い、前の版より下がった変更は戻します。通常顔のみ・現状維持の検品は対象外です。
+- Expression requests (8-1A to 8-2) now ask for repeated fixes until sub-agent reviews score every item at 95% or higher against the references. Reviewers are separate from fixers, and changes that lower a score are reverted. Review-only requests are excluded.
+- 表情工程の完了に、項目別の点数とリファレンスとの比較画像を必須にしました。95%未満、前の版からの低下、画像の欠落や差し替えは完了になりません。
+- 「作業の範囲」に「部分修正」を追加。書いた所だけを直して採点し、工程のチェックは変えません。
+- 同じ指示の二重送信をなくし、長い資料は工程ごとに読む章を示します。手順書も工程を指定して必要な節だけ取得できます。
+- 8-1C は、8-1A から目の形が変わっていなければ目頭の段差の動画を作り直しません。
+- Completing an expression stage requires a score for every item with reference comparison images. Scores below 95%, regressions and missing or replaced images block completion.
+- Add a partial-fix scope that edits and scores only the described area and leaves stage checks unchanged.
+- Send each instruction once, list the chapters to read per stage and return only the relevant guide sections on request.
+- Skip the repeated eye-corner video in 8-1C when the eye shape has not changed since 8-1A.
+
 ## [2.6.0.0] - 2026-12-23
 
 - Step 4-2 の下着生成依頼に形状と画角の参考画像2枚を追加。正面・斜め前（3/4）・背面で統一し、意匠はキャラに合わせます。Step 5・7 では採用済みの下着を再利用します。

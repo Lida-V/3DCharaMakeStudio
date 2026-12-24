@@ -32,6 +32,25 @@ PNG_1X1_BYTES = base64.b64decode(PNG_1X1_B64)
 PNG_1X1_DATA_URL = "data:image/png;base64," + PNG_1X1_B64
 
 
+def reference_review_fixture(req, sub, before=None):
+    """Independent scores with one registered comparison sheet."""
+    import hashlib
+    import bridge_face_review
+    folder = chara_bridge.req_dir(req["id"])
+    ref = folder / "reference.png"
+    ref.write_bytes(b"art")
+    files = {}
+    for label in ("[compare] sheet", "[kept] face"):
+        path = folder / "sheet.png"
+        path.write_bytes(label.encode())
+        files[label] = hashlib.sha256(path.read_bytes()).hexdigest()
+        chara_bridge.t_result({"id": req["id"], "path": str(path), "label": label})
+    items = bridge_face_review.REVIEW_ITEMS.get(sub, bridge_face_review.REVIEW_ITEMS["8-1C"])
+    return dict(fixer="main", reviewer="reviewer-1", references=[str(ref)], files=files,
+                items={k: dict(score=96, before=before, reason="matched", compare=["[compare] sheet"]) for k in items},
+                kept=dict(review="unchanged", compare=["[kept] face"]))
+
+
 class _IsolatedDataMixin:
     def face_fixture(self, req):
         import hashlib,struct,zlib
@@ -63,6 +82,9 @@ class _IsolatedDataMixin:
                 d["jaw"][key].append(dict(pct=pct,deg=val,upper_mm=0,lower_mm=val,chin_mm=val,gap_mm=val,follow_error_mm=0))
         d["combined"]={name:dict(samples=5,folds=0,collapsed=0) for name in ("aa+blink","ih+blinkLeft","ou+blink","ee+blinkRight","oh+blink","happy+blink")}
         d["combined"].update(review="checked",overlap_mm=0,residual_gap_mm=0)
+        if req.get("step")==8:
+            plan=json.loads(Path(req["files"]["plan"]).read_text(encoding="utf-8"))
+            d["reference_review"]=reference_review_fixture(req,plan.get("step8_sub"))
         report=folder/"review.json"
         report.write_text(json.dumps(d),encoding="utf8")
         return [{"tool":"face_review","exit_code":0,"report_path":str(report)}]
@@ -1602,7 +1624,8 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
         # Step 8: side profile + 1:1 macro + packed texture UV bleed + eyelash rebuild (no WebGL/neck/poly noise)
         req8 = chara_bridge.create_request({"step": 8, "title": "表情監査"})
         fa8 = chara_bridge.for_agent(req8)
-        gates8 = fa8.get("quality_audit_gates", "")
+        self.assertNotIn("quality_audit_gates", fa8)  # Same rules as active_audit_gates.
+        gates8 = "".join(g["rule"] for g in fa8["active_audit_gates"])
         gate_ids8 = [g["id"] for g in fa8.get("active_audit_gates", [])]
         self.assertIn("step8_eyelash_rebuild_audit", gate_ids8)
         self.assertNotIn("step4_2_eye_audit", gate_ids8)
@@ -2247,7 +2270,8 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             detail = chara_bridge.for_agent(req, with_plan=True)
             self.assertEqual(detail["design_config"], detail["plan"]["design_config"])
             self.assertNotIn("api_key", detail["design_config"])
-            self.assertIn("Studio MCP", detail["tripo_rule"])
+            # Step 8 sends each sentence once, so the route stays in image_generation_rule only.
+            self.assertIn("Studio MCP", detail["image_generation_rule" if step == 8 else "tripo_rule"])
             self.assertIn("model-X", detail["image_generation_rule"])
             self.assertNotIn("infheart_cli", detail)
             if step == 4:
@@ -2281,6 +2305,25 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
                 self.assertEqual(missing, [])
                 self.assertEqual(len(guides), count)
                 self.assertTrue(all((f.parent.name == "en") == (lang == "en") for f in guides))
+
+    def test_expression_review_loop(self):
+        import bridge_policies as policies
+        page = (ROOT / "3DCharaMakeStudio.html").read_text(encoding="utf8")
+        guide = (ROOT / "docs" / "AGENT_GUIDE.ja.md").read_text(encoding="utf8")
+        for name in ("EXPRESSION_REVIEW_PROMPT", "EXPRESSION_REVIEW_RULES"):
+            text, _ = json.JSONDecoder().raw_decode(page.split("const %s = " % name, 1)[1])
+            self.assertEqual(text, getattr(policies, name))
+            self.assertIn(text, guide)
+        loop = policies.EXPRESSION_REVIEW_PROMPT + policies.EXPRESSION_REVIEW_RULES
+        def build(step=8, kind="", **plan):
+            return policies.build_agent_policies({"step": step, "type": kind}, plan)
+        for sub in ("8-1", "8-1A", "8-1B", "8-1C", "8-2"):
+            self.assertEqual(build(step8_sub=sub).get("expression_review_loop"), loop)
+            for review_only in (dict(expression="通常顔のみ"), dict(expressionStyle="preserve")):
+                self.assertNotIn("expression_review_loop", build(step8_sub=sub, **review_only))
+        self.assertNotIn("expression_review_loop", build(kind="cleanup", step8_sub="8-1A"))
+        for step in (3, 4, 7, 9):
+            self.assertNotIn("expression_review_loop", build(step))
 
     def test_expression_cues_match_offline_studio(self):
         import bridge_policies as policies
