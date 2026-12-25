@@ -31,6 +31,7 @@
 - 各側に eye、lash、glint（監査対象のオブジェクト名）、sclera（白目の材質名）、mask_verified、line_review、normal_review、depth_review（所見）、line_defects（残件数）、paired_rays（同一位置で影と比較した本数）、min_shadow_gap_mm（光点が手前なら正）、frames を記録。
 - frames は動画と同じ順・尺の配列。各行は [0始まりの番号, その眼の閉眼率0〜1, 実交差数, 漏れ画素数, 内向き面数, 後ろ向き面数, 可視光点の標本数, そのうち影が手前の数, 開口から見える白目・虹彩・内壁の画素数]。左右閉眼率の最大値を eye_orbit.samples と合わせる。両眼と片眼を閉じ切った値は1、反対眼の開眼は0。通常顔・維持指定では動きを新設せず未確認範囲を明記。
 - audit_evidence に eye-audit の未加工JSONと実際の終了コードを提出。8-1A・8-1Cのみ、終了コード2が eyelash_inverted_normals の下向きのみ、または highlight_behind_shadow の全体最前点比較だけに由来するときは上記の追加測定で個別に判定する。未検査、実交差、色漏れ、線の異常、裏返り、遮蔽、他の警告があれば完了せず、修正後は同じ条件で再提出。ユーザーの造形承認と使用先の確認は別に行う。
+- 表情を作る依頼では、採点用の動画のどの角度・コマでも見えない指摘を reference_review の minimum.accepted に理由つきで残せる。片目の測定値は `eye_detail L`、`eye_detail R`、合成表情は `combined 名前` で指定する。値は書き換えない。検品のみの依頼には使わない。
 
 ## 目の画角変形を連続回転動画で確認する
 

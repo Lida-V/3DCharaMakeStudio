@@ -6,15 +6,18 @@ from pathlib import Path
 import bridge_policies as _policies
 
 PASS_SCORE = 95
-_COMMON = ("line_shade", "motion", "angles")
-REVIEW_ITEMS = {
-    "8-1A": ("eyes", "lids_lashes") + _COMMON,
-    "8-1B": ("mouth", "teeth_tongue", "jaw_cheek") + _COMMON,
-    "8-1C": ("eyes", "mouth", "expression") + _COMMON,
-    "8-1": ("eyes", "mouth", "expression") + _COMMON,
-    "8-2": ("eyes", "mouth", "cheek_nose_jaw") + _COMMON,
+# Only these two are scored, once per angle. Everything else is pass or fail.
+SCORED = ("motion", "expression")
+ANGLES = ("front", "L45", "R45", "L90", "R90", "high", "low")
+MINIMUM_ITEMS = {
+    "8-1A": ("eyes", "lids_lashes", "line_shade"),
+    "8-1B": ("mouth", "teeth_tongue", "jaw_cheek", "line_shade"),
+    "8-1C": ("eyes", "mouth", "line_shade"),
+    "8-1": ("eyes", "mouth", "line_shade"),
+    "8-2": ("eyes", "mouth", "cheek_nose_jaw", "line_shade"),
 }
-_ALL_ITEMS = tuple(dict.fromkeys(i for row in REVIEW_ITEMS.values() for i in row))
+# Judged by eye_detail in the eye stages, so they need no separate acceptance there.
+EYE_HEURISTICS = ("eyelash_inverted_normals", "highlight_behind_shadow")
 
 # Sections to read before starting. Titles are prefixes of the Japanese "## " headings.
 # Files not listed for a stage are short enough to read whole.
@@ -59,20 +62,30 @@ def is_fix(step, plan):
             and not review_only(plan))
 
 
+def scored(step, plan, kind=""):
+    """Stages that repeat until motion and expression pass."""
+    return step == 8 and kind != "cleanup" and isinstance(plan, dict) and not review_only(plan)
+
+
 def completion_rule(step, plan):
-    if step != 8 or not isinstance(plan, dict) or review_only(plan):
+    if not scored(step, plan):
         return ""
     if is_fix(step, plan):
-        items = "直した部位だけ（%s から選ぶ）" % "・".join(_ALL_ITEMS)
+        items = "motion・expression のうち直した所に関わる方"
+        rest = ""
     else:
-        items = "%s の全項目" % "・".join(REVIEW_ITEMS.get(plan.get("step8_sub"), REVIEW_ITEMS["8-1C"]))
+        items = "motion（動き）と expression（表情）の2つ"
+        rest = ("minimum に %s の所見を1行ずつ（採点用の動画で見える破綻がないこと）。"
+                "監査の指摘が残る場合は minimum.accepted に finding（エラー文に出る識別名）、reason（見えない理由）、"
+                "compare（確かめたラベル）。監査の終了コードと未加工JSONはそのまま提出する。"
+                % "・".join(MINIMUM_ITEMS.get(plan.get("step8_sub"), MINIMUM_ITEMS["8-1C"])))
     return (
         "完了条件｜face_review.reference_review に、fixer（修正担当）、reviewer（評価したサブエージェント。fixer と別）、"
         "references（照合した原画・動画のパス）、files（ラベルごとの小文字SHA256）、items を記録。"
-        "items は%s。それぞれ score（%d以上）、before（前の版の点。初回は null）、reason（点の根拠）、"
-        "compare（リファレンスと保存版を同じ画角・表情で並べた画像か動画のラベル。先頭は [compare]）。"
+        "items は%s。それぞれ angles（%s の点。すべて%d以上）、before（前の版の最低点。初回は null）、reason（点の根拠）、"
+        "compare（リファレンスと保存版を並べた画像か動画のラベル。先頭は [compare]。全角度を1本の動画か1枚にまとめてよい）。%s"
         "前の版がある場合は kept に review（変更しない部位を前の版と比べた所見）と compare（先頭が [kept] のラベル）。"
-        "点数不足、前の版からの低下、比較画像の欠落・差し替えは完了にならない。" % (items, PASS_SCORE)
+        "点数不足、比較画像の欠落・差し替えは完了にならない。" % (items, "・".join(ANGLES), PASS_SCORE, rest)
     )
 
 
@@ -103,8 +116,42 @@ def apply_policies(req, plan, out):
     return out
 
 
-def check_reference_review(req, plan, doc, folder, root, checksum):
-    """Reject a completion without independent, evidenced scores against the reference."""
+def open_findings(doc):
+    """Names of the unresolved items in one audit report."""
+    rows = []
+    for item in doc.get("findings") or (doc.get("mechanical") or {}).get("findings") or []:
+        if isinstance(item, dict):
+            where = item.get("object") or item.get("part") or item.get("name") or item.get("bone") or ""
+            rows.append(("%s %s" % (item.get("code") or item.get("kind") or "?", where)).strip())
+        else:
+            rows.append(str(item))
+    for source in (doc, doc.get("mechanical") or {}):
+        for item in source.get("warnings") or []:
+            rows.append(str(item.get("code") or item.get("message") or item) if isinstance(item, dict) else str(item))
+    return list(dict.fromkeys(rows))
+
+
+def has_itemised_findings(doc):
+    """True when a finished audit lists every finding it counts."""
+    if str(doc.get("status") or "").strip().lower() not in ("", "ok", "findings", "completed_with_findings", "warnings"):
+        return False
+    mech = doc.get("mechanical") or {}
+    rows = doc.get("findings") or mech.get("findings") or []
+    counts = [c for c in (doc.get("finding_count"), mech.get("finding_count")) if type(c) is int]
+    return bool(open_findings(doc)) and all(c == len(rows) for c in counts)
+
+
+def accepted(doc):
+    """Findings that the reviewer confirmed to be invisible in the scored footage."""
+    review = doc.get("reference_review")
+    minimum = review.get("minimum") if isinstance(review, dict) else None
+    rows = minimum.get("accepted") if isinstance(minimum, dict) else None
+    return {r["finding"]: r for r in rows if isinstance(r, dict) and isinstance(r.get("finding"), str)} \
+        if isinstance(rows, list) else {}
+
+
+def check_reference_review(req, plan, doc, folder, root, checksum, docs=()):
+    """Reject a completion unless motion and expression pass from every angle."""
     import math
 
     def need(ok, reason):
@@ -142,24 +189,40 @@ def check_reference_review(req, plan, doc, folder, root, checksum):
             need(path.is_file() and not path.is_symlink() and checksum(path) == files.get(label), label + " の差し替え・欠落")
 
     items = review.get("items")
-    need(isinstance(items, dict) and items, "項目ごとの採点が必要です")
-    need(set(items) <= set(_ALL_ITEMS), "未定義の採点項目 " + ", ".join(sorted(set(items) - set(_ALL_ITEMS))))
+    need(isinstance(items, dict) and items, "動きと表情の採点が必要です")
+    need(set(items) <= set(SCORED), "採点するのは motion と expression だけです")
     fix = is_fix(req.get("step"), plan)
     if not fix:
-        expected = REVIEW_ITEMS.get((plan or {}).get("step8_sub"), REVIEW_ITEMS["8-1C"])
-        missing = [k for k in expected if k not in items]
+        missing = [k for k in SCORED if k not in items]
         need(not missing, "未採点の項目 " + ", ".join(missing))
     previous = False
     for key, row in items.items():
-        need(isinstance(row, dict) and score(row.get("score")) and text(row.get("reason")), key + " の点数と根拠が必要です")
-        need(row["score"] >= PASS_SCORE, "%s が %g%% です。%d%%以上まで修正してください" % (key, row["score"], PASS_SCORE))
+        need(isinstance(row, dict) and text(row.get("reason")), key + " の根拠が必要です")
+        angles = row.get("angles")
+        need(isinstance(angles, dict) and all(score(angles.get(a)) for a in ANGLES),
+             "%s は %s の点数が必要です" % (key, "・".join(ANGLES)))
+        low = [a for a in ANGLES if angles[a] < PASS_SCORE]
+        need(not low, "%s の %s が %d%% 未満です" % (key, "・".join("%s %g%%" % (a, angles[a]) for a in low), PASS_SCORE))
         need("before" in row and (row["before"] is None or score(row["before"])), key + " の前の版の点が必要です。初回は null")
-        if row["before"] is not None:
-            previous = True
-            need(row["score"] >= row["before"], key + " が前の版より下がっています。変更を戻してください")
-        else:
-            need(not fix, key + " は修正前の点も必要です")
+        previous = previous or row["before"] is not None
+        need(not fix or row["before"] is not None, key + " は修正前の点も必要です")
         evidence(row.get("compare"), "[compare]")
+    if not fix:
+        minimum = review.get("minimum")
+        names = MINIMUM_ITEMS.get((plan or {}).get("step8_sub"), MINIMUM_ITEMS["8-1C"])
+        need(isinstance(minimum, dict) and all(text(minimum.get(k)) for k in names),
+             "最低水準の所見が必要です " + "・".join(names))
+        need(isinstance(minimum.get("accepted", []), list), "accepted は配列で指定してください")
+        passed = accepted(doc)
+        for name, row in passed.items():
+            need(text(row.get("reason")), "見えない理由が必要です " + name)
+            evidence(row.get("compare"), "[")
+        eye_stage = (plan or {}).get("step8_sub") in ("8-1A", "8-1C")
+        for report in docs:
+            for name in open_findings(report):
+                if eye_stage and report.get("command") == "eye-audit" and name.split(" ")[0] in EYE_HEURISTICS:
+                    continue
+                need(name in passed, "見える破綻なら直し、見えないなら minimum.accepted に記録してください: " + name)
     if previous:
         kept = review.get("kept")
         need(isinstance(kept, dict) and text(kept.get("review")), "変更しない部位を前の版と比べてください")

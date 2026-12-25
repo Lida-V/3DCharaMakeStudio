@@ -13,6 +13,17 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.7.1.0] - 2026-12-25
+
+- 表情工程の95%採点を、動きと表情の2つに絞りました。正面・左右45°・左右90°・俯瞰・煽りの7方向すべてで95%以上が必要です。形、線、歯、睫毛などは点数を付けず、採点用の動画で見える破綻がなければ合格です。
+- 監査の指摘のうち、どの角度・コマでも見えないものは、理由と確かめた画像を記録すれば残して完了できます。監査は採点が通った保存版で1回だけ行います。
+- 採点のわずかな揺れで不合格にならないよう、95%以上なら前の版より点が下がっても完了できます。
+- 睫毛の再構築は8-1A・8-1C、開口時の真横の確認は8-1B以降だけに指示します。
+- Expression stages now score only motion and expression, at 95% or higher from seven angles. Shape, lines, teeth and lashes pass when no breakage is visible in the scored footage.
+- Audit findings that cannot be seen from any angle or frame may stay with a recorded reason and evidence. Audits run once, on the version that passed scoring.
+- Small score changes no longer block completion while every angle stays at 95% or higher.
+- Lash rebuilding is requested only in 8-1A and 8-1C, and open-mouth profile checks only from 8-1B.
+
 ## [2.7.0.0] - 2026-12-24
 
 - 表情工程（8-1A〜8-2）の依頼に、サブエージェントの評価が全項目95%以上になるまで修正と検証を繰り返す指示を追加。評価は修正と別の担当が行い、前の版より下がった変更は戻します。通常顔のみ・現状維持の検品は対象外です。

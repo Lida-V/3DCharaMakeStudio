@@ -4014,7 +4014,7 @@ const MOTION_PRESETS = {
   "静止画・展示用": { expr: "通常顔のみ", short: "静止画・展示用" }
 };
 // App version. Keep in step with the VERSION file (tools/bump_version.py updates both).
-const APP_VERSION = "2.7.0.0";
+const APP_VERSION = "2.7.1.0";
 
 /** Show the version in the header; flag it when the running bridge is another version. */
 function renderAppVersion(bridgeVersion) {
@@ -4547,8 +4547,8 @@ function expressionVideoPlan() {
 }
 // End times in a 30-second take. Keep the offline UI and direct bridge requests aligned.
 // Same text as EXPRESSION_REVIEW_PROMPT / _RULES in bridge/bridge_policies.py.
-const EXPRESSION_REVIEW_PROMPT = "サブエージェントを活用して厳密なレビューと評価を行い、提供されたリファレンスに対して、あらゆる観点から95%以上の評価を獲得するまで、修正と検証を繰り返してください。すべての評価項目が95%以上の基準を満たすまでは、私への報告は一切不要です。";
-const EXPRESSION_REVIEW_RULES = "評価は修正を担当しないサブエージェントが、保存版を開き直した画像と動画をリファレンスと同じ画角・表情で並べて行う。現在の工程が扱う部位の形、線と陰影、動きの途中、左右・俯瞰・煽りを項目に分け、項目ごとに点数と根拠を残す。平均では判定せず、確認できない項目は合格にしない。前の版より下がった項目があれば、その変更を戻してから別の方法を試す。途中で確認を求めるのは、リファレンスがない場合、費用や外部送信の承認が要る場合、上限に達した場合だけ。";
+const EXPRESSION_REVIEW_PROMPT = "サブエージェントを活用して厳密なレビューと評価を行い、提供されたリファレンスに対して、動きと表情があらゆる角度から95%以上の評価を獲得するまで、修正と検証を繰り返してください。それ以外のところは、この2つが達成できる最低水準をクリアすれば十分です。この基準を満たすまでは、私への報告は一切不要です。";
+const EXPRESSION_REVIEW_RULES = "評価は修正を担当しないサブエージェントが、保存版を開き直した動画と画像をリファレンスと同じ画角・表情で並べて行う。点数を付けるのは、現在の工程が扱う部位の動き（途中と戻り、速さ、連動）と表情（感情の伝わり方、目・眉・口の形）の2つだけ。正面・左右45°・左右90°・俯瞰・煽りの角度ごとに点数を残す。リファレンスにない角度は、原画の造形と自然につながり、崩れがないかで採点する。95%に届いた角度は、影響する変更をしない限り採点し直さない。95%を下回らせた変更は戻してから別の方法を試す。形、線と陰影、歯、睫毛などは合否だけを見る。採点用の動画のどの角度・コマでも目に見える破綻がなければ合格とし、それ以上は磨かない。機械の監査は採点が通った保存版で1回だけ行い、見える破綻だけを直す。見えない指摘は理由を添えて残す。ほかの指示や資料にある「0件」などの基準も、この水準で判断する。途中で確認を求めるのは、リファレンスがない場合、費用や外部送信の承認が要る場合、上限に達した場合だけ。";
 const EXPRESSION_CUES = [[2, "通常顔。目元と口幅を保つ", "Neutral. Preserve the eyes and mouth width"],
   [8, "あいうえお。顎と唇を連動", "A, I, U, E, O. Coordinate jaw and lips"],
   [13, "笑顔。微笑みから半開きで一拍、丸い開口笑顔へ。瞼は弧を描き、歯が見える場合は上歯が細い滑らかな弧を描く", "Smile. Pause at half smile, then laugh with a rounded opening, curved lids and a thin, smooth upper dental arc if visible"],
@@ -5729,7 +5729,7 @@ function renderFaceScope() {
   select.value=faceFix()?"fix":"stage";
   document.getElementById("faceScopeHint").textContent=faceFix()
     ? (en?"Write what to fix in the notes. Only that area is edited and scored. Stage checks stay as they are.":"直す所をメモに書きます。そこだけを直して採点し、工程のチェックは変えません。")
-    : (en?"Runs every check for this stage.":"この工程の検査をすべて行います。");
+    : (en?"Scores motion and expression from every angle. Everything else only needs no visible breakage.":"動きと表情を全角度で採点します。ほかは見える破綻がなければ合格です。");
 }
 function cleanViewMode(mode) {
   return ["compare","apply","base"].includes(mode) ? mode : "compare";

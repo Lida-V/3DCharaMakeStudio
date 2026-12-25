@@ -1672,7 +1672,7 @@ def _extract_finding_codes(doc):
     return codes
 
 
-def _inspect_audit_report_json(tool, report_path, *, deferred_eye=False):
+def _inspect_audit_report_json(tool, report_path, *, deferred_eye=False, minimum=False):
     try:
         doc = json.loads(Path(report_path).read_text(encoding="utf-8-sig"))
     except Exception as exc:  # noqa: BLE001
@@ -1683,6 +1683,8 @@ def _inspect_audit_report_json(tool, report_path, *, deferred_eye=False):
     wp = doc.get("with_problems")
     if wp is None and isinstance(doc.get("summary"), dict):
         wp = doc["summary"].get("with_problems")
+    if minimum and _face.has_itemised_findings(doc):
+        return doc  # check_reference_review asks for a fix or a recorded reason.
     if _is_positive_num(wp):
         pkeys = _extract_problem_keys(doc)
         detail = (" keys=%s" % ", ".join(pkeys)) if pkeys else ""
@@ -1728,7 +1730,7 @@ def _inspect_audit_report_json(tool, report_path, *, deferred_eye=False):
     return doc
 
 
-def _validate_audit_evidence(raw, *, eye_review=False):
+def _validate_audit_evidence(raw, *, eye_review=False, minimum=False):
     if not isinstance(raw, list):
         raise ValueError("audit_evidence は配列で指定してください")
     cleaned = []
@@ -1742,8 +1744,8 @@ def _validate_audit_evidence(raw, *, eye_review=False):
         ec = item.get("exit_code")
         if isinstance(ec, bool) or not isinstance(ec, int):
             raise ValueError("audit_evidence[%d].exit_code は整数で指定してください" % idx)
-        deferred = eye_review and tool in ("eye-audit","eye_audit") and ec == 2
-        if ec != 0 and not deferred:
+        deferred = not minimum and eye_review and tool in ("eye-audit","eye_audit") and ec == 2
+        if ec != 0 and not deferred and not (minimum and ec == 2):
             raise ValueError("監査 %s が失敗しています (exit_code=%d)" % (tool, ec))
         rp = ""
         for k in ("report_path", "report", "path", "file"):
@@ -1755,7 +1757,9 @@ def _validate_audit_evidence(raw, *, eye_review=False):
             raise ValueError("audit_evidence[%d] には report_path（実在する監査レポート JSON パス）の指定が必須です" % idx)
         if not Path(rp).is_file():
             raise ValueError("監査レポートが存在しません: %s" % rp)
-        doc = _inspect_audit_report_json(tool, rp, deferred_eye=deferred)
+        doc = _inspect_audit_report_json(tool, rp, deferred_eye=deferred, minimum=minimum)
+        if ec == 2 and not deferred and not _face.open_findings(doc):
+            raise ValueError("監査 %s の指摘の内訳がありません (exit_code=2)" % tool)
         entry = {"tool": tool, "exit_code": ec, "report_path": rp}
         cleaned.append(entry)
         docs.append(doc)
@@ -1804,7 +1808,7 @@ def _required_audit_tools_for_request(req, plan):
     return []
 
 
-def _verify_required_audit_tools(required_tools, cleaned_ev, ev_docs):
+def _verify_required_audit_tools(required_tools, cleaned_ev, ev_docs, minimum=False):
     if not required_tools:
         return
     if not cleaned_ev:
@@ -1827,8 +1831,8 @@ def _verify_required_audit_tools(required_tools, cleaned_ev, ev_docs):
     for label, tokens in required_tools:
         if label == "face_weights":
             if not any(doc.get("tool") in ("lida_face_weights", "face_weights")
-                       and doc.get("status") == "ok" and doc.get("finding_count") == 0
-                       and not doc.get("findings") and (doc.get("groups") or doc.get("measurements"))
+                       and (minimum or (doc.get("status") == "ok" and doc.get("finding_count") == 0
+                                        and not doc.get("findings"))) and (doc.get("groups") or doc.get("measurements"))
                        for doc in ev_docs):
                 missing.append(label)
             continue
@@ -2047,8 +2051,11 @@ def _check_eye_detail(req, plan, doc, docs, folder, checksum):
     need(isinstance(sides,dict) and all(isinstance(sides.get(k),dict) for k in ("L","R")), "左右の記録が必要です")
     neutral = _policies.resolve_mouth_mode(plan) in ("neutral","preserve")
     allowed = set()
+    passed = _face.accepted(doc) if _face.scored(req.get("step"), plan) else {}
     for side in ("L","R"):
         a = sides[side]
+        waived = "eye_detail "+side in passed
+        hint = "（見えないなら minimum.accepted に eye_detail %s を記録）" % side
         for field in ("eye","sclera","lash","glint","line_review","depth_review","normal_review"):
             need(text(a.get(field)), side+" 記録不足 "+field)
         need(a["eye"] in eyes and any(m.get("object")==a["eye"] and m.get("material")==a["sclera"]
@@ -2057,12 +2064,12 @@ def _check_eye_detail(req, plan, doc, docs, folder, checksum):
              and a.get("mask_verified") is True, side+" 光点の透明度マスクを確認してください")
         normal = lashes.get(a["lash"])
         need(isinstance(normal,dict) and count(normal.get("face_count")) and normal["face_count"]>0
-             and all(count(normal.get(k)) and normal[k]==0 for k in ("inward_faces","backward_faces","degenerate_faces"))
+             and all(count(normal.get(k)) and (waived or normal[k]==0) for k in ("inward_faces","backward_faces","degenerate_faces"))
              and count(normal.get("downward_faces")) and normal["downward_faces"]<=normal["face_count"],
              side+" 睫毛の下向き傾斜と内向き・裏返りを分離してください")
-        need(count(a.get("line_defects")) and a["line_defects"]==0, side+" 瞼の線のがたつき・はみ出しが残っています")
+        need(count(a.get("line_defects")) and (waived or a["line_defects"]==0), side+" 瞼の線のがたつき・はみ出しが残っています"+hint)
         gap = a.get("min_shadow_gap_mm")
-        need(type(gap) in (int,float) and math.isfinite(gap) and gap>0 and count(a.get("paired_rays"))
+        need(type(gap) in (int,float) and math.isfinite(gap) and (waived or gap>0) and count(a.get("paired_rays"))
              and a["paired_rays"]>0, side+" 光点と影の同一視線上の前後関係を確認してください")
         seq = a.get("frames")
         need(isinstance(seq,list) and len(seq)==frames, side+" 全コマの交差検査が必要です")
@@ -2070,8 +2077,8 @@ def _check_eye_detail(req, plan, doc, docs, folder, checksum):
             need(isinstance(r,list) and len(r)==9 and count(r[0]) and r[0]==i
                  and type(r[1]) in (float,int) and 0<=r[1]<=1 and all(count(v) for v in r[2:]),
                  f"{side} F{i} 記録形式・順番")
-            need(not any(r[2:6]) and r[7]==0 and (r[1]<1 or r[8]==0),
-                 f"{side} F{i} 交差・色漏れ・法線異常・光点の遮蔽を修正してください")
+            need(waived or (not any(r[2:6]) and r[7]==0 and (r[1]<1 or r[8]==0)),
+                 f"{side} F{i} 交差・色漏れ・法線異常・光点の遮蔽を修正してください"+hint)
         need(any(r[6]>0 for r in seq) and any(r[1]<=.05 and r[8]>0 for r in seq),
              side+" 開眼時に光点と色分けの検出を確認してください")
         if normal["downward_faces"]>0:
@@ -2087,6 +2094,8 @@ def _check_eye_detail(req, plan, doc, docs, folder, checksum):
              "両目の半目・完全閉眼と左右ウインクを確認してください")
     for issue in findings:
         key = (issue.get("code"), issue.get("object"))
+        if _face.open_findings({"findings":[issue]})[0] in passed:
+            continue
         need(all(text(v) for v in key) and key in allowed, "未解決の警告 "+str(key))
         if key[0]=="eyelash_inverted_normals":
             need(issue.get("inverted_faces")==lashes[key[1]]["downward_faces"], "下向き以外の睫毛の異常があります")
@@ -2169,7 +2178,7 @@ def _check_facial_review(req, plan, docs):
         if isinstance(source,dict) and source.get("sha256"):
             verify(source["sha256"].lower()==digest, "監査対象の版が異なります")
     if step == 8 and not _face.review_only(plan):
-        _face.check_reference_review(req, plan, doc, folder, workspace_root(), checksum)
+        _face.check_reference_review(req, plan, doc, folder, workspace_root(), checksum, docs)
     if _face.is_fix(step, plan):
         return
     images = doc.get("images")
@@ -2226,7 +2235,8 @@ def _check_facial_review(req, plan, docs):
         for name in ("aa+blink","ih+blinkLeft","ou+blink","ee+blinkRight","oh+blink","happy+blink"):
             sample=combo.get(name)
             verify(isinstance(sample,dict) and type(sample.get("samples")) is int and sample["samples"]>=5
-                   and sample.get("folds")==0 and sample.get("collapsed")==0, name+" 中間変形の再検査が必要です")
+                   and all(type(sample.get(k)) is int and (sample[k]==0 or "combined "+name in _face.accepted(doc))
+                           for k in ("folds","collapsed")), name+" 中間変形の再検査が必要です（見えないなら minimum.accepted に combined "+name+" を記録）")
         for field in ("overlap_mm","residual_gap_mm"):
             verify(numeric(combo.get(field)) and 0<=combo[field]<=0.05,"笑顔と閉眼の重ね合わせを確認してください")
     photo("[jaw] profile")
@@ -2312,11 +2322,12 @@ def t_complete(a):
             plan = None
     _check_outline_pair(req, plan)
     cleaned_ev, ev_docs = [], []
+    minimum = _face.scored(req.get("step"), plan, req.get("type")) and not _face.is_fix(req.get("step"), plan)
     if a.get("audit_evidence") is not None:
         detail = (req.get("step")==8 and req.get("type")!="cleanup"
                   and (plan or {}).get("step8_sub") in ("8-1A","8-1C"))
-        cleaned_ev, ev_docs = _validate_audit_evidence(a.get("audit_evidence"), eye_review=detail)
-    _verify_required_audit_tools(_required_audit_tools_for_request(req, plan), cleaned_ev, ev_docs)
+        cleaned_ev, ev_docs = _validate_audit_evidence(a.get("audit_evidence"), eye_review=detail, minimum=minimum)
+    _verify_required_audit_tools(_required_audit_tools_for_request(req, plan), cleaned_ev, ev_docs, minimum)
     _check_facial_review(req, plan, ev_docs)
     _face_sequence(req,plan,ev_docs)
     if a.get("audit_evidence") is not None:
@@ -2327,6 +2338,12 @@ def t_complete(a):
     add_message(req, a.get("summary") or "完了しました")
     save_req(req)
     out = {"ok": True}
+    remaining = [n for d in ev_docs if minimum and d.get("tool") == "face_review" for n in _face.accepted(d)]
+    if remaining:
+        req["accepted_findings"] = remaining
+        save_req(req)
+        out["accepted_findings"] = remaining
+        out["note"] = "見えない指摘として残した項目です。完了報告に件数と内容を書いてください。"
     checked_idxs = a.get("checked_indices")
     if req.get("face_stage") in _FACE_PHASES:
         checked_idxs=_FACE_PHASES[req["face_stage"]]

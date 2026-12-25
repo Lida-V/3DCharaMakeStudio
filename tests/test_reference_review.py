@@ -27,47 +27,104 @@ class TestReferenceReview(_IsolatedDataMixin, unittest.TestCase):
     def request(self, **plan):
         return chara_bridge.create_request({"step": 8, "title": "t", "plan": plan})
 
-    def check(self, req, plan, review):
+    def check(self, req, plan, review, docs=()):
         req = chara_bridge.load_req(req["id"])
         folder = chara_bridge.req_dir(req["id"]) / "results"
         face.check_reference_review(req, plan, {"reference_review": review}, folder, chara_bridge.workspace_root(),
-                                    lambda p: hashlib.sha256(p.read_bytes()).hexdigest())
+                                    lambda p: hashlib.sha256(p.read_bytes()).hexdigest(), docs)
 
     def test_scores_and_evidence(self):
-        for sub in face.REVIEW_ITEMS:
+        for sub, names in face.MINIMUM_ITEMS.items():
             plan = {"step8_sub": sub}
             req = self.request(**plan)
-            good = reference_review_fixture(chara_bridge.load_req(req["id"]), sub, before=90)
-            self.check(req, plan, good)
+            good = reference_review_fixture(chara_bridge.load_req(req["id"]), sub, before=99)
+            self.check(req, plan, good)  # A small drop is fine while every angle stays at 95 or above.
             first = copy.deepcopy(good)
             for row in first["items"].values():
                 row["before"] = None
             del first["kept"]
             self.check(req, plan, first)
-            key = face.REVIEW_ITEMS[sub][0]
 
             def reject(pattern, change):
                 bad = copy.deepcopy(good)
                 change(bad)
                 with self.assertRaisesRegex(ValueError, pattern):
                     self.check(req, plan, bad)
-            reject("94.9%", lambda r: r["items"][key].update(score=94.9))
-            reject("下がって", lambda r: r["items"][key].update(before=99))
-            reject("点数と根拠", lambda r: r["items"][key].update(score=True))
-            reject("点数と根拠", lambda r: r["items"][key].update(score=float("nan")))
-            reject("点数と根拠", lambda r: r["items"][key].update(reason=" "))
-            reject("前の版の点", lambda r: r["items"][key].pop("before"))
-            reject("未採点", lambda r: r["items"].pop(key))
-            reject("未定義", lambda r: r["items"].update(overall=r["items"][key]))
+            for key in face.SCORED:
+                for angle in face.ANGLES:
+                    reject(angle + " 94.9%", lambda r: r["items"][key]["angles"].update({angle: 94.9}))
+                    reject("点数が必要", lambda r: r["items"][key]["angles"].pop(angle))
+                reject("点数が必要", lambda r: r["items"][key]["angles"].update(front=True))
+                reject("点数が必要", lambda r: r["items"][key]["angles"].update(front=float("nan")))
+                reject("根拠", lambda r: r["items"][key].update(reason=" "))
+                reject("前の版の点", lambda r: r["items"][key].pop("before"))
+                reject("未採点", lambda r: r["items"].pop(key))
+                reject("compare", lambda r: r["items"][key].update(compare=["[kept] face"]))
+                reject("登録して", lambda r: r["items"][key].update(compare=["[compare] unknown"]))
+            reject("だけです", lambda r: r["items"].update(line_shade=r["items"]["motion"]))
+            reject("最低水準", lambda r: r["minimum"].pop(names[0]))
+            reject("最低水準", lambda r: r.pop("minimum"))
             reject("別のサブエージェント", lambda r: r.update(reviewer=" Main "))
             reject("リファレンスがありません", lambda r: r.update(references=["missing.png"]))
             reject("パスが必要", lambda r: r.update(references=[]))
-            reject("compare", lambda r: r["items"][key].update(compare=["[kept] face"]))
-            reject("登録して", lambda r: r["items"][key].update(compare=["[compare] unknown"]))
             reject("差し替え", lambda r: r["files"].update({"[compare] sheet": "0" * 64}))
             reject("変更しない部位", lambda r: r.pop("kept"))
             with self.assertRaisesRegex(ValueError, "採点記録"):
                 self.check(req, plan, None)
+
+    def test_invisible_findings_need_a_recorded_reason(self):
+        plan = {"step8_sub": "8-1B"}
+        req = self.request(**plan)
+        review = reference_review_fixture(chara_bridge.load_req(req["id"]), "8-1B")
+        sweep = dict(command="sweep", status="completed_with_findings", summary=dict(with_problems=1),
+                     warnings=["aa: 2 surface ripples (>25 deg change) at 0.50"])
+        name = sweep["warnings"][0]
+        self.assertEqual(face.open_findings(sweep), [name])
+        with self.assertRaisesRegex(ValueError, "surface ripples"):
+            self.check(req, plan, review, [sweep])
+        row = dict(finding=name, reason="inside the cavity", compare=["[compare] sheet"])
+        review["minimum"]["accepted"] = [row]
+        self.check(req, plan, review, [sweep])
+        for change, pattern in ((dict(reason=""), "見えない理由"), (dict(compare=[]), "比較画像"), (dict(finding="aa"), "ripples")):
+            bad = copy.deepcopy(review)
+            bad["minimum"]["accepted"] = [dict(row, **change)]
+            with self.assertRaisesRegex(ValueError, pattern):
+                self.check(req, plan, bad, [sweep])
+
+        def submit(doc, code=2, minimum=True):
+            path = chara_bridge.req_dir(req["id"]) / "sweep.json"
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            return chara_bridge._validate_audit_evidence(
+                [dict(tool="shape_key_sweep", exit_code=code, report_path=str(path))], minimum=minimum)
+        self.assertEqual(submit(sweep)[1], [sweep])
+        counted = dict(status="findings", findings=[dict(code="x")], mechanical=dict(finding_count=2))
+        for args in ((sweep, 2, False), (sweep, 1), (dict(sweep, status="error"),), (dict(status="ok"),), (counted,)):
+            with self.assertRaises(ValueError):
+                submit(*args)
+
+    def test_full_stage_completes_with_an_accepted_finding(self):
+        plan = dict(step8_sub="8-1B", expression=FULL)
+        done = chara_bridge.load_req(self.request(step8_sub="8-1A")["id"])
+        done.update(status="done", face_stage="8-1A", face_finished=1, eye_base_verified=True,
+                    eye_orbit_verified=True, eye_detail_verified=True)
+        chara_bridge.save_req(done)
+        req = self.request(**plan)
+        evidence = self.face_fixture(req)
+        path = Path(evidence[0]["report_path"])
+        doc = json.loads(path.read_text())
+        name = "aa: 1 faces collapse at 0.50"
+        sweep = path.with_name("sweep.json")
+        sweep.write_text(json.dumps(dict(command="sweep", tool="shape_key_sweep", status="completed_with_findings",
+                                         warnings=[name], summary=dict(with_problems=1))))
+        body = {"id": req["id"], "audit_evidence": [evidence[0], dict(tool="shape_key_sweep", exit_code=2, report_path=str(sweep))]}
+        with self.assertRaisesRegex(ValueError, "collapse"):
+            chara_bridge.t_complete(body)
+        doc["reference_review"]["minimum"]["accepted"] = [dict(finding=name, reason="hidden", compare=["[compare] sheet"])]
+        path.write_text(json.dumps(doc))
+        out = chara_bridge.t_complete(body)
+        self.assertEqual(out["accepted_findings"], [name])
+        saved = chara_bridge.load_req(req["id"])
+        self.assertEqual((saved["status"], saved["face_stage"], saved["accepted_findings"]), ("done", "8-1B", [name]))
 
     def finish_fix(self, sub="8-1A", **change):
         plan = dict(step8_sub=sub, faceScope="fix", expression=FULL)
@@ -76,7 +133,8 @@ class TestReferenceReview(_IsolatedDataMixin, unittest.TestCase):
         src.write_bytes(b"fixed")
         chara_bridge.t_result({"id": req["id"], "path": str(src), "label": "[face-source]"})
         review = reference_review_fixture(chara_bridge.load_req(req["id"]), sub, before=90)
-        review["items"] = {"eyes": review["items"].get("eyes") or next(iter(review["items"].values()))}
+        review["items"] = {"expression": review["items"]["expression"]}
+        del review["minimum"]
         review.update(change)
         doc = dict(tool="face_review", status="ok", finding_count=0,
                    model_sha256=hashlib.sha256(b"fixed").hexdigest(), reference_review=review)

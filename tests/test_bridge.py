@@ -45,9 +45,11 @@ def reference_review_fixture(req, sub, before=None):
         path.write_bytes(label.encode())
         files[label] = hashlib.sha256(path.read_bytes()).hexdigest()
         chara_bridge.t_result({"id": req["id"], "path": str(path), "label": label})
-    items = bridge_face_review.REVIEW_ITEMS.get(sub, bridge_face_review.REVIEW_ITEMS["8-1C"])
+    names = bridge_face_review.MINIMUM_ITEMS.get(sub, bridge_face_review.MINIMUM_ITEMS["8-1C"])
     return dict(fixer="main", reviewer="reviewer-1", references=[str(ref)], files=files,
-                items={k: dict(score=96, before=before, reason="matched", compare=["[compare] sheet"]) for k in items},
+                items={k: dict(angles={a: 96 for a in bridge_face_review.ANGLES}, before=before, reason="matched",
+                               compare=["[compare] sheet"]) for k in bridge_face_review.SCORED},
+                minimum=dict({k: "no visible breakage" for k in names}, accepted=[]),
                 kept=dict(review="unchanged", compare=["[kept] face"]))
 
 
@@ -1426,6 +1428,14 @@ class TestAuditGatesAndRefactoring(_IsolatedDataMixin, unittest.TestCase):
             self.assertEqual(chara_bridge._validate_audit_evidence(raw,eye_review=True)[1],[warn])
             warn["eyelashes"]["lashL"]["inward_faces"]=1
             with self.assertRaisesRegex(ValueError,"eye-detail"):check(doc,warn)
+            # A measured problem may stay only when the reviewer recorded it as invisible.
+            hidden=deepcopy(doc)
+            hidden["eye_detail"]["sides"]["L"]["frames"][5][2]=1
+            with self.assertRaisesRegex(ValueError,"eye_detail L"):check(hidden,audit)
+            hidden["reference_review"]["minimum"]["accepted"]=[dict(finding="eye_detail L",reason="behind the lashes",compare=["[compare] sheet"])]
+            check(hidden,audit)
+            hidden["eye_detail"]["sides"]["R"]["frames"][5][2]=1
+            with self.assertRaisesRegex(ValueError,"eye_detail R"):check(hidden,audit)
             warn["findings"][1]["code"]="highlight_alpha_unlinked"
             source.write_text(json.dumps(warn))
             with self.assertRaises(ValueError):chara_bridge._validate_audit_evidence(raw,eye_review=True)
