@@ -2,11 +2,11 @@
 
 [Japanese source](../model-reference.md) · Source baseline: 2026-10-21.
 
-Studio bundles [Elyse r4](../../assets/model-reference/elyse/README.en.md) for Blender and [Fighter r1](../../assets/model-reference/fighter/MODEL-TERMS.en.md) for the VRM viewer. The China/Wafuku r35 example described below is a [separate Skills download](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-r35). Follow the terms packaged with each model.
+Studio bundles [Elyse r5](../../assets/model-reference/elyse/README.en.md) for Blender and [Fighter r1](../../assets/model-reference/fighter/MODEL-TERMS.en.md) for the VRM viewer. The China/Wafuku r35 example described below is a [separate Skills download](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-r35). Follow the terms packaged with each model.
 
 ## Elyse (Blend with facial rig)
 
-`assets/model-reference/elyse/Elyse-Reference-r4.blend` is an editable reference with the head and body combined. Saved in Blender 5.3.1, it contains 151 bones, 360 drivers and 32 packed images. Open it separately from your work and experiment on a copy.
+`assets/model-reference/elyse/Elyse-Reference-r5.blend` is an editable reference with the head and body combined. Saved in Blender 5.3.1, it contains 151 bones, 360 drivers and 32 packed images. Open it separately from your work and experiment on a copy.
 
 1. Inspect the 52 ARKit shape keys on `Face.Head52`. Set `eyeBlinkLeft` to 1 to check the left lids and lashes, then `jawOpen` to 0.6 to compare the mouth and tongue. Reset both to zero.
 2. In Pose Mode, bend `LowerLeg.L` or `LowerLeg.R` around negative local X. Inspect `KneeBend.L`, `KneeBend.R`, the left and right `AFXF_Knee` correctives, and thigh and calf thickness. Check garment overlap in deep flexion.

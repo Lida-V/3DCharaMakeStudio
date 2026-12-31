@@ -2737,7 +2737,7 @@ class TestStandaloneBundle(_IsolatedDataMixin, unittest.TestCase):
     def test_bundled_references_and_kanzashi_are_detected(self):
         refs = chara_bridge.detect_skills()["reference_models"]
         self.assertIn("Fighter-Reference-r1.vrm", refs)
-        self.assertIn("Elyse-Reference-r4.blend", refs)
+        self.assertIn("Elyse-Reference-r5.blend", refs)
         kz = chara_bridge.detect_kanzashi()
         self.assertTrue(kz["found"] and kz["bundled"])
         self.assertEqual(kz["version"], "0.5.0")

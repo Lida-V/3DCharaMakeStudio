@@ -2,11 +2,11 @@
 
 [日本語](model-reference.md) · [English](en/model-reference.md)
 
-Studio には Blender 用の[エリース r4](../assets/model-reference/elyse/README.md)と VRM 表示用の[ファイター r1](../assets/model-reference/fighter/MODEL-TERMS.md)を同梱しています。後述のチャイナ和服 r35 は [Skills の別配布](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-r35)です。各モデルに付属する専用条件に従ってください。
+Studio には Blender 用の[エリース r5](../assets/model-reference/elyse/README.md)と VRM 表示用の[ファイター r1](../assets/model-reference/fighter/MODEL-TERMS.md)を同梱しています。後述のチャイナ和服 r35 は [Skills の別配布](https://github.com/Lida-V/3DCharaMakeSkills-Lida/releases/tag/model-reference-r35)です。各モデルに付属する専用条件に従ってください。
 
 ## エリース（Blend・フェイシャルリグ付き）
 
-`assets/model-reference/elyse/Elyse-Reference-r4.blend` は、顔と体を結合した編集用の参照モデルです。Blender 5.3.1 で保存し、骨151本、ドライバー360本、内蔵画像32枚を収録しています。作業中のファイルとは別に開き、変更を試すときはコピーを使います。
+`assets/model-reference/elyse/Elyse-Reference-r5.blend` は、顔と体を結合した編集用の参照モデルです。Blender 5.3.1 で保存し、骨151本、ドライバー360本、内蔵画像32枚を収録しています。作業中のファイルとは別に開き、変更を試すときはコピーを使います。
 
 1. `Face.Head52` のシェイプキーで、ARKit 52項目を確認します。`eyeBlinkLeft` を1にして左まぶたとまつ毛を、`jawOpen` を0.6にして口と舌を見比べ、確認後は0に戻します。
 2. ポーズモードで `LowerLeg.L` または `LowerLeg.R` をローカルの負のX方向に曲げます。`KneeBend.L` と `KneeBend.R`、左右の `AFXF_Knee` 補正、太ももとふくらはぎの厚みを確認します。深く曲げたときは布の重なりも確認します。

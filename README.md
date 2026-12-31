@@ -1,4 +1,4 @@
-# Lida3DCharaMakeStudio v2.7.1.0（3Dキャラメイクスタジオ）
+# Lida3DCharaMakeStudio v2.7.1.1（3Dキャラメイクスタジオ）
 
 [ブラウザ経由の依頼連携と作業先の確認（WebMCP）](docs/WEBMCP.md)
 
@@ -146,7 +146,7 @@ Step 1〜2では表情の動きや唇の見え方を目安に方向性を選び�
 - **モーション・ポーズ**：歩き・立ち・しぐさ・舞・跳び・剣舞・格闘と、決めポーズ 5 種（肩ごしに振り返る／しゃがんで両手を頬に／ピース／歩きかけて振り向く／猫の手にゃんにゃん）。足は接地中に床へ固定し、体格の違うモデルでも滑らないよう脚を解き直します。
 - **剣**：剣舞の「構え・正面斬り・袈裟斬り 二連・横薙ぎ・突き」は剣を持って再生します（両手持ちの間は左手も柄に添えます）。右上の「⚔ 剣」で、ほかのモーションでも持たせたり外したりできます。
 - **同梱のサンプル**：初めてブリッジを起動すると、同梱のファイター参照モデル（`Fighter-Reference-r1.vrm`、VRM 1.0）を作業フォルダ（`data/workspace/02_model_final/`）へ置くので、すぐに試せます。作業フォルダにモデルが 1 つでもあるときや、作業フォルダを自分で指定したときは置きません（モデル本体の再配布・改変販売は禁止。[MODEL-TERMS](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.md)）。
-- **エージェント用の参照モデル**：ファイター（VRM）に加えて、エリースの編集用 Blend（`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r4.blend`、Blender 5.3、骨151本・ドライバー360本）を同梱しています。エージェントが表情、画角補正、膝の補正を観察するための物で、3D ビューには出ません（[README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)）。
+- **エージェント用の参照モデル**：ファイター（VRM）に加えて、エリースの編集用 Blend（`skills/lida-avatar-workflow/assets/model-reference/elyse/Elyse-Reference-r5.blend`、Blender 5.3、骨151本・ドライバー360本）を同梱しています。エージェントが表情、画角補正、膝の補正を観察するための物で、3D ビューには出ません（[README](skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)）。
 
 モーション 28 本と剣の形は [motions/](motions/README.md) に同梱しています（`data/settings.json` の `motion_library_dir` を書くと、そちらを優先）。**M で始まる 14 本は、取り出しに使ったツールの条件により非商用のみ**です（K・P・S の 14 本と剣は商用も可）。作り直しは `bridge/convert_motions.py`（元データ → JSON）・`bridge/pose_motions.py`（決めポーズ）・`bridge/sword_motions.py`（剣のモーションと形）です。
 
@@ -233,13 +233,13 @@ macOS では `/Applications` と `~/Applications` から Blender を探します
 |---|---|
 | `skills/lida-avatar-workflow/`（3DCharaMakeSkills-Lida 1.16.0） | Skills の [LICENSE](skills/lida-avatar-workflow/LICENSE)（Lida Attribution License 1.0）。中の補助スクリプトの一部は GPL-3.0-or-later（[NOTICE](skills/lida-avatar-workflow/NOTICE.md)） |
 | ファイター参照モデル（`Fighter-Reference-r1.vrm`） | [モデル専用条件](skills/lida-avatar-workflow/assets/model-reference/fighter/MODEL-TERMS.md)。モデル本体の再配布・改変による販売は禁止 |
-| エリース参照モデル（`Elyse-Reference-r4.blend`） | [モデル専用条件](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.md)。モデル本体の再配布・改変による販売は禁止 |
+| エリース参照モデル（`Elyse-Reference-r5.blend`） | [モデル専用条件](skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.md)。モデル本体の再配布・改変による販売は禁止 |
 | `addons/kanzashi/`（Kanzashi 0.5.0） | **GPL-3.0**（[LICENSE](addons/kanzashi/scripts/LICENSE)）。本アプリの LICENSE は上乗せしない |
 | `motions/` の M で始まる 14 本 | **非商用のみ**（[motions/README.md](motions/README.md)） |
 
 ## 出典
 
-表紙と動画サムネイルは、エリースの制作モデル（Body61）に髪飾りとイヤリングを合わせ、表情キーで笑顔とウィンクを作って動画用のトゥーンシェーダーで描画しました。アプリには編集用の[エリース参照モデル r4](skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)を同梱しています。
+表紙と動画サムネイルは、エリースの制作モデル（Body61）に髪飾りとイヤリングを合わせ、表情キーで笑顔とウィンクを作って動画用のトゥーンシェーダーで描画しました。アプリには編集用の[エリース参照モデル r5](skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)を同梱しています。
 
 本アプリの制作手順・工程ガイド・必須診断・AI への指示設計は、Lida の「**3DCharaMakeSkills-Lida**」を参照・組み込みしています。
 

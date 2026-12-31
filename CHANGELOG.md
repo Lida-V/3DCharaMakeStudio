@@ -13,6 +13,11 @@
 
 Run `python tools/bump_version.py <argument>` using the table above. The tool resets lower positions to zero and treats a missing fourth number as zero. Update this changelog, commit, and tag `vX.Y.Z.W`.
 
+## [2.7.1.1] - 2026-12-31
+
+- エリースの参照Blendをr5に更新。握ったときに崩れていた手を直しました。手の形、爪、指の関節位置、指のウェイトだけが変わり、表情のキー、ドライバー、画像、手以外の形はr4と同じです。
+- Updated the editable Elyse reference to r5. The hand shape, nails, finger joints and finger weights were rebuilt to hold up when gripping. Expression keys, drivers, images and other parts match r4.
+
 ## [2.7.1.0] - 2026-12-25
 
 - 表情工程の95%採点を、動きと表情の2つに絞りました。正面・左右45°・左右90°・俯瞰・煽りの7方向すべてで95%以上が必要です。形、線、歯、睫毛などは点数を付けず、採点用の動画で見える破綻がなければ合格です。

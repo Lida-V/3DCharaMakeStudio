@@ -2,7 +2,7 @@
 
 日本語 · [English](MODEL-TERMS.en.md)
 
-© 2026 Lida. 対象はLidaが公式に配布する3DCharaMakeStudioおよび3DCharaMakeSkills-Lidaに含まれる `assets/model-reference/elyse/Elyse-Reference-r4.blend` と、そのメッシュ・骨・ウェイト・シェイプキー・ドライバー・材質・画像等の構成素材です。このモデルはSkillsの制作参照資料の一部で、文書・図解・補助コードとは利用条件が異なります。
+© 2026 Lida. 対象はLidaが公式に配布する3DCharaMakeStudioおよび3DCharaMakeSkills-Lidaに含まれる `assets/model-reference/elyse/Elyse-Reference-r5.blend` と、そのメッシュ・骨・ウェイト・シェイプキー・ドライバー・材質・画像等の構成素材です。このモデルはSkillsの制作参照資料の一部で、文書・図解・補助コードとは利用条件が異なります。
 
 ## 許諾する範囲
 
@@ -21,6 +21,8 @@
 - このモデルの条件を、Skills本体や別条件のGPLコードへ上乗せしないでください。
 
 ## Blend内の内容
+
+r5では手の形・爪・指の関節・指のウェイトを作り直しました。ほかの部位、表情のキー、ドライバー、画像はr4と同じです。
 
 r4では顔と体を結合したモデルから制作メモと制作環境のパスを除き、ARKit 52項目、膝の補正、式を使うドライバー102本、内蔵画像32枚を保持しました。
 

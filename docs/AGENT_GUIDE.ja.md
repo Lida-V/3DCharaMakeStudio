@@ -4,7 +4,7 @@
 
 macOS では展開先で `sh ./start-bridge.command` を実行し、この手順書の `python` は `python3` と読み替えます。Blender は `data/settings.json` の `blender` に `/Applications/Blender.app` を指定できます。
 
-エリースは同梱の[参照用 Blend r4](../skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)を別セッションで開きます。画角補正は頭を回すか、`Elyse.View.Camera` の制約が参照するカメラを動かして確認します。制作物へモデルデータを流用せず、[専用条件](../skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.md)を守ります。
+エリースは同梱の[参照用 Blend r5](../skills/lida-avatar-workflow/assets/model-reference/elyse/README.md)を別セッションで開きます。画角補正は頭を回すか、`Elyse.View.Camera` の制約が参照するカメラを動かして確認します。制作物へモデルデータを流用せず、[専用条件](../skills/lida-avatar-workflow/assets/model-reference/elyse/MODEL-TERMS.md)を守ります。
 
 ---
 
